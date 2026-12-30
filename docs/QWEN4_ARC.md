@@ -70277,3 +70277,108 @@ No rate decision. Only after these checks proceed to a
 separate, predeclared comparison without slot readbacks
 for each stage, the combined rank path, FIFO and their
 interaction. Retain this worker for that decision.
+
+##### Native FIFO proof and clean serial TG comparison
+
+9fcc7f6633 completed all six processes, twelve requests,
+with identical client content and both draft counters per
+task. Every graph capture logged the required rank mask,
+248320 columns and seven rows, eight captures per process.
+Ordered main publications including adjacent slots and
+device residency matched the respective controls through
+both requests. The 3115 + 2980 summary copies and
+3225 + 3136 Japanese copies exactly matched host records
+and all four byte, pass, entry and hit predictions. The
+forced early boundary exercised 48 active windows per
+turn, with 208 verified copies each. All subsequent
+generation and next-turn reuse still matched. Control
+workers logged no use. No device faults. This checks the
+executed replay workloads. A deep crossing and STOP on
+the new implementation still need separate qualification.
+
+Worker number, task s/j, code and turn 0/1, prompt and
+generation ms, TTFT and client wall s, pp/refill/gap/tg
+(wall/user/system us and voluntary/involuntary switches),
+observer read ns, /proc at 100 Hz (process/estimated other/
+system busy/total ticks), initial MiB free and release us.
+Turn 0 always reads 32769. Turn 1 reuses 32765 and reads
+four. Summary always returns 2075 with 1170/1917 accepted,
+Japanese 2246 with 1224/2002. One fitted 32765 window
+requests 18554550272 B per worker on first use only.
+These times include diagnostic readbacks and cannot decide
+speed. Below the samples, victim rows are task, turn, FIFO
+setting, windows, batches, copies, checked, payload, active
+windows, jobs, entries, avoided passes, logical B, clear us.
+Publication rows are task, batches, promotions and digest.
+
+```text
+1 s 0 0 15134.7 38548.4 15.215016 53.727956 15134718/8460949/6353723/337/1387836 3/1/1/0/0 85/41/45/0/0 38548397/210181759/2806237/2446/35449 16120 22786/10777/33563/64752 1261 0
+1 s 0 1 220.3 35879.6 0.270678 36.117631 220347/413848/86873/25/2944 3/3/0/0/0 97/85/13/0/0 35879581/195836367/2957612/1950/33271 14437 19934/7040/26974/44232 1261 0
+2 s 4 0 14982.1 40361.9 15.062459 55.388153 14982138/8604986/6263690/268/1319743 3/2/2/0/0 113/54/59/0/0 40361888/205800291/3709451/3017/51667 15828 22445/12016/34461/66539 1261 1783
+2 s 4 1 182.9 43343.9 0.233973 43.544565 182912/297752/95142/22/2948 2/2/1/0/0 89/5043/0/0/0 43343852/205201479/3957708/3012/57822 13035 20960/10465/31425/52956 1261 1787
+3 s 8 0 14884.3 38582.7 14.963791 53.511459 14884328/8564256/6346069/324/1373412 2/1/1/0/0 87/43/45/0/0 38582692/209800487/2660068/2495/36605 13236 22743/10296/33039/64728 1261 9517
+3 s 8 1 180.3 36031.9 0.233364 36.231362 180270/303796/83289/22/2946 3/2/1/0/0 95/83/12/0/0 36031906/195636101/2919288/2105/36272 15970 19899/7577/27476/44591 1261 9623
+4 s 7 0 14944.3 39186.3 15.028088 54.174965 14944294/8746012/6213217/328/1379569 3/4/0/0/0 155/284/150/0/2 39186309/203332639/3861409/3140/43840 15831 22223/10536/32759/65443 1261 1941
+4 s 7 1 188.1 36239.1 0.239440 36.446110 188057/311693/86081/21/2939 3/2/1/0/0 95/82/13/0/0 36239108/187333502/3854393/2595/42842 14367 19166/7546/26712/44662 1261 1788
+5 j 0 0 14858.4 40543.5 14.942933 55.449591 14858415/8642881/6297910/330/1372320 2/2/0/0/0 84/85/0/0/0 40543491/221624473/2778564/2507/39955 15098 23941/11640/35581/66195 1261 0
+5 j 0 1 172.7 37795.7 0.220672 37.985276 172662/268385/94883/21/2973 3/2/1/0/0 93/82/12/0/0 37795675/206767678/3091246/2105/39018 13786 21028/7732/28760/45847 1261 0
+6 j 7 0 14944.3 41093.0 15.026694 56.083192 14944342/8630609/6371802/344/1377536 4/3/0/0/0 101/895/0/0/1 41093008/215299707/3840595/3220/46440 17713 23421/10402/33823/66891 1261 1789
+6 j 7 1 202.7 38192.4 0.253569 38.413493 202739/381794/102936/21/2977 2/2/1/0/0 95/83/13/0/0 38192366/199111559/4072365/2826/44600 11903 20373/7188/27561/46391 1261 1784
+victims summary 0 0 906 0 0 0 0 0 0 0 0 0 0
+victims summary 1 0 906 0 0 0 0 0 0 0 0 0 0
+publications summary 452 6575 c158e3def73777d62dcd9442f5b9648bbddd85914a59fa49df25c2ada08eae86
+victims summary 0 1 906 211 3115 3115 5936285696 842 25429 32174 26532 50109964288 1783
+victims summary 1 1 906 211 2980 2980 5665284096 842 31919 40486 33351 63024736256 1787
+publications summary 452 6575 c158e3def73777d62dcd9442f5b9648bbddd85914a59fa49df25c2ada08eae86
+victims summary 0 2 906 13 208 208 399998976 48 60 80 64 123076608 9517
+victims summary 1 2 906 13 208 208 394231808 48 409 541 431 807331840 9623
+publications summary 452 6575 c158e3def73777d62dcd9442f5b9648bbddd85914a59fa49df25c2ada08eae86
+victims summary 0 1 906 211 3115 3115 5936285696 842 25429 32174 26532 50109964288 1941
+victims summary 1 1 906 211 2980 2980 5665284096 842 31919 40486 33351 63024736256 1788
+publications summary 452 6575 c158e3def73777d62dcd9442f5b9648bbddd85914a59fa49df25c2ada08eae86
+victims ja 0 0 1023 0 0 0 0 0 0 0 0 0 0
+victims ja 1 0 1023 0 0 0 0 0 0 0 0 0 0
+publications ja 510 6841 4cad48ccbb874ccf30f05e5f1d97a624d7931c4ab4891180599a30f7aac3b4b8
+victims ja 0 1 1023 240 3225 3225 6139140096 959 18646 23126 19440 36694556672 1789
+victims ja 1 1 1023 240 3136 3136 5964693504 959 28150 35188 29274 55362678784 1784
+publications ja 510 6841 4cad48ccbb874ccf30f05e5f1d97a624d7931c4ab4891180599a30f7aac3b4b8
+```
+
+Use the same image, process configuration and admission
+checks under row_pp/victim_time.py, with slot, residency and
+byte readback diagnostics off. Keep only the graph capture
+and release lines, required protocol counters and normal
+host measurements. No profiling or per-layer logging.
+Bound each worker by the existing controller, alarm 34500 s
+and timeout 34900 s. Stop on any identity, accounting,
+activation, prompt, generation, acceptance or health error.
+No use of diagnostic times as controls. The cleaner checks
+the same transfer payload, two request shape and content
+and absence of audit traffic.
+
+Use A = 4 7 0 1 3 2 and B = 1 2 0 4 7 3. Star means
+reverse. Run summary A, Japanese A*, Japanese A, summary
+A*, Japanese B, summary B*, summary B, Japanese B*. Each
+item in a row is an independent cold process followed by
+an identical cached repeat. Pair within row and turn only.
+Score 1 and 2 against 0, 3 against 0 and both components,
+4 against 0, 7 against 0, 3 and 4. Evaluate signed
+wall-time interaction (7 minus 4 minus 3 plus 0).
+Compute process CPU and estimated other load independently
+of the measured times. Never discard, scale or adjust a
+sample for load. Do not classify a shift as noise from the
+load estimate alone.
+
+Look for lower mean TG on both tasks and turn types,
+at least 3/4 wins per task and turn against control.
+For combining, also require lower pooled median paired
+time in both tasks and both turns against each part and
+at least 12 of 16 wins over each part. Keep separate
+results regardless of combined outcome. Compare PP, TTFT,
+handoff and warm reuse separately. A PP or TTFT loss in
+at least 3/4 pairs and slower mean on any task/turn holds
+that combination for phase isolation, even if TG wins.
+Report individual timings and reproducibility separately
+from 2500/150. This is an experiment, not adoption.
+A passing candidate still needs short, boundary, STOP,
+physical context and combined three-question Pi checks.
