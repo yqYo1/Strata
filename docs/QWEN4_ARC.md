@@ -69122,3 +69122,125 @@ push 0ffa5f715b. Preserve that evidence. For subsequent work
 submit the unmeasured changes for review first. Pin the actual
 merged feature/sycl SHA before any build or run. Keep existing
 measured ancestors on the protected primary. No change to rules.
+
+##### Independent repeat of GDN expansion and handoff
+
+At 84de8115f1ce0067ee87284dae16fa54bcd65b0b the unobserved
+dense_time.py order exited 0 on the same 172477032 B image
+as 8cd35ce821. All 32 HTTP responses matched that series
+on output and draft counts. The summary used 2075 generated
+tokens with 1170/1917 accepted. Japanese used 2246 with
+1224/2002. All 16 fresh services read 32769 tokens with
+one fitted 32765-row sweep plus the small verifier suffix.
+Each repeat read four, reused 32765. Cache two, native 1M
+capacity, no user settings selected by task. PP includes
+the remaining refill wait.
+
+Individual rows are in process order. First and repeat
+requests are paired inside each process. PP and TG times in
+ms. TTFT and client wall in s. Worker PP and TG CPU times
+in us with involuntary switches. Final refill wait and gap
+in us. Engine and other estimated busy ticks, then total
+host ticks including idle, at 100 Hz.
+
+    block task mask turn freeMiB PP TG TTFT wall CPUp ivP refill gap CPUt ivT engine other total
+    1 summary 0 0 1261 17369.6 43205 17.464505 60.620072 16991223 1075881 2 87 245176701 49468 26222 21123 72405
+    1 summary 0 1 1261 180.2 32210.6 0.230040 32.408942 384876 2942 3 94 190266295 27016 19067 8926 40152
+    1 summary 1 0 1261 12939.8 33249.5 13.020829 46.232861 12974139 1379439 4 99 197564247 24704 21056 9409 55862
+    1 summary 1 1 1261 178 30834.2 0.229481 31.031258 380738 2944 3 94 183210681 23679 18364 6340 38492
+    2 ja 1 0 1261 12856.1 33943.9 12.937799 46.847913 12835200 1391584 3 96 202074803 26986 21494 7504 56129
+    2 ja 1 1 1261 170.4 32279.3 0.218215 32.466851 340250 2946 3 101 191595423 26357 19196 6535 39415
+    2 ja 0 0 1261 13266.9 33831.8 13.346367 47.143569 13291901 1395499 2 95 201462964 25954 21477 7218 56440
+    2 ja 0 1 1261 167.3 31904.8 0.215269 32.090683 341800 2940 4 98 189837821 25367 19021 5392 38874
+    3 ja 0 0 1261 13358.4 34587.9 13.443590 47.992862 13373685 1373055 3 86 205624700 27407 21902 9342 57354
+    3 ja 0 1 1261 175.6 31854.3 0.224183 32.048389 355880 2966 4 93 189340067 26309 18971 5470 38902
+    3 ja 1 0 1261 12855.4 34042.6 12.935321 46.942302 12890807 1371182 3 105 202596105 26526 21551 7817 56136
+    3 ja 1 1 1261 171.6 31740.4 0.219942 31.929771 350067 2983 3 98 189066361 25905 18944 5427 38734
+    4 summary 1 0 1261 12859.1 32547.3 12.934766 45.448558 12841262 1395715 2 90 193328364 24594 20619 7860 55001
+    4 summary 1 1 1261 175.5 30485.4 0.225563 30.679569 374070 2939 3 113 180920513 23995 18132 5849 37882
+    4 summary 0 0 1261 13299.6 32492.7 13.384927 45.835505 13274826 1380083 2 117 193136746 24969 20643 7869 55495
+    4 summary 0 1 1261 196.8 30309.4 0.243436 30.522164 466039 2875 2 100 180383956 23617 18087 5577 37608
+    5 summary 1 0 1261 12946.6 32962.4 13.027133 45.951760 12940882 1350385 2 96 195862059 26163 20882 9539 55580
+    5 summary 1 1 1261 176.8 30340.2 0.227094 30.537035 367681 3016 3 95 180392718 23542 18078 5320 37763
+    5 summary 0 0 1261 13324.9 33317.4 13.403290 46.685178 13296302 1398537 2 104 197543924 26959 21085 9370 56341
+    5 summary 0 1 1261 181.9 30443.4 0.232355 30.643115 375840 2953 2 90 181108649 22896 18152 5668 37866
+    6 ja 0 0 1261 13297.2 34087.7 13.380085 47.431915 13330707 1392776 3 85 202975971 26077 21632 7648 56737
+    6 ja 0 1 1261 170.6 32787.4 0.218023 32.975074 340762 2947 3 94 191069033 27443 19145 6210 40016
+    6 ja 1 0 1261 13305.5 33898.8 13.385044 47.248818 12924818 1401232 3 133 201585938 25980 21453 7512 56632
+    6 ja 1 1 1261 170.6 31731.9 0.218227 31.920330 345322 2950 3 95 188909328 24858 18927 5541 38722
+    7 ja 1 0 1261 13398.3 34173.7 13.491936 47.625746 12983245 1327248 3 106 203537666 25459 21654 8093 56978
+    7 ja 1 1 1261 173.3 31941.8 0.220821 32.132418 355508 2953 3 92 189956213 25482 19034 5561 38915
+    7 ja 0 0 1261 13297.7 34547.3 13.378584 47.889374 13294431 1389329 4 99 205330869 26782 21865 9298 57330
+    7 ja 0 1 1261 171.3 32150 0.219629 32.339408 341553 2936 4 94 191311464 24984 19166 6166 39250
+    8 summary 0 0 1261 13288.6 32905.6 13.369270 46.238901 13268856 1391671 3 94 195502267 24000 20879 8269 55726
+    8 summary 0 1 1261 182.4 30684.8 0.231465 30.885038 380668 2985 4 96 182255866 24139 18266 6799 38104
+    8 summary 1 0 1261 13556.5 34293.2 13.658996 47.895170 13621709 1338923 2 87 199282655 27733 21292 11959 57704
+    8 summary 1 1 1261 208.9 31049.2 0.258754 31.275662 490746 2959 4 97 184418454 24174 18494 7087 38584
+
+Rates as total tokens divided by total phase seconds.
+Differences are 1 minus 0, with count of reductions in
+four process pairs per workload and turn.
+
+    task turn PP0 PP1 TG0 TG1 deltaPP_ms wins deltaTTFT_s wins deltaTG_ms wins
+    summary 0 2288.23 2506.137 58.483 62.381 -1245.175 3 -1.24507 3 -2217.075 2
+    summary 1 - - 67.126 67.64 -0.525 3 0.0009 3 -234.8 2
+    ja 0 2462.899 2500.72 65.55 66.03 -201.225 2 -0.19963 2 -248.925 3
+    ja 1 - - 69.808 70.356 0.275 1 0.00003 1 -250.775 3
+
+The average cold rates in the new mask 1 sample exceeded
+2500 tokens/s on both workloads. Summary improved PP and
+TTFT in 3 of 4 pairs. Japanese improved in only 2 of 4
+on each, missing the preset gate again. Both cold and repeat
+mean TG times fell on both tasks this time, but the repeat
+Japanese PP increased 0.275 ms. The earlier TG loss did
+not reproduce in the aggregate and remains unexplained.
+
+Mean other busy CPU seconds per client second (estimate)
+for 0/1, cold then repeat. They include background activity
+and are not disjoint accounting inside the phase.
+
+    summary 2.249/2.084 2.158/1.989
+    ja      1.758/1.639 1.794/1.795
+
+In the first pair summary control took 17.370 s to read the
+prompt with 3.48 other busy cores across the request. The
+paired candidate took 12.940 s with 2.04. No load correction
+or sample exclusion. This result covers the stated length.
+Common settings and coding performance remain unqualified.
+No change to default PP or TG.
+
+Separate summary --monitor run, same revision, mask 0,
+2018 slots, 1261 MiB launch free, same output and 1170/1917.
+All four workers completed, exit 0. Both 256-sample xpu-smi
+records passed the interval check. No new Xe fault found.
+Use the units above for time, process CPU and ticks.
+
+    observer PP TG TTFT wall CPUp refill gap CPUt engine other total
+    0 13299.8 33025.4 13.379154 46.365693 13346138 2 85 196148711 20951 9102 56080
+    1 13253.4 33304.6 13.331267 46.601662 13287572 2 131 195830950 20917 9887 56619
+    1 13307.8 32783.5 13.387387 46.134570 13313653 4 94 195007915 20835 8287 55644
+    0 13420.8 36492 13.513623 49.969454 13064573 2 86 200285846 21335 12863 60463
+
+The PP observer ratio was 0.994035 with controls within 1%.
+The TG ratio was 0.950670 but the two controls differed by
+10.50%, exceeding 5%. TG attribution failed. Preserve the
+first and last client intervals separately. The first includes
+PP, refill, gap, first decode and client overhead. Entries are
+interior sample count, median percentages and individual
+thread CPU seconds in request and pool order.
+
+    interval n busy bandwidth EU_active request worker0 worker1 worker2 worker3 worker4
+    first 10 99.53 47.79 29.5 10.118 0.075 0.074 0.069 0.075 0.074
+    after 30 98.675 37.345 10 32.283 32.546 32.858 32.490 32.540 32.687
+    first 11 99.47 47.28 31 10.146 0.076 0.075 0.076 0.076 0.076
+    after 29 98.64 36.76 11 31.741 32.432 32.584 32.662 32.596 32.558
+
+First interval median EU stall 51/50%, GPU clock 2750 MHz
+in both runs. High queue utilization alone cannot identify
+arithmetic saturation. Thread CPU time includes polling.
+Scheduler delay was unavailable. The slow final control had
+5.49 TG process CPU seconds per second vs 5.94 in the first,
+consistent with a scheduling or wait effect but insufficient
+to assign an external cause. Retain the pressure observer for
+the next TG experiment. Retire the GDN image after comparing
+the original source, recipe, generated files and products.
