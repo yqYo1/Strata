@@ -67134,3 +67134,26 @@ the PP bank test.
 The reviewed pressure draft was removed after the committed
 observer replaced it. Static decision entries 137 to 150
 are in the existing research index.
+
+##### Repeat the owned cold copy fixture after the PP slowdown
+
+Recover the two prefill_spans files and shared overlap controller
+exactly from 3baa8ef66e5787eb8bdd86797b096d74742049c0 in this
+fork. Same native_copy_list and checked_cleanup headers,
+run.py, tools.sha256 and G21 compile flags. A 471859200-byte
+payload took about 73 ms at the previous 6.48 GB/s. This
+comparison has no engine latency or adoption credit.
+
+Run timeout 760s /usr/bin/python3 -IB bench/sycl/row_int/prefill_spans.py
+with the published revision. The existing controller locks,
+checks sources, tools, executable and driver, traces a short
+copy and validates the full payload and guards. Two fresh
+clean processes then run SYCL and explicit BCS separately.
+Exclude 012 warmup per queue. Keep all nine samples per queue
+in order 012120201 then 102021210. Compare median submit us
+and GB/s from start through drain for 1, 14 and 32 commands.
+Stop on any failed gate. A contiguous or 14-command BCS
+median below 90% of the former 6.48 GB/s in both processes
+calls for transfer isolation before interpreting new PP times.
+Otherwise separate overlap and contention inside the worker.
+Retire the binary and temporary fixture after this comparison.
