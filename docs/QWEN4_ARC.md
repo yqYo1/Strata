@@ -68572,3 +68572,10 @@ explain the full 14.8–15.1 s PP by transfer time alone.
 Keep the current BCS strategy. Continue the PP compute
 comparison on the unshared worker, checking actual
 placement and refill. No runtime code changes.
+
+Checked the final component, 59 original source inputs,
+recipe and dependencies against Git under the lock and
+verified process closure and no consumers. Retired 142408 B
+and the four standalone source files from active use. Keep
+the two original commits and their results as the references
+for any material change in host upload behaviour.
