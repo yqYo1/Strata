@@ -44,10 +44,10 @@ def guard():
     shift.verify_dispatch(work())
 
 
-def configure(args, child, mode, kernel, audit, *, limited=False):
+def configure(args, child, mode, kernel, audit, *, limited=False, expected=None):
     check(mode in (0, 1, 2) and kernel in (0, 1, 2, 3, 4, 5) and (not audit or kernel == 5),
           "PP configuration")
-    check(args[0] == work() / "strata" and args[args.index("--prompt-cache")+1] == "2"
+    check(args[0] == (work() if expected is None else expected) / "strata" and args[args.index("--prompt-cache")+1] == "2"
           and args[args.index("--kv")+1] == "nvfp4" and child["STRATA_QWEN4_PREFILL_QSA"] == "5"
           and child["STRATA_QWEN4_LM_MAX_W"] == "16384"
           and args[args.index("--kv-resident")+1] == "20480"
@@ -76,14 +76,18 @@ def coverage(frame, mode, kernel, audit, n, *, limited=False):
     print("PP schedule", mode, kernel, int(audit), *lengths, flush=True)
 
 
-def probe(_, ids, overlay, *, action, mode, kernel):
-    guard()
+def probe(_, ids, overlay, *, action, mode, kernel, projection=None, mask=0):
+    role = projection if projection is not None else sys.modules[__name__]
+    role.guard()
+    check(projection is not None or mask == 0, "projection worker")
     check(overlay == live.packed.ORIGINAL and len(ids) == 4101, "input assets")
-    args, child = cold.arguments(work(), True)
+    args, child = cold.arguments(role.work(), True)
     check(OPTION not in child and OPTION + "_CHECK" not in child, "kernel override")
     audit = action == "all"
     limited = action == "limited"
-    configure(args, child, mode, kernel, audit, limited=limited)
+    configure(args, child, mode, kernel, audit, limited=limited, expected=role.work())
+    if projection is not None:
+        projection.select(child, mask)
     profile, wire = ColdProfile(live.PROFILE), cold.request()
     if action == "layer_stop":
         child["STRATA_ROW_PP_MID_INTERRUPT"] = "1"
@@ -106,6 +110,8 @@ def probe(_, ids, overlay, *, action, mode, kernel):
                 lengths = (32764,) if mode == 2 and not limited else (16384, 16380)
                 target, data, _ = cold.cold(session, wire, profile, True, lengths)
                 coverage(data, mode, kernel, audit, 32764, limited=limited)
+                if projection is not None:
+                    projection.counts(data, mask, lengths)
             restore = action not in ("fresh", "drain_stop", "layer_stop")
             result = mid.branch(session, wire, mid.MID if restore else 0)
         if restore and mode and not limited:
@@ -119,7 +125,7 @@ def probe(_, ids, overlay, *, action, mode, kernel):
         else:
             check(dump.tell() == 0, "unexpected publication")
     check(wire == cold.request(), "changed input assets")
-    guard()
+    role.guard()
     return target, result, payload
 
 

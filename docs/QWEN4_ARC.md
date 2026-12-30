@@ -68825,3 +68825,61 @@ timeouts and 5200 s outside. Recompile the generated PP
 caller, QSA TU and fitted generator. Preserve all seven
 products together only until the next projection comparisons.
 No model run without a separate committed identity and plan.
+
+##### Check layer-local PP projection reuse on the sealed B570 worker
+
+Build 6fcbb66406cee7a9cc2b1b78d9aeadd8b264433f succeeded.
+The executable is 172477032 bytes, SHA256
+2a85cc5c4d4e9b608cefcd7f1fcb13ceb8b2c8c1663ed8cd59954fca9e5ded0e.
+Verified all seven build products before pinning their sizes and
+hashes here in dense_proof.py. Removed the verified, superseded
+local review input #150. Preserve the same private image during
+these two comparisons. Main adapted the existing PP validation
+controller with one role parameter. The existing worker keeps its
+own image check. Require both the verified capacities and pristine
+source/inputs including the renderers before and after each run.
+Both invocations take the same source revision, private image in
+STRATA_ROW_DENSE and the isolated build environment. Timeout
+18000 s per invocation, outer limit 18400 s.
+
+First run dense_proof.py without switches. Use separate processes,
+one sealed image and original row experts. Keep NVFP4 1M,
+DFlash2, two automatic cache slots, 2018 resident experts, default
+exchange policy, shifted PP mode 5. Check a 16385-row segment
+plus four verification rows and GEN 1, masks 0 and 7 under
+the 16384 cap. Require two full copies, reuse only in the first
+window, and equal generated ID, state and GDN layer tags. Then
+use the established fitted PP proof on the 32769-ID summary
+and its branch. In order
+
+- Fresh branch with mask 0
+- Full attention cross-check with 7 and capped fallback with 7
+- Direct runs with 0, 1, 3, 2, 6, 7, 5, 4
+- Layer interruption, drain interruption and TG interruption with 7
+
+For complete PP passes check independent sums of all projection
+calls and reused bytes by window, the existing cold output
+128 IDs and 78/151, route, swap and state reference and all
+applicable fitted-window controls. Branch state and 66179112
+published bytes must agree with the earlier proof. No premature
+publication. Stop on any worker, identity, resource, numerical,
+coverage, deadline or driver failure. Only proceed after this
+entire session set passes.
+
+Then use --screen, in two independent-process blocks ordered
+0 1 3 2 6 7 5 4 and reverse on one fitted W=32764 window
+plus four verified rows and 128 generated tokens. Disable
+audit modes. Require the same fixed targets, actual PP dispatch
+counts, placement, phase clocks and process closure. Collect
+host ticks and aggregate pressure around each request. Never
+filter slower samples based on load. Keep the duration of the
+short TG separately. For selection use PP wall plus the final
+refill wait. Compare each mask against 0 in its own block and
+each bit by the eight within-block pairs holding the other two
+bits fixed. Advance a mask to long HTTP if faster in both blocks
+and every included bit has negative median delta across the
+eight pairs or wins in both blocks when added last to that mask.
+Rank eligible masks by mean time with smaller mask breaking ties.
+A split or failed comparison grants no eligibility. This is a
+mechanism screen. It cannot qualify TG, production speed, deep
+context or the three-workload server.
