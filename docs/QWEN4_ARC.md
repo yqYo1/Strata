@@ -68762,3 +68762,66 @@ the active bench. Keep the separate token and acceptance
 diagnostics, and the per-phase receipt needed by the next
 dense PP comparison. Capacity and the dual link objects
 remain the reference and the imminent relink inputs.
+
+##### Reuse dequantized dense weights within one PP layer
+
+The 32K fitted-window plus shifted-attention development
+path completed all four matched PP and TTFT pairs per
+task against the two-window baseline in the last repeat.
+The caps still leave 1.72–2.00 s to recover on average.
+Use that faster path throughout the next comparison. On
+the single W=32764/32765 prompt it invokes the same native
+GEMMs 16 times per layer, once per 2048-row chunk including
+the tail. In the archived G25 source, Gemm::native dequantizes
+the entire weight before each GEMM even when the function
+has just used it for another chunk. The weight is constant.
+
+Main implemented three independent switches in a private
+Qwen4 PP caller using the original Unbound index, the
+owned fitted worker at af8991ffc7, its arena checks and
+the existing G25 dequant_f16/Gemm APIs. Local source and
+static advisor checks of the layer layout only. No external
+kernel implementation. Keep the served TG TU, graph, QSA
+choice, executor, adaptive exchange and physical layout
+unchanged. Use DFlash2, prompt cache 2 and NVFP4. The
+new work runs entirely at layer-major PP time on the same
+in-order queue. No new device allocations. It cannot affect
+a simultaneous TG route in this serial worker.
+
+Use the original B570 GEMM with beta=0, unpadded contiguous
+strides, FP16 scratch and FP32 Y. Exclude staging, independent
+streams, concurrent projections, profiling and non-B570.
+No weight packing change. The unselected projections and
+32 MiB PLE key retain the lower half of the 64 MiB scratch.
+Bind each cache entry to one weight pointer and native type,
+fill it on chunk 0, and reject changes, wrong shape, missing
+calls or an out-of-order chunk. Discard each set of views
+before the MoE step. Count expansions, ordinary calls and
+actual reuses on the host. A single-chunk window must report
+mask zero with no reuse.
+
+|Bit|Cached matrices per layer|Destination|Avoided expansions across 16 chunks|FP16 stores avoided|
+|---|---|---|---:|---:|
+|1|GDN QKV, gate, output|upper 32 MiB, workspace 16+16 MiB|1350|28800 MiB|
+|2|QSA query, key, value, output|upper 32 MiB, workspace 2+2+16 MiB|600|7800 MiB|
+|4|Shared expert gate, up, down|reserved dequant buffers 4+2 MiB|1800|3600 MiB|
+
+The K/V rows have a 256-byte gap. The SYCL implementation
+does not pass this workspace to an external GEMM library.
+The row MoE path has its own weights and scratch. All three
+bits together save 3750 of 4000 launches, 39.26 GiB of
+logical FP16 stores and about 20.86 GiB of Q8_0 source
+reads excluding PLE. This does not save PCIe uploads and
+does not eliminate GEMM reads. At a nominal 380 GB/s or
+the earlier 234.8 GB/s BF16 reference the logical avoided
+traffic corresponds to 0.17 or 0.27 s before cache effects.
+Neither is a dequantizer throughput measurement or a bound
+on launch savings. Measure the actual PP interval.
+
+Build dense_build.py with isolated /usr/bin/python3 -IB,
+the pinned G25 inputs, row_int environment, dual link subset
+and serial capacity worker. Use the existing pp_link.relink
+timeouts and 5200 s outside. Recompile the generated PP
+caller, QSA TU and fitted generator. Preserve all seven
+products together only until the next projection comparisons.
+No model run without a separate committed identity and plan.
