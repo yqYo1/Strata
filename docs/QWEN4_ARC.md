@@ -67438,3 +67438,89 @@ resource or safety error. Keep negative and partial samples
 ineligible. Success permits a separate repetition or service
 test only. It cannot exclude rare errors or resolve an
 earlier drift by itself.
+
+##### PP product storage audit on the B570
+
+463d4cfb294cc3266c302b059cf713d008666b17 returned 0. All eight
+independent starts admitted 2018 slots, 1261 MiB reported
+free. All four 4101 runs produced the same 14899200 logit
+bytes with the expected SHA256
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+All four 32769 runs produced 128 identical tokens, 78/151
+drafts, 50 verification windows, the old target and GDN
+digests, matching routes, 192 planned exchanges including
+180 across layers and 12 residency tables per process.
+No errors reported by the controller. Diagnostic samples
+only. Brackets precede each process's bank records. Short
+tuples give phase wall and combined process CPU us. Long
+give PP, refill, gap and TG with wall/user/system us and
+voluntary/involuntary switches. Bank columns are choice,
+plane check, rows, groups, large groups, peak expert count,
+dedicated scratch and total requested B.
+
+    [pp/139048756/64683602/refill/6/7/gap/26/26/tg/540072/2305715]
+    banks 0 8 4096 630 600 16 67108864 696668424
+    [pp/41442794/41476692/refill/5/4/gap/28/5023/tg/533528/2314294]
+    banks 1 8 4096 630 600 16 67108864 696668424
+    [pp/41622253/41846661/refill/8/6/gap/39/39/tg/553291/2350966]
+    banks 2 8 4096 630 600 16 0 629559304
+    [pp/41496106/41572171/refill/7/7/gap/34/34/tg/475580/2192411]
+    banks 3 8 4096 630 600 16 0 629559304
+    [70656940/44286034/26210291/465/123346/6/4/2/0/0/91/56/35/0/0/5444489/29555995/218869/606/3821]
+    banks 0 7 16384 788 483 16 67108864 658657284
+    banks 0 7 16380 779 489 16 67108864 658647812
+    [71284441/44958977/26168442/396/122645/7/3/2/0/0/94/60/36/0/0/5372738/29062366/244988/610/3146]
+    banks 1 7 16384 788 483 16 67108864 658657284
+    banks 1 7 16380 779 489 16 67108864 658647812
+    [80368601/45171202/27590149/20134/125811/4/3/2/0/0/85/52/33/0/0/5445977/29649095/180409/604/2704]
+    banks 3 7 16384 788 483 16 0 591548420
+    banks 3 7 16380 779 489 16 0 591538948
+    [71661371/44871907/26013535/632/125371/6/4/2/0/0/90/56/34/0/0/5370709/29148483/161923/612/2833]
+    banks 2 7 16384 788 483 16 0 591548420
+    banks 2 7 16380 779 489 16 0 591538948
+
+All four options used the same groups in each window.
+For 16384 rows the two borrowed cases release 67108864
+charged bytes. The extra 256 B removed only under the
+expanded audit is a guard. No claim of a corresponding
+increase in free device memory or a cure for rare numerical
+drift. No new default. Proceed to the independent HTTP test.
+
+##### Separate use of borrowed workspace from address separation on HTTP
+
+Permit the following timing only after all eight bank checks.
+Keep /tmp/strata-row-banks-uqxx8v0r for this comparison. Run
+bank_time.py on this exact worker with the private HTTP clients
+and previous verified service source and arguments. Use the
+same lock as bank_proof.py. Allow 21600 s inside and 22000 s
+outside. Require over 4200 s left before starting another
+independent process.
+
+The storage question is whether the 64 MiB release is real
+under the HTTP plan and whether isolating the projections
+costs time. Pointer selection does not itself reduce H2D.
+Use summary 0132, Japanese 3201, Japanese 1023, summary 2310.
+Each digit starts one process with cache 2, empty at first.
+Replay the same request once after 2.2 s. Require read counts
+32769 then 4, 32765 reused only on replay, W16384, then W16381,
+same native and API accounting and reasoning/answer blocks
+as before. Check actual product coverage and bytes. Use the
+prior 1M, NVFP4 and DFlash2 policy and output budgets 262144
+and 131072. Check every workload and turn's verification
+fingerprint and compare PP including refill, TTFT, TG and
+wall separately. Record worker CPU clocks, switch counts
+and concurrent system activity. Require process read cost
+below one percent of both PP and TG, clock differences
+under 10 ms and all safety checks. Stop at the first failure.
+
+Within each task and block measure 1 vs 0 and 3 vs 2 for
+Down isolation, 2 vs 0 and 3 vs 1 for borrowed storage and
+3 vs 0 for both. Count a speed direction only on two paired
+wins for that task and turn, with mean and spread. Report
+opposite signs and any repeated regression as unresolved,
+including TTFT, TG and warm PP. A verified 64 MiB reduction
+may inform a separate capacity experiment. Keep the PP and
+TG implementations independent. A clean run cannot establish
+that a rare defect is fixed, nor qualify mixed workloads or
+the performance targets. Retire the image after verification
+or first failure, with a concrete hold only for localization.
