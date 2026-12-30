@@ -403,8 +403,10 @@ def trial(_, ids, overlay, *, task, observed, work, instrument=None, count=COUNT
                 output.close()
 
     def review(data, profile, row):
-        plans, sweeps = public.prefill(data, profile, 16384)
-        check(len(plans) == 1 and [n for _, n, _, _ in sweeps] == [16384, 16381], "cold windows")
+        lengths = getattr(instrument, "pp_lengths", (16384, 16381))
+        check(lengths in ((16384, 16381), (32765,)), "cold PP shape")
+        plans, sweeps = public.prefill(data, profile, lengths[0])
+        check(len(plans) == 1 and tuple(n for _, n, _, _ in sweeps) == lengths, "cold windows")
         check(
             not re.search(
                 rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped|"

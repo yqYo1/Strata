@@ -68642,3 +68642,506 @@ the active bench. Keep the separate token and acceptance
 diagnostics, and the per-phase receipt needed by the next
 dense PP comparison. Capacity and the dual link objects
 remain the reference and the imminent relink inputs.
+
+##### Reuse dequantized dense weights within one PP layer
+
+The 32K fitted-window plus shifted-attention development
+path completed all four matched PP and TTFT pairs per
+task against the two-window baseline in the last repeat.
+The caps still leave 1.72–2.00 s to recover on average.
+Use that faster path throughout the next comparison. On
+the single W=32764/32765 prompt it invokes the same native
+GEMMs 16 times per layer, once per 2048-row chunk including
+the tail. In the archived G25 source, Gemm::native dequantizes
+the entire weight before each GEMM even when the function
+has just used it for another chunk. The weight is constant.
+
+Main implemented three independent switches in a private
+Qwen4 PP caller using the original Unbound index, the
+owned fitted worker at af8991ffc7, its arena checks and
+the existing G25 dequant_f16/Gemm APIs. Local source and
+static advisor checks of the layer layout only. No external
+kernel implementation. Keep the served TG TU, graph, QSA
+choice, executor, adaptive exchange and physical layout
+unchanged. Use DFlash2, prompt cache 2 and NVFP4. The
+new work runs entirely at layer-major PP time on the same
+in-order queue. No new device allocations. It cannot affect
+a simultaneous TG route in this serial worker.
+
+Use the original B570 GEMM with beta=0, unpadded contiguous
+strides, FP16 scratch and FP32 Y. Exclude staging, independent
+streams, concurrent projections, profiling and non-B570.
+No weight packing change. The unselected projections and
+32 MiB PLE key retain the lower half of the 64 MiB scratch.
+Bind each cache entry to one weight pointer and native type,
+fill it on chunk 0, and reject changes, wrong shape, missing
+calls or an out-of-order chunk. Discard each set of views
+before the MoE step. Count expansions, ordinary calls and
+actual reuses on the host. A single-chunk window must report
+mask zero with no reuse.
+
+|Bit|Cached matrices per layer|Destination|Avoided expansions across 16 chunks|FP16 stores avoided|
+|---|---|---|---:|---:|
+|1|GDN QKV, gate, output|upper 32 MiB, workspace 16+16 MiB|1350|28800 MiB|
+|2|QSA query, key, value, output|upper 32 MiB, workspace 2+2+16 MiB|600|7800 MiB|
+|4|Shared expert gate, up, down|reserved dequant buffers 4+2 MiB|1800|3600 MiB|
+
+The K/V rows have a 256-byte gap. The SYCL implementation
+does not pass this workspace to an external GEMM library.
+The row MoE path has its own weights and scratch. All three
+bits together save 3750 of 4000 launches, 39.26 GiB of
+logical FP16 stores and about 20.86 GiB of Q8_0 source
+reads excluding PLE. This does not save PCIe uploads and
+does not eliminate GEMM reads. At a nominal 380 GB/s or
+the earlier 234.8 GB/s BF16 reference the logical avoided
+traffic corresponds to 0.17 or 0.27 s before cache effects.
+Neither is a dequantizer throughput measurement or a bound
+on launch savings. Measure the actual PP interval.
+
+Build dense_build.py with isolated /usr/bin/python3 -IB,
+the pinned G25 inputs, row_int environment, dual link subset
+and serial capacity worker. Use the existing pp_link.relink
+timeouts and 5200 s outside. Recompile the generated PP
+caller, QSA TU and fitted generator. Preserve all seven
+products together only until the next projection comparisons.
+No model run without a separate committed identity and plan.
+
+##### Check layer-local PP projection reuse on the sealed B570 worker
+
+Build 6fcbb66406cee7a9cc2b1b78d9aeadd8b264433f succeeded.
+The executable is 172477032 bytes, SHA256
+2a85cc5c4d4e9b608cefcd7f1fcb13ceb8b2c8c1663ed8cd59954fca9e5ded0e.
+Verified all seven build products before pinning their sizes and
+hashes here in dense_proof.py. Removed the verified, superseded
+local review input #150. Preserve the same private image during
+these two comparisons. Main adapted the existing PP validation
+controller with one role parameter. The existing worker keeps its
+own image check. Require both the verified capacities and pristine
+source/inputs including the renderers before and after each run.
+Both invocations take the same source revision, private image in
+STRATA_ROW_DENSE and the isolated build environment. Timeout
+18000 s per invocation, outer limit 18400 s.
+
+First run dense_proof.py without switches. Use separate processes,
+one sealed image and original row experts. Keep NVFP4 1M,
+DFlash2, two automatic cache slots, 2018 resident experts, default
+exchange policy, shifted PP mode 5. Check a 16385-row segment
+plus four verification rows and GEN 1, masks 0 and 7 under
+the 16384 cap. Require two full copies, reuse only in the first
+window, and equal generated ID, state and GDN layer tags. Then
+use the established fitted PP proof on the 32769-ID summary
+and its branch. In order
+
+- Fresh branch with mask 0
+- Full attention cross-check with 7 and capped fallback with 7
+- Direct runs with 0, 1, 3, 2, 6, 7, 5, 4
+- Layer interruption, drain interruption and TG interruption with 7
+
+For complete PP passes check independent sums of all projection
+calls and reused bytes by window, the existing cold output
+128 IDs and 78/151, route, swap and state reference and all
+applicable fitted-window controls. Branch state and 66179112
+published bytes must agree with the earlier proof. No premature
+publication. Stop on any worker, identity, resource, numerical,
+coverage, deadline or driver failure. Only proceed after this
+entire session set passes.
+
+Then use --screen, in two independent-process blocks ordered
+0 1 3 2 6 7 5 4 and reverse on one fitted W=32764 window
+plus four verified rows and 128 generated tokens. Disable
+audit modes. Require the same fixed targets, actual PP dispatch
+counts, placement, phase clocks and process closure. Collect
+host ticks and aggregate pressure around each request. Never
+filter slower samples based on load. Keep the duration of the
+short TG separately. For selection use PP wall plus the final
+refill wait. Compare each mask against 0 in its own block and
+each bit by the eight within-block pairs holding the other two
+bits fixed. Advance a mask to long HTTP if faster in both blocks
+and every included bit has negative median delta across the
+eight pairs or wins in both blocks when added last to that mask.
+Rank eligible masks by mean time with smaller mask breaking ties.
+A split or failed comparison grants no eligibility. This is a
+mechanism screen. It cannot qualify TG, production speed, deep
+context or the three-workload server.
+
+##### B570 fitted PP weight retention screen
+
+The two controllers at 9d8ef7baa5bc51b49b69312cd6a22f97f74c72fb used
+6fcbb66406. Both exited 0. No new driver fault or unclosed
+worker. All 16 independent-process validation cases passed.
+The 16384+1 tail at 0 and 7 reported 250 calls with zero
+reuse on its last token. In the preceding window mask 7
+saved 1750 expansions. All 10 ordinary or instrumented
+32769-ID checks matched the baseline target and route trace,
+including 78/151, 192 swaps, 180 across layers and the
+30-layer final signature 7b331d2a4e20. Capped fallback
+reported 1750 reuses in each window. All ten committed
+midpoints including TG cancellation matched 9bc2feaed296
+over all 66179112 bytes. Early layer exit at 17 and drain
+cancellation each returned 1511 slots before a cold branch.
+The TG interruption after publication resumed the branch.
+
+Next 16 processes were the mechanism screen, PP 32764 in
+one sweep plus four verification rows and the final input.
+One 1511-slot loan (507 kept) and 18554550272 requested
+expert bytes per process. PP us, TG us and their process CPU
+times and involuntary switches. Refill is the final wait.
+Host total/busy ticks at 100 Hz and CPU, IO and memory
+some pressure in us measured over one request. No row removed.
+
+    i mask freeMiB PP cpuP involP refill gap TG cpuT involT ticks busy cpuPSI ioPSI ramPSI
+    0 0 1261 23332703 23437377 771911 2 250 6212942 32630771 6531 34804 18625 5212792 375807 10951
+    1 1 1261 23264471 23440879 723828 3 92 7062998 34367502 7831 35793 20944 5882242 519579 4609
+    2 3 1261 23995848 24085406 707216 3 140 6500528 33676347 7483 35999 20131 5600467 412485 22250
+    3 2 1261 23983032 23793582 732521 2 90 6918332 33544150 7799 36359 21834 6069804 355868 21839
+    4 6 1261 23732442 23915088 776434 4 153 6337789 33091284 5867 35335 17849 5223746 1196553 23920
+    5 7 1261 23897670 24112362 706186 2 101 7261274 35012683 8408 36702 22032 6056789 441629 47783
+    6 5 1261 23033962 23195530 712056 2 87 7096962 35371597 8611 35580 21482 5809792 480170 7260
+    7 4 1261 23969260 24075238 734779 3 86 6932596 34981556 7808 36360 21543 5879438 490169 66904
+    8 4 1261 24142024 24483275 766894 4 119 6176946 32925492 5275 35475 17143 5380661 1068699 390243
+    9 5 1261 23602694 23754026 730826 4 127 6501245 33837912 6964 35470 18440 5428070 365897 137908
+    10 7 1261 22482370 22607317 773263 6 772 6214001 33183683 6015 33875 17869 5045802 426293 39191
+    11 6 1261 23584421 23761362 780341 4 121 6487783 34030297 7148 35371 18564 5476847 703356 42116
+    12 2 1261 23359340 23798739 773607 2 110 6024006 32090871 5790 34475 18035 5178360 413326 28997
+    13 3 1261 23058772 23099431 749919 5 114 6289770 32679748 6885 34475 18544 5181838 348602 14607
+    14 1 1261 23032219 23282212 744284 3 85 6347858 33069495 6646 34586 19144 5109986 735083 82823
+    15 0 1261 23997789 24086975 756281 2 98 6736145 33484943 8133 36166 21459 5872234 429469 11091
+
+Observed reuses per single bit were 1350, 600, 1800 of
+4000 total calls. Mask 7 saved 42152755200 logical bytes
+of FP16 writes. Median conditional time deltas in us for
+1/2/4 were -419947.5, -105131, 23029. PP plus refill
+against zero in the forward and reverse blocks
+
+    mask forward reverse mean decision
+    1 -68231 -965569 -516900 advance
+    2 650329 -638449 5940 hold
+    3 663146 -939014 -137934 hold
+    4 636558 144237 390397.5 hold
+    5 -298741 -395093 -346917 hold
+    6 399741 -413366 -6812.5 hold
+    7 564967 -1515415 -475224 hold
+
+GDN alone reached both gates. Mask 5 improved vs zero
+but the shared bit lost 570476 us vs GDN in reverse order
+and missed its conditional median gate. Two opposite
+orders do not prove production gains or absolute ceilings.
+Only compare 0 and 1 in HTTP. Absolute PP is considerably
+slower than in the earlier fitted trials. The swing exceeds
+these conditional effects. Short TG cannot establish which
+factor is responsible. Check pressure, GPU and CPU windows
+before assigning an external cause. The lower-throughput
+control also qualifies for a measurement of its own costs.
+
+##### Compare only GDN expansion reuse at the served entrypoint
+
+Use the pinned dense image and the verified Harbor client
+environment and local serial HTTP setup from the previous
+fitted comparison. Main extended this fork's service and
+counter controllers. One fitted sweep of 32765 rows,
+shifted-attention mode 5, PP controls 0 and 1, cache 2 with
+automatic writes, fixed 1M, reasoning 262144, answer 131072.
+No TG changes. Each startup is independent. Check worker
+identity, safety settings, exact inputs, route, output,
+acceptances, PP dispatch and byte counts. Stop on mismatch
+or driver fault. All samples stand regardless of pressure.
+
+Use dense_time.py with --monitor for a separate attribution
+run, 9600 s inner deadline and 9900 s outer. First cold
+summary response only, control 0 with observations disabled,
+enabled twice and disabled. Use the pinned non-root xpu-smi
+with 256 one-second samples. Keep the previous clock,
+coverage, thread and fault checks. Attribute only if per
+phase both unobserved controls are within 5% and both-arm
+aggregate ratios within [0.95,1.05]. Keep the boundaries
+as client to first output (includes final refill and the
+first TG token) and after. Report PP, refill wait, gap, TG
+from worker clocks. This cannot qualify performance.
+
+Independently run dense_time.py without options, 21600 s
+inside and 22000 s outside. No GPU sampler. On each of
+summary and Japanese perform four fresh process pairs,
+directions balanced, in the controller's order. Each process
+receives the same request twice (32769 fresh then 32765
+reused). Require the original responses and all 32 complete
+receipts. Compare PP and TTFT by workload using only cold
+requests. A prospective PP win requires both lower means and
+at least three paired reductions in each task on both metrics.
+Assess repeated-input PP and both TG phases separately for
+handoff. Investigate any slower mean or consistent loss using
+paired evidence and process CPU before adopting. No TG gain
+inferred from a PP change. No user-facing selector. Require
+separate model, deep, coding and common-server gates later.
+
+##### First GDN HTTP test and incomplete monitor control
+
+8cd35ce821e374d09b5fded03ad885e3aae3fbe3 and the dense image
+2a85cc5c4d4e9b608cefcd7f1fcb13ceb8b2c8c1663ed8cd59954fca9e5ded0e.
+No new Xe kernel fault or live worker at close.
+
+The --monitor invocation exited 1. On process 3, the second
+observed worker, one or more xpu-smi intervals failed the
+0.75..2 s rule. The controller did not report which interval.
+The request finished but its engine reconciliation and the
+last independent control did not run. No observer effect or
+resource attribution passes. Keep the original controls
+separate. All three returned the summary response with
+2075 output, 1170/1917, 2018 slots, 1261 MiB free. Durations
+are server PP/TG ms then client TTFT/total s and estimated
+non-engine busy ticks at 100 Hz.
+
+    observed PP TG TTFT wall other
+    0 24055.0 73110.0 24.165638 97.219074 48920
+    1 23733.8 73717.5 23.877908 97.509594 47335
+    1 23073.9 75164.9 23.226028 98.291999 42955
+
+In process 2 the main thread ran 15.77 of 23.88 seconds
+to first delta. Five pool workers received 0.14–0.16 s
+each. After first delta they ran 58.63, 58.33, 60.62,
+63.33, 63.69 s and the main thread 63.03 of 73.63 s.
+Runqueue delay unavailable. The 21 and 70 interior GPU
+samples respectively had medians of 94.55/96.105% GPU
+busy, 30.4/16.41% reported memory bandwidth utilization
+and 19/4% EU active. These are individual observations.
+Neither single-threaded TG nor a compute ceiling follows.
+
+The independently committed non-monitored comparison
+exited 0. All 32 responses matched the original thought
+and answer, cache, policy and projection checks. Summary
+2075 generated with 1170/1917. Japanese 2246 with
+1224/2002. Read 32769 and 4, reused 0 and 32765. PP timing
+includes the final wait. No TG or repeated-input projection
+cache was enabled. All had one 32765-row sweep in the first
+turn. Time includes no client benchmark setup.
+
+Individual rows are in process order. First and repeat
+requests are paired inside each process. PP and TG times in
+ms. TTFT and client wall in s. Worker PP and TG CPU times
+in us with involuntary switches. Final refill wait and gap
+in us. Engine and other estimated busy ticks, then total
+host ticks including idle, at 100 Hz.
+
+    block task mask turn freeMiB PP TG TTFT wall CPUp ivP refill gap CPUt ivT engine other total
+    1 summary 0 0 1261 24054.5 81257.9 24.233657 105.383507 23569451 864572 3 126 389262837 114423 41284 53492 125645
+    1 summary 0 1 1261 640.7 72428 0.746943 73.088905 1242550 3067 2 89 346761889 100866 34802 36407 88809
+    1 summary 1 0 1261 23348.8 76036.2 23.509298 99.446332 23211868 861170 3 153 384379702 98300 40762 47401 118670
+    1 summary 1 1 1261 548.2 76544 0.705978 77.116509 882360 3044 3 130 351236620 106405 35213 38027 93682
+    2 ja 1 0 1261 22661.1 83955.6 22.825405 106.680475 22105598 827639 3 105 356304712 140533 37843 58770 126149
+    2 ja 1 1 1261 646.7 67292.5 0.745599 67.959443 1060315 3112 3 110 333667254 97802 33476 32399 81552
+    2 ja 0 0 1261 15205.8 43742.7 15.299532 58.997055 15279616 1224545 3 133 253708213 45007 26902 17420 70220
+    2 ja 0 1 1261 276.7 39506.3 0.342763 39.800896 561133 3016 3 85 232466731 38385 23304 9721 48029
+    3 ja 0 0 1261 14855.8 43066.1 14.971467 57.971634 14933095 1226192 29 122 252018925 40117 26698 14753 68985
+    3 ja 0 1 1261 223.4 39181.6 0.277222 39.424607 455309 2967 4 97 231003797 34729 23150 9382 47561
+    3 ja 1 0 1261 14395 44167.1 14.514387 58.611016 14439975 1172403 2 100 253411184 43771 26788 16502 69711
+    3 ja 1 1 1261 210.6 39347.1 0.265148 39.578250 454177 2957 5 98 230523588 38089 23100 10511 47687
+    4 summary 1 0 1261 14862.7 42018.2 14.999361 56.932942 14606654 1212087 4 129 241751252 41879 25638 16136 68446
+    4 summary 1 1 1261 222.6 44899.8 0.279217 45.140904 479734 3025 3 96 238277762 102305 23879 14354 54758
+    4 summary 0 0 1261 15758 42161 15.890904 57.966307 15533274 1229780 3 90 243160530 44050 25871 15663 69533
+    4 summary 0 1 1261 236.4 38632.8 0.289988 38.887550 548762 3119 3 84 222450797 40492 22302 9702 47676
+    5 summary 1 0 1261 14709.6 40908.5 14.853929 55.688090 14762129 1201199 3 87 239344637 36203 25415 14332 66685
+    5 summary 1 1 1261 238.8 37779 0.295498 38.036989 543999 2973 2 89 221778576 34307 22236 9634 46664
+    5 summary 0 0 1261 14888.3 45938.8 15.027153 60.925750 14826028 1229724 3 101 255886735 55226 27074 19659 73243
+    5 summary 0 1 1261 349.5 42585.6 0.407028 42.953440 595982 3031 2 109 232256821 79758 23288 14193 52438
+    6 ja 0 0 1261 14942.3 50796.5 15.036712 65.787141 14755038 1195715 5 135 261157775 65369 27592 22560 78168
+    6 ja 0 1 1261 210.9 40691.4 0.267020 40.922289 424076 2969 3 133 235653297 42008 23609 11011 49340
+    6 ja 1 0 1261 14781.1 46480.7 14.892416 61.314082 14672773 1161404 3 87 259583690 52028 27428 18114 72762
+    6 ja 1 1 1261 215.2 41757.5 0.314637 41.991918 457692 2981 3 94 237274352 43515 23776 11517 50499
+    7 ja 1 0 1261 14833.8 47241.6 14.980791 62.173510 14783560 1170458 4 123 264106168 51147 27892 17973 74099
+    7 ja 1 1 1261 216.8 41650.5 0.279639 41.885126 411100 3028 3 94 238290450 44041 23872 11114 50419
+    7 ja 0 0 1261 14947.7 42353.3 15.045452 57.351765 14972664 1276861 3 127 249475288 36036 26447 14096 68177
+    7 ja 0 1 1261 224.8 39691.7 0.278991 39.935167 503642 2975 2 87 232688687 34884 23321 9876 48190
+    8 summary 0 0 1261 15138 41727.2 15.229354 56.913695 14779401 1227506 3 96 242137990 40815 25695 16746 68482
+    8 summary 0 1 1261 218 38565 0.276267 38.801726 460594 2959 4 96 224909129 37209 22541 11167 47553
+    8 summary 1 0 1261 14974.7 41567.9 15.091306 56.589284 14692639 1252550 3 86 242382615 37353 25709 15178 67956
+    8 summary 1 1 1261 274.1 37882.3 0.328063 38.176998 512885 2986 3 134 221984200 33696 22253 10025 46858
+
+Rates as total tokens divided by total phase seconds.
+Differences are 1 minus 0, with count of reductions in
+four process pairs per workload and turn.
+
+    task turn PP0 PP1 TG0 TG1 deltaPP_ms wins deltaTTFT_s wins deltaTG_ms wins
+    summary 0 1876.836 1930.547 39.321 41.39 -485.75 4 -0.48179 4 -2638.525 4
+    summary 1 - - 43.182 42.11 -40.225 3 -0.02787 3 1223.425 2
+    ja 0 2186.364 1966.012 49.923 40.497 1679.85 3 1.71496 3 10471.6 1
+    ja 1 - - 56.478 47.272 88.375 2 0.10976 1 7744.15 0
+
+The cold PP and TTFT gate passed on summary only. Japanese
+won 3/4 but lost on both means. Its second-turn TG lost
+4/4, with more outside CPU ticks per client second in
+every losing pair (4.77 vs 2.44, 2.66 vs 2.38, 2.74 vs
+2.69, 2.65 vs 2.47). This does not identify causality.
+The same control ran first requests at both 24.05 s and
+14.89 s. Do not filter the high-pressure block, adopt the
+candidate, or assert a throughput improvement. The result
+warrants a new matched round to distinguish the PP effect
+and a persistent handoff cost from a one-time load transition.
+
+##### Repeat under the same PP and handoff criteria
+
+Do not revise the failed comparison at 8cd35ce821. A drop of
+over 40 seconds in cold TG between the two Japanese workers
+of pair 2 and the same-direction difference in other busy
+time across all four second turns motivate a new independent
+comparison. No workload, client, worker, kernel or instrumentation
+changes. Run dense_time.py with no switches first, then the
+independent --monitor control. Use the exact task orders and
+all limits, checks and gates specified above. Keep every
+sample. The second comparison needs its own 3/4 and mean
+improvements in both PP and TTFT on each task. Compare repeated
+and cold TG, plus repeated PP, and preserve the slower path's
+isolation issue if it recurs. Do not average away a failure
+between series. Report estimated busy CPU time outside Strata
+per second of each client request as a confounder, never a
+correction to measured time. In the separate monitor attempt
+retain the same strict 256-sample requirement and overhead gate.
+A clock rejection must remain a failed observation.
+
+Repository transition during 8cd35ce821. The remote reported
+a pull-request rule exception after accepting the result-only
+push 0ffa5f715b. Preserve that evidence. For subsequent work
+submit the unmeasured changes for review first. Pin the actual
+merged feature/sycl SHA before any build or run. Keep existing
+measured ancestors on the protected primary. No change to rules.
+
+##### Independent repeat of GDN expansion and handoff
+
+At 84de8115f1ce0067ee87284dae16fa54bcd65b0b the unobserved
+dense_time.py order exited 0 on the same 172477032 B image
+as 8cd35ce821. All 32 HTTP responses matched that series
+on output and draft counts. The summary used 2075 generated
+tokens with 1170/1917 accepted. Japanese used 2246 with
+1224/2002. All 16 fresh services read 32769 tokens with
+one fitted 32765-row sweep plus the small verifier suffix.
+Each repeat read four, reused 32765. Cache two, native 1M
+capacity, no user settings selected by task. PP includes
+the remaining refill wait.
+
+Individual rows are in process order. First and repeat
+requests are paired inside each process. PP and TG times in
+ms. TTFT and client wall in s. Worker PP and TG CPU times
+in us with involuntary switches. Final refill wait and gap
+in us. Engine and other estimated busy ticks, then total
+host ticks including idle, at 100 Hz.
+
+    block task mask turn freeMiB PP TG TTFT wall CPUp ivP refill gap CPUt ivT engine other total
+    1 summary 0 0 1261 17369.6 43205 17.464505 60.620072 16991223 1075881 2 87 245176701 49468 26222 21123 72405
+    1 summary 0 1 1261 180.2 32210.6 0.230040 32.408942 384876 2942 3 94 190266295 27016 19067 8926 40152
+    1 summary 1 0 1261 12939.8 33249.5 13.020829 46.232861 12974139 1379439 4 99 197564247 24704 21056 9409 55862
+    1 summary 1 1 1261 178 30834.2 0.229481 31.031258 380738 2944 3 94 183210681 23679 18364 6340 38492
+    2 ja 1 0 1261 12856.1 33943.9 12.937799 46.847913 12835200 1391584 3 96 202074803 26986 21494 7504 56129
+    2 ja 1 1 1261 170.4 32279.3 0.218215 32.466851 340250 2946 3 101 191595423 26357 19196 6535 39415
+    2 ja 0 0 1261 13266.9 33831.8 13.346367 47.143569 13291901 1395499 2 95 201462964 25954 21477 7218 56440
+    2 ja 0 1 1261 167.3 31904.8 0.215269 32.090683 341800 2940 4 98 189837821 25367 19021 5392 38874
+    3 ja 0 0 1261 13358.4 34587.9 13.443590 47.992862 13373685 1373055 3 86 205624700 27407 21902 9342 57354
+    3 ja 0 1 1261 175.6 31854.3 0.224183 32.048389 355880 2966 4 93 189340067 26309 18971 5470 38902
+    3 ja 1 0 1261 12855.4 34042.6 12.935321 46.942302 12890807 1371182 3 105 202596105 26526 21551 7817 56136
+    3 ja 1 1 1261 171.6 31740.4 0.219942 31.929771 350067 2983 3 98 189066361 25905 18944 5427 38734
+    4 summary 1 0 1261 12859.1 32547.3 12.934766 45.448558 12841262 1395715 2 90 193328364 24594 20619 7860 55001
+    4 summary 1 1 1261 175.5 30485.4 0.225563 30.679569 374070 2939 3 113 180920513 23995 18132 5849 37882
+    4 summary 0 0 1261 13299.6 32492.7 13.384927 45.835505 13274826 1380083 2 117 193136746 24969 20643 7869 55495
+    4 summary 0 1 1261 196.8 30309.4 0.243436 30.522164 466039 2875 2 100 180383956 23617 18087 5577 37608
+    5 summary 1 0 1261 12946.6 32962.4 13.027133 45.951760 12940882 1350385 2 96 195862059 26163 20882 9539 55580
+    5 summary 1 1 1261 176.8 30340.2 0.227094 30.537035 367681 3016 3 95 180392718 23542 18078 5320 37763
+    5 summary 0 0 1261 13324.9 33317.4 13.403290 46.685178 13296302 1398537 2 104 197543924 26959 21085 9370 56341
+    5 summary 0 1 1261 181.9 30443.4 0.232355 30.643115 375840 2953 2 90 181108649 22896 18152 5668 37866
+    6 ja 0 0 1261 13297.2 34087.7 13.380085 47.431915 13330707 1392776 3 85 202975971 26077 21632 7648 56737
+    6 ja 0 1 1261 170.6 32787.4 0.218023 32.975074 340762 2947 3 94 191069033 27443 19145 6210 40016
+    6 ja 1 0 1261 13305.5 33898.8 13.385044 47.248818 12924818 1401232 3 133 201585938 25980 21453 7512 56632
+    6 ja 1 1 1261 170.6 31731.9 0.218227 31.920330 345322 2950 3 95 188909328 24858 18927 5541 38722
+    7 ja 1 0 1261 13398.3 34173.7 13.491936 47.625746 12983245 1327248 3 106 203537666 25459 21654 8093 56978
+    7 ja 1 1 1261 173.3 31941.8 0.220821 32.132418 355508 2953 3 92 189956213 25482 19034 5561 38915
+    7 ja 0 0 1261 13297.7 34547.3 13.378584 47.889374 13294431 1389329 4 99 205330869 26782 21865 9298 57330
+    7 ja 0 1 1261 171.3 32150 0.219629 32.339408 341553 2936 4 94 191311464 24984 19166 6166 39250
+    8 summary 0 0 1261 13288.6 32905.6 13.369270 46.238901 13268856 1391671 3 94 195502267 24000 20879 8269 55726
+    8 summary 0 1 1261 182.4 30684.8 0.231465 30.885038 380668 2985 4 96 182255866 24139 18266 6799 38104
+    8 summary 1 0 1261 13556.5 34293.2 13.658996 47.895170 13621709 1338923 2 87 199282655 27733 21292 11959 57704
+    8 summary 1 1 1261 208.9 31049.2 0.258754 31.275662 490746 2959 4 97 184418454 24174 18494 7087 38584
+
+Rates as total tokens divided by total phase seconds.
+Differences are 1 minus 0, with count of reductions in
+four process pairs per workload and turn.
+
+    task turn PP0 PP1 TG0 TG1 deltaPP_ms wins deltaTTFT_s wins deltaTG_ms wins
+    summary 0 2288.23 2506.137 58.483 62.381 -1245.175 3 -1.24507 3 -2217.075 2
+    summary 1 - - 67.126 67.64 -0.525 3 0.0009 3 -234.8 2
+    ja 0 2462.899 2500.72 65.55 66.03 -201.225 2 -0.19963 2 -248.925 3
+    ja 1 - - 69.808 70.356 0.275 1 0.00003 1 -250.775 3
+
+The average cold rates in the new mask 1 sample exceeded
+2500 tokens/s on both workloads. Summary improved PP and
+TTFT in 3 of 4 pairs. Japanese improved in only 2 of 4
+on each, missing the preset gate again. Both cold and repeat
+mean TG times fell on both tasks this time, but the repeat
+Japanese PP increased 0.275 ms. The earlier TG loss did
+not reproduce in the aggregate and remains unexplained.
+
+Mean other busy CPU seconds per client second (estimate)
+for 0/1, cold then repeat. They include background activity
+and are not disjoint accounting inside the phase.
+
+    summary 2.249/2.084 2.158/1.989
+    ja      1.758/1.639 1.794/1.795
+
+In the first pair summary control took 17.370 s to read the
+prompt with 3.48 other busy cores across the request. The
+paired candidate took 12.940 s with 2.04. No load correction
+or sample exclusion. This result covers the stated length.
+Common settings and coding performance remain unqualified.
+No change to default PP or TG.
+
+Separate summary --monitor run, same revision, mask 0,
+2018 slots, 1261 MiB launch free, same output and 1170/1917.
+All four workers completed, exit 0. Both 256-sample xpu-smi
+records passed the interval check. No new Xe fault found.
+Use the units above for time, process CPU and ticks.
+
+    observer PP TG TTFT wall CPUp refill gap CPUt engine other total
+    0 13299.8 33025.4 13.379154 46.365693 13346138 2 85 196148711 20951 9102 56080
+    1 13253.4 33304.6 13.331267 46.601662 13287572 2 131 195830950 20917 9887 56619
+    1 13307.8 32783.5 13.387387 46.134570 13313653 4 94 195007915 20835 8287 55644
+    0 13420.8 36492 13.513623 49.969454 13064573 2 86 200285846 21335 12863 60463
+
+The PP observer ratio was 0.994035 with controls within 1%.
+The TG ratio was 0.950670 but the two controls differed by
+10.50%, exceeding 5%. TG attribution failed. Preserve the
+first and last client intervals separately. The first includes
+PP, refill, gap, first decode and client overhead. Entries are
+interior sample count, median percentages and individual
+thread CPU seconds in request and pool order.
+
+    interval n busy bandwidth EU_active request worker0 worker1 worker2 worker3 worker4
+    first 10 99.53 47.79 29.5 10.118 0.075 0.074 0.069 0.075 0.074
+    after 30 98.675 37.345 10 32.283 32.546 32.858 32.490 32.540 32.687
+    first 11 99.47 47.28 31 10.146 0.076 0.075 0.076 0.076 0.076
+    after 29 98.64 36.76 11 31.741 32.432 32.584 32.662 32.596 32.558
+
+First interval median EU stall 51/50%, GPU clock 2750 MHz
+in both runs. High queue utilization alone cannot identify
+arithmetic saturation. Thread CPU time includes polling.
+Scheduler delay was unavailable. The slow final control had
+5.49 TG process CPU seconds per second vs 5.94 in the first,
+consistent with a scheduling or wait effect but insufficient
+to assign an external cause. Retain the pressure observer for
+the next TG experiment. Retire the GDN image after comparing
+the original source, recipe, generated files and products.
+
+##### Close the GDN diagnostic
+
+Confirmed 6fcbb66406 build and 9d8ef7baa5 runtime inputs
+from the retained branch, including the generated sources,
+recipe and final executable against the pinned products.
+After the independent HTTP comparison and monitor ended,
+checked users under the measurement lock and retired rsqe399y
+(seven files, 179486770 B). Removed its unused renderer, PP
+projection extension and one-off checks. Keep v_oqf1bn for
+the sealed 1M service and o_bcso90 for its link inputs and
+the next serial TG test. The two permitted PP shapes in
+row_monitor let that test use the fitted worker and compare
+with the original two windows. The observed launch gap is
+too variable to infer a stable handoff cost from two controls.
+
+Keep the original measurement revisions reachable on feature/sycl.
+The newly applicable squash-only rule on that branch also blocks
+the normal reverse merge after a default snapshot. Verify file
+equality at publication and revisit ancestry at the next boundary
+without rewriting measured commits or overriding protection.
