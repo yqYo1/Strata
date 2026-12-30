@@ -69648,3 +69648,56 @@ and explicit worker check for the TG host service probe.
 Keep capacity v_oqf1bn for its reference and o_bcso90
 for its 17 link inputs. The opt and unified-arc holds
 and the protected reverse merge remain open.
+
+##### Bound CPU service exposed during serial TG
+
+549b3ed93d measured 13.96..14.17 ms of AVX2 pool service
+and 14.99..15.01 ms until GPU notifications per summary
+window. The CPU follows about 420 GB of logical weight
+spans in 906 windows, roughly 33 GB/s if all came from
+memory. Compare DDR4-3200 dual-channel peak 51.2 GB/s and
+the earlier 34 GB/s on this machine. Repeated rows can hit
+cache. The GPU can already run the resident work while
+the host processes misses. Faster host arithmetic alone
+need not recover the full CPU interval.
+
+Use an independent diagnostic, never a speculative answer
+path or an inference speed result. In a single frozen
+1M summary request record each AVX2 job's exact input and
+result in RAM, then substitute those outputs in other
+fresh processes at the same call only. Require the
+identical window, layer, expert, job count and order,
+token multiplicity, row ordinal and all 2048 FP32 input
+words before substitution. Derive the expert from the
+per-layer slab address and stride in each process. Check
+an entire new pass of ordinary production outputs against
+the recording before any substitution. Keep the actual
+GPU commands, next-layer waits, placements, token policy,
+PP verifier suffix, PP checkpoints and DFlash2 active.
+
+The issuing thread supplies recorded outputs in the
+replaced layers. Splitting by (zero-based window + layer)
+mod 2 gives two complementary interventions that retain
+regular work for the CPU pool. Replacing every layer lets
+the other workers sleep. Measure both and their interaction.
+Treat any change in worker pressure, cache state, service
+or other system load as part of the intervention. No
+equivalence claim for a faster CPU kernel. No vocabulary
+or task signal for inference. Only the fixed diagnostic
+enforces the exact 906 windows, 34601 nonempty calls,
+211375 jobs and 269396 host rows measured at 549b3ed93d.
+
+Build tg_exposure_build.py at the merged revision using
+the launch, lock, capacity and dual inputs of 2dc0782e41.
+Only the serial generator and host job TU include the new
+diagnostic declaration. Compile both, refit the same PP
+and QSA sources and relink, with the same icpx Zen 3,
+FP and queue settings. No shared class ABI change.
+The sealed 4,418,094,400 B anonymous memory file is a
+temporary test fixture, created from this build in the
+controller. Populate pages before serving, never persist
+raw inputs or outputs. Commit the controller, concrete
+evidence, timing order and checks before model execution.
+Keep this one extra image through those controls only.
+Original code written here using this fork's G25
+integration and row-v1 implementation.
