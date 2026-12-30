@@ -69528,3 +69528,190 @@ and explicit worker check for the TG host service probe.
 Keep capacity v_oqf1bn for its reference and o_bcso90
 for its 17 link inputs. The opt and unified-arc holds
 and the protected reverse merge remain open.
+
+##### Bound CPU service exposed during serial TG
+
+549b3ed93d measured 13.96..14.17 ms of AVX2 pool service
+and 14.99..15.01 ms until GPU notifications per summary
+window. The CPU follows about 420 GB of logical weight
+spans in 906 windows, roughly 33 GB/s if all came from
+memory. Compare DDR4-3200 dual-channel peak 51.2 GB/s and
+the earlier 34 GB/s on this machine. Repeated rows can hit
+cache. The GPU can already run the resident work while
+the host processes misses. Faster host arithmetic alone
+need not recover the full CPU interval.
+
+Use an independent diagnostic, never a speculative answer
+path or an inference speed result. In a single frozen
+1M summary request record each AVX2 job's exact input and
+result in RAM, then substitute those outputs in other
+fresh processes at the same call only. Require the
+identical window, layer, expert, job count and order,
+token multiplicity, row ordinal and all 2048 FP32 input
+words before substitution. Derive the expert from the
+per-layer slab address and stride in each process. Check
+an entire new pass of ordinary production outputs against
+the recording before any substitution. Keep the actual
+GPU commands, next-layer waits, placements, token policy,
+PP verifier suffix, PP checkpoints and DFlash2 active.
+
+The issuing thread supplies recorded outputs in the
+replaced layers. Splitting by (zero-based window + layer)
+mod 2 gives two complementary interventions that retain
+regular work for the CPU pool. Replacing every layer lets
+the other workers sleep. Measure both and their interaction.
+Treat any change in worker pressure, cache state, service
+or other system load as part of the intervention. No
+equivalence claim for a faster CPU kernel. No vocabulary
+or task signal for inference. Only the fixed diagnostic
+enforces the exact 906 windows, 34601 nonempty calls,
+211375 jobs and 269396 host rows measured at 549b3ed93d.
+
+Build tg_exposure_build.py at the merged revision using
+the launch, lock, capacity and dual inputs of 2dc0782e41.
+Only the serial generator and host job TU include the new
+diagnostic declaration. Compile both, refit the same PP
+and QSA sources and relink, with the same icpx Zen 3,
+FP and queue settings. No shared class ABI change.
+The sealed 4,418,094,400 B anonymous memory file is a
+temporary test fixture, created from this build in the
+controller. Populate pages before serving, never persist
+raw inputs or outputs. Commit the controller, concrete
+evidence, timing order and checks before model execution.
+Keep this one extra image through those controls only.
+Original code written here using this fork's G25
+integration and row-v1 implementation.
+
+##### Matched service intervention on Unbound
+
+Build e167d1b0804dce0e1784e4e462a50e9027544720 passed, exit 0.
+Directory /tmp/strata-row-exposure-t9gy7c3o, nine files,
+strata 172477240 B, SHA256
+14f300549d4c0c83e181503f820bea6dec22256b6222b943644fc6e116041dde.
+All identities in tg_exposure_proof.py. Keep until
+the following diagnostic closes. No adoption build.
+
+Run that controller with its merged SHA, STRATA_ROW_EXPOSURE
+set to that directory. Use 5d1702f495's private Harbor
+working directory and service launch with the same capacity
+and dual roots and without STRATA_ROW_WAVE. Lock, controller
+alarm 16200 s, outer timeout 16500 s. Each entry is one
+summary from a fresh HTTP worker. Enable automatic prompt
+caching, thinking, same 1M, 262144/131072, no total cap,
+DFlash2, automatic exchanges, original row-v1, one fitted
+32765-row sweep, 2018 slots, no PCIe expert staging.
+Require the original 32769 input, 2075 output, 1170/1917
+accepted, checkpoint, job, phase and reply checks. Keep
+native TG clocks enabled in all workers. No extra xpu-smi
+since 549b3ed93d measured the same diagnostic counters
+with both phase overhead checks. Do not combine samples.
+
+Order 1 2 then 0 3 4 5 6 6 5 4 3 0. 1 records once,
+2 checks each new computation. These two are for integrity.
+Seal against writes before 2 and check the digest then
+and after the last process. 0 uses the standard CPU pool
+and counts jobs. 3 also checks every recorded input. 4 and
+5 add the complementary substitutions. 6 replaces every
+host result after the same checks. Fail closed on any
+input, output, work, partition, journal, timer coverage,
+identity or service discrepancy. Require both pairs of
+controls (0 and 3) to agree within 5% per mode and total
+TG for 3 within 5% of 0. Apply to attribution only.
+Record both TG time changes from 3 to each replacement,
+including CPU service freed and wait exposed. Compare
+the sum for 4 and 5 with 6, retaining each result even
+if they disagree. Consider CPU service a substantial
+opportunity if both 6 runs remove at least half the
+measured CPU service from elapsed TG and both partial
+substitutions help in both orders. Otherwise prioritize
+the graph and synchronization. Preserve other load and
+pool sleep as confounders. No speed claim or adoption
+from this method. No persistent record of activations.
+
+##### Measured cost of host service on the critical path
+
+Controller e374d3804ef3a6af89b8f1d8398122a10a09c509 and build e167d1b0804dce0e1784e4e462a50e9027544720,
+exit 0, driver journal clean. All twelve independent cold
+HTTP processes agreed on prompt read 32769, reused 0,
+2075 output including 60 reasoning, stop, both response
+hashes and 1170/1917 drafts. The fitted PP sweep handled
+32765 tokens. Each TG had 906 windows and 34601 nonempty
+CPU calls, 211375 jobs and 269396 rows. Even/odd partitions
+of calls/jobs/rows were 17307/105463/134327 and
+17294/105912/135069. Sealed 4418094400 B SHA256
+7967a80fe4bb98d615394cb4aa0125b78f01ffbc8fe56473c77a9cc24fe9d4bd
+unchanged, all rows verified by mode 2 and every input
+checked in 3 through 6. No recording persisted.
+
+Order, mode, initial free MiB, API PP and TG ms, client
+TTFT and elapsed s, PP/refill/gap/TG process tuples
+(wall/user/system us and voluntary/involuntary switches),
+100 Hz request engine, estimated other busy and system
+ticks including idle.
+
+    0 1 1261 13448.7 33938.1 13.526113 47.429295 13448687/7713553/5684147/327/1379671 2/1/2/0/0 102/3825/0/0/0 33938090/200801554/488696/1296/26763 21470 9940 57429
+    1 2 1261 13346.7 33391.5 13.424720 46.781916 13346749/7655942/5672296/335/1382766 3/2/2/0/0 97/44/53/0/0 33391473/197940426/406659/1333/26149 21170 9474 56651
+    2 0 1261 13557 32789.3 13.636443 46.391151 13556965/7644065/5727359/328/1363189 3/2/2/0/0 95/43/52/0/0 32789274/194635694/413919/1215/25853 20845 8235 56041
+    3 3 1261 13357.9 33053.7 13.441614 46.455096 13357882/7648205/5706527/352/1373805 4/3/0/0/0 95/96/0/0/0 33053736/196025918/535990/1316/26017 20994 8888 56292
+    4 4 1261 13322.6 29126.4 13.399020 42.492079 13322609/7578971/5729992/342/1387399 2/1/2/0/0 91/4094/0/0/0 29126394/172451464/730606/1346/24321 18651 7429 51538
+    5 5 1261 13386.4 28918.8 13.462333 42.347734 13386423/7581664/5803521/339/1387914 3/1/2/0/0 86/41/45/0/0 28918841/171686976/565648/1306/24768 18566 7233 51532
+    6 6 1261 13437.8 24690.4 13.512999 38.171511 13437754/7761993/5664555/319/1378868 3/1/2/0/0 95/46/50/0/0 24690372/23974436/692617/1214/14774 3810 6703 46417
+    7 6 1261 13347.6 24543.2 13.429675 37.939584 13347644/7565791/5775905/299/1384090 3/1/1/0/0 95/44/51/0/0 24543249/23904287/663562/1270/14087 3791 5819 46043
+    8 5 1261 13326.6 28982.7 13.405580 42.354448 13326562/7722789/5603286/257/1380455 2/1/1/0/0 84/41/45/0/0 28982720/172101744/498113/1274/22766 18596 7672 51430
+    9 4 1261 13379.6 28895.9 13.456578 42.321132 13379582/7545286/5800254/334/1375212 3/2/1/0/0 85/40/45/0/0 28895912/171436872/591087/1475/24687 18540 7506 51454
+    10 3 1261 13384.6 32948.4 13.479690 46.391993 13384574/7754589/5641851/345/1352202 3/2/2/0/0 138/66/72/0/0 32948360/195496506/526271/1300/25679 20945 8387 56220
+    11 0 1261 13343.8 33264.8 13.423699 46.652746 13343804/7624703/5734766/339/1376455 3/2/2/0/0 97/47/50/0/0 33264769/196617332/664246/1375/26396 21066 9794 56407
+
+Order, mode, ms/window total, verify, reach wait, host,
+CPU expert service within host, stage, verify remainder,
+commit, draft, apply+join, rounding residual, exchanges,
+requested KV MiB, process CPU/wall during TG. Verify
+includes the wait and host terms. KV is logical demand.
+
+    0 1 37.46 32.19 15.09 15.01 14.79 0.04 2.05 0.4 4.7 0.16086 0.00841 3355 731.1 5.931
+    1 2 36.86 31.61 15.01 14.56 14.35 0.04 2 0.38 4.7 0.16491 0.00105 3355 731.1 5.940
+    2 0 36.19 30.98 14.94 14 13.79 0.04 2 0.38 4.68 0.15152 -0.00024 3355 731.1 5.949
+    3 3 36.48 31.27 14.96 14.26 14.06 0.04 2.01 0.38 4.64 0.18967 0.00344 3355 731.1 5.947
+    4 4 32.15 26.93 17.28 7.55 7.34 0.04 2.06 0.38 4.67 0.16394 0.00440 3355 731.0 5.946
+    5 5 31.92 26.7 17.24 7.35 7.16 0.04 2.07 0.37 4.67 0.17222 0.00699 3355 731.1 5.956
+    6 6 27.25 22.04 19.46 0.43 0.26 0.04 2.11 0.35 4.71 0.14440 0.00770 3355 731.1 0.999
+    7 6 27.09 21.91 19.37 0.41 0.25 0.04 2.09 0.34 4.66 0.17949 0.00014 3355 731.1 1.001
+    8 5 31.99 26.77 17.17 7.49 7.29 0.04 2.07 0.37 4.69 0.15149 0.00825 3355 731.0 5.955
+    9 4 31.89 26.68 17.16 7.43 7.24 0.04 2.05 0.37 4.65 0.18766 0.00627 3355 731.1 5.953
+    10 3 36.37 31.14 14.97 14.12 13.91 0.04 2.01 0.38 4.7 0.14767 -0.00078 3355 731.1 5.949
+    11 0 36.72 31.47 15.03 14.38 14.16 0.04 2.02 0.38 4.7 0.16075 0.00537 3355 731.0 5.931
+
+Both control pairs agree within 5%, mode 3 summed TG
+0.999213 times mode 0. Relative to 3 in the same half,
+4 saved 4.335/4.473 ms per window and 5 saved 4.564/4.377.
+Together they predict 8.899/8.850 versus 9.231/9.277
+measured with 6. CPU service fell by 13.80/13.66, reach
+wait grew by 4.50/4.40. Elapsed savings were 65.65/66.69%
+of mode 3 service. Both partial interventions helped both
+ways. This meets the host opportunity criterion. Record
+substitution also changes RAM demand and worker activity
+(about one active process core versus six). External load,
+copy costs and changing overlap preclude interpreting the
+fraction as an invariant per-job coefficient.
+
+At this acceptance even mode 6 took 27.25/27.09 ms per
+window against 15.27 ms for 150 tok/s. CPU misses and
+GPU-side work both require reductions or more accepted
+tokens per window. Prioritize reducing CPU misses with
+independent placement, check equivalent output and actual
+end-to-end time including transfers. This diagnostic
+cannot generate new answers. No throughput qualification,
+model adoption or reason to retain its executable.
+
+##### Close the exact TG substitution experiment
+
+After 3472f35ebf, retrieved e167d1b080 and e374d3804e from
+the retained feature history. Checked the generated sources,
+flags, linked inputs, executable, ownership and nine products
+under the lock before removing t9gy7c3o (179628258 B).
+Retire the replay hooks, recorder, one-off host relink and TG
+monitor hook. The exact inputs for both scheduling and replay
+remain in the original revisions. Keep v_oqf1bn for the TG
+placement trace and o_bcso90 for its inputs and next fitted
+service comparison. Other holds including opt, unified-arc
+and the protected reverse merge remain open.
