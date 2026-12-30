@@ -67269,3 +67269,53 @@ processes is a lead for isolation. Do not replace pinned H2D
 unless both ordinary medians also clear 5.832 GB/s and the
 real PP overlap cost is tested separately. Failure stops the
 trial. Remove its binary after review.
+
+##### Compare upload source working sets
+
+30cb7e28d3fd9a15c34149229684d0968d5aa50b completed all checks. Matched
+the build inputs and product 110632 B
+e1e07896187f28b5f83fbb7704c86e1ba0353a168dadb674e5f03af0ab7f43ca
+under lock before removing it. Same clean columns as above.
+
+    2 0 34.134/395.1/374206/19761/0/16 49.293/409.903/394056/15799/0/7 69.761/379.612/359736/19810/0/7 49.293 395.1 1.1943
+    2 1 113074/369.166/341744/25547/19/249 97041.9/384.195/357074/25394/21/234 74339.9/365.532/353460/11556/0/227 97041.9 369.166 1.2782
+    2 2 47297.8/47.2978/47277/0/0/1 48664.5/48.6646/46657/0/0/4 47308/47.3081/47161/0/0/2 47308 47.3081 9.9742
+    2 3 47605.5/47.6055/47601/0/0/1 48173.9/48.1739/48172/0/0/1 47745.3/47.7453/47501/0/0/1 47745.3 47.7453 9.8828
+    2 4 48665.4/48.6654/48669/0/0/0 50166.9/50.1672/50154/0/0/1 42710.2/42.7102/42703/0/0/1 48665.4 48.6654 9.6960
+    2 5 319353/319.353/318770/0/0/17 315286/315.286/314759/0/0/9 325165/325.165/325118/0/0/4 319353 319.353 1.4775
+    3 0 37.36/379.829/363314/12692/0/27 27.732/410.214/390155/19173/0/24 32.311/364.031/343712/19085/0/19 32.311 379.829 1.2423
+    3 1 91577.3/325.755/292120/31631/32/243 84307.1/340.172/305180/32042/17/236 80139.2/347.606/327806/18810/0/232 84307.1 340.172 1.3871
+    3 2 49145.8/49.1458/46111/0/0/36 48992.7/48.9927/48997/0/0/0 50614.2/50.6143/50137/167/0/2 49145.8 49.1458 9.6012
+    3 3 47612.2/47.6123/46597/0/0/10 46424/46.4241/46428/0/0/0 47233.2/47.2333/47237/0/0/0 47233.2 47.2333 9.9900
+    3 4 48273.8/48.274/48219/0/0/2 47600.9/47.6009/47579/0/0/2 49473.2/49.4733/49469/9/0/0 48273.8 48.274 9.7746
+    3 5 315709/315.709/315529/0/0/8 317343/317.343/316092/0/0/27 317868/317.868/316686/918/0/3 317343 317.343 1.4869
+
+USM H2D medians were 1.194 and 1.242 GB/s. Ordinary sources
+paid 84 to 97 ms in issue, still below the 5.832 acceptance
+floor in total at 1.278 and 1.387 GB/s. Host copies with one
+or two ordinary endpoints achieved 9.60 to 9.99 GB/s.
+USM-to-USM memcpy only reached 1.48 in these address pairs.
+This passes the isolation threshold for the pair, not for one
+direction alone. It does not establish a shared cause with the
+separate upload problem. At idle, three 1 s xpu-smi readings
+showed zero GPU utilization and no more than 168 kB/s RX.
+The two temperature entries were OK but the general health
+query also reported NOT_AVAILABLE. Link downgrade capability
+and status files denied unprivileged reads.
+
+Use the same owned component, controller and build recipe to
+ask if a staging buffer can improve upload bandwidth at all.
+Test explicit BCS, write all 448 MiB once, full readback and
+two guards per sample. Compare contiguous (0) and +4 KiB
+source shift (7). Hold destination fixed. Compare every
+2, 16 and 64 MiB individually as fresh spans (1,3,5) versus
+repeating the first span (2,4,6) at the same command count.
+Repetition is a ceiling probe. No CPU staging or overlap credit.
+Trace small with validation, then full validation. Exclude
+01234567 warmup in each clean process. Order
+012345672345670145670123 then its exact reverse. Same timeout
+and stop on errors. Consider staging only when a repeated-span
+median clears 5.832 GB/s and doubles its matched fresh span in
+both processes. A successful 4 KiB shift would instead require
+two contiguous wins above 5.832 before confirmation. No timing
+from validation. Retire the component after this test.

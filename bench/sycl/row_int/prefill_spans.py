@@ -1,4 +1,4 @@
-"""Compare ordinary and host USM storage for one independent row-v1 prefill layer."""
+"""Compare fresh and reused BCS upload subranges for one independent row-v1 prefill layer."""
 import fcntl
 from pathlib import Path
 import re
@@ -15,11 +15,11 @@ def validate(log,mode,order):
     check(mode or "urEnqueueUSMMemcpy" in log,"trace")
     rows = re.findall(r"^path (\d+) (\d+) (\S+) (\S+) (\d+) (\d+) (\d+) (\d+)$",log,re.M)
     print(mode, len(log), rows, flush=True)
-    expected = "012345" + ("012345234501450123" if mode == 2 else "321054105432543210" if mode == 3 else "")
+    expected = "01234567" + ("012345672345670145670123" if mode == 2 else "321076541076543276543210" if mode == 3 else "")
     check(re.findall("^PASS$",log,re.M)==["PASS"] and "".join(row[0] for row in rows)==expected,
           "transfer order")
     for _, n, issue, wall, *_ in rows:
-        check(int(n)==240*(1920*1024 if mode else 256) and math.isfinite(float(issue))
+        check(int(n)==448*((1<<20) if mode else 1024) and math.isfinite(float(issue))
               and 0<float(issue)/1000<=float(wall)+0.005<10000, "transfer receipt")
 
 
