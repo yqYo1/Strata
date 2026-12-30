@@ -69822,3 +69822,16 @@ independent placement, check equivalent output and actual
 end-to-end time including transfers. This diagnostic
 cannot generate new answers. No throughput qualification,
 model adoption or reason to retain its executable.
+
+##### Close the exact TG substitution experiment
+
+After 3472f35ebf, retrieved e167d1b080 and e374d3804e from
+the retained feature history. Checked the generated sources,
+flags, linked inputs, executable, ownership and nine products
+under the lock before removing t9gy7c3o (179628258 B).
+Retire the replay hooks, recorder, one-off host relink and TG
+monitor hook. The exact inputs for both scheduling and replay
+remain in the original revisions. Keep v_oqf1bn for the TG
+placement trace and o_bcso90 for its inputs and next fitted
+service comparison. Other holds including opt, unified-arc
+and the protected reverse merge remain open.
