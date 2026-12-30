@@ -69835,3 +69835,62 @@ remain in the original revisions. Keep v_oqf1bn for the TG
 placement trace and o_bcso90 for its inputs and next fitted
 service comparison. Other holds including opt, unified-arc
 and the protected reverse merge remain open.
+
+##### Price leases of idle QSA space without changing main TG placement
+
+3472f35ebf exposed 9.23..9.28 ms per window of elapsed TG
+under full substitution. The 600-record tail saved 737..750 ms
+on two summary responses but hurts short requests and a
+reservation changes main promotion and later PP. Earlier
+128-record estimates favored complete-turn demand on a
+repeated question. No prior counters give causal marginal
+hits after excluding each main promotion for the 600 slots.
+Test whether it is worth a new independent TG implementation.
+This replay is a Main-authored extension of this fork's
+demand and slot_price, using the existing tail geometry.
+
+On 43131dc02b capacity v_oqf1bn, dual o_bcso90, rerun
+the two live trace pairs required to recover all ordered
+publications. Use slot_price's exact 1M cache-2 HTTP
+protocol, not a new throughput run. Older 16K PP is
+needed here for the two original packet SHA pairs.
+Summary then Japanese, each process fresh followed by one
+cached repeat in the same process. Same launch and proof
+checks with row_tg/lease_price.py and merged primary revision
+in the private Harbor directory, Python -IB, 3600 s alarm,
+3900 s outer timeout. Check controller, assets, native
+identities and inputs, decisions, every original route,
+swap, hash, answer, clock accounting and journal. Stop on
+any discrepancy. Discard traces after analysis.
+
+Shadow 600 slots below the prior 130048 cutoff. The primary
+2018 owners always win duplicates and retain all exchanges.
+Start only at window 65. Clear the lease after every request,
+charging uploads from scratch. Compare profile skipping
+initial and current main owners, FIFO main victims at each
+publication (local copy before overwrite), cumulative
+nonresident CPU pair passes times stride, and those same
+passes plus the previous completed turn. Exclude current
+main at selection. Compare a single fill, a refresh of up to
+96 replacements after each 128 more windows and an initial
+96 cap followed by the same refresh on current demand.
+Use stable ID ties. No task or drafter labels. The history
+choices equal current demand on cold requests by construction.
+
+Record avoided CPU H, added GPU G, uploads U and local copies
+D in logical bytes. With 34 GB/s earlier host service,
+about 66% exposed and 5 GB/s recent upload, round U cost up
+to 11 host bytes. With about 140 GB/s observed GPU traffic
+in TG and unknown overlap keep sensitivities H-11U-(G+2D)/4
+and H-16U-(G+2D)/2. Local copies charge read and write.
+Show the first at windows 64,128,256,512 as well. Truncated
+estimates stop before a publication for a non-existent next
+window. Clearing, ranking, barriers, actual caches, lost
+parallelism and timing are unpriced. No speed inference.
+Require positive primary margins on all four full responses.
+Choose the largest worst-turn primary margin among passing
+rules, checking stress sensitivity, short losses and any
+interaction against the single changes before a physical
+experiment. If none passes, keep the negative result and
+focus on reducing the critical GPU path. This is a placement
+diagnostic only. Keep both input roots for the next service test.
