@@ -69635,3 +69635,16 @@ this overlap with exact CPU outputs under a separate
 diagnostic before valuing another scheduling change.
 6fn2hdyj has no remaining run. Check source, recipe,
 ownership and actual products before retirement.
+
+##### CPU scheduling boundary
+
+After 549b3ed93d checked the original 2dc0782e41 source,
+host AVX2 flags, generated translation units, 6621e27844
+proof and identities under the lock. Retired only
+6fn2hdyj (nine files, 179627470 B) after the last
+diagnostic closed. Recover this experiment from the
+original measured revisions. Keep the separate host relink
+and explicit worker check for the TG host service probe.
+Keep capacity v_oqf1bn for its reference and o_bcso90
+for its 17 link inputs. The opt and unified-arc holds
+and the protected reverse merge remain open.
