@@ -294,6 +294,8 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full, protocol=None):
                     )
                     first = 2054
                 coverage(boot + data, mask, full, (16384, 16380) if long else (4096,), steps=protocol is not None)
+                if protocol is not None and hasattr(protocol, "shift_coverage"):
+                    protocol.shift_coverage(boot + data, full, (16384, 16380) if long else (4096,))
                 taps(boot + data, first)
             except BaseException:
                 report(session)

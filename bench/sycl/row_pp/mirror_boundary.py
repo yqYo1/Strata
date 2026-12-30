@@ -125,7 +125,7 @@ def fingerprint(data, path, row):
                                "x_ids": x, "width": steps}
 
 
-def trial(_, unused, overlay, *, mode, reference):
+def trial(_, unused, overlay, *, mode, reference, observer=Probe):
     check(overlay == public.live.packed.ORIGINAL, "original")
 
     def request(proc, key, pid, model):
@@ -145,7 +145,7 @@ def trial(_, unused, overlay, *, mode, reference):
         check(len(blocks) == (int(n) + 15) // 16 and result["finish"] == "stop", "client blocks")
         return row, match == "True", blocks
 
-    policy = Probe(mode)
+    policy = observer(mode)
 
     def inspect(data, profile, response):
         row, matches, blocks = response

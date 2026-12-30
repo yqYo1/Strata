@@ -29,7 +29,7 @@ def inputs():
 
 def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render=None):
     check(not (sweep_header and prefill_view), "one paired producer at most")
-    check(not entry_render or sweep_header, "replay needs its own sweep")
+    check(not entry_render or sweep_header or prefill_view, "entry requires a paired PP source")
     inputs()
     source = render()
     lines = subprocess.check_output(
