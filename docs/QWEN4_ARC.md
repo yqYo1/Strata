@@ -70128,3 +70128,97 @@ again before the serial worker comparison. The physical
 candidate uses just the successful stages for DFlash2 TG.
 No draft policy or PP change. Continue FIFO placement
 independently. The temporary component was removed.
+
+##### Rank replication and in-worker test of two independent TG mechanisms
+
+24d712a502 reproduced all first-run checks after a fresh
+build. The same generated include, object and executable
+hashes reproduced. Independent process median times per
+seven rows are 223.20/223.08 us linked and 82.62/82.77 us
+combined. Both stages independently and together pass the
+same comparison, all 20 pairs on each required edge. Same
+table units, compiler, link, run and columns as 5ba8094798.
+No temporary image retained.
+
+```text
+reference 6299 f4bc4a0f67bdc4225aa3e2aeef2cc979e023cc400822e8b2b38174e15f24d642
+component 24d712a50278a0c1ca97f4baf5dc95109e265036 ('092206327f346402a4c7990e72bc95ba5df7117b2c922feb49dd933aaf57e497', 5302232, '1c6ad2b7b9137e39c199ef29e19377c404858bf7c814da0dee8e06fd0766641e')
+timer 8192 5264049
+checked 131 7 1
+checked 248320 7 0
+checked 262144 7 1
+recheck 8 16
+timing 10385411 1285.168212890625 0.00012374745813050874
+0 medians 223.202 222.951 95.766 209.167 82.623 baseline 1
+0 1 -1 127.436 126.629 10
+0 1 0 127.185 125.763 10
+0 2 -1 14.035 13.642 10
+0 2 0 13.785 13.628 10
+0 3 -1 140.579 139.481 10
+0 3 0 140.329 138.867 10
+0 3 1 13.143 13.351 10
+0 3 2 126.544 126.751 10
+1 medians 223.084 224.414 96.472 208.845 82.767 baseline 1
+1 1 -1 126.611 126.723 10
+1 1 0 127.942 128.268 10
+1 2 -1 14.239 14.307 10
+1 2 0 15.569 15.443 10
+1 3 -1 140.316 140.258 10
+1 3 0 141.647 140.494 10
+1 3 1 13.705 13.579 10
+1 3 2 126.078 126.193 10
+0 -1 36807980/31504/5272/3/18 28321812/26206/2091/2/16 28397554/25331/3047/2/16 28526656/24352/4141/2/17 28253814/24448/3800/2/16 28750999/23783/4934/2/18 28680105/24729/3921/1/16 28934453/21705/7208/2/16 28613059/24446/3839/2/21 28394598/23496/4856/2/18
+0 0 28587931/18708/9856/2/16 28340827/23220/5103/2/16 28497201/19341/9133/2/16 28321802/24239/4008/2/19 28265035/24146/4060/2/18 28617888/26290/2307/2/16 28665067/23589/4880/2/19 28578373/22651/5830/2/21 28436206/23257/5009/2/19 29012229/20297/8084/2/22
+0 1 12200844/11189/985/1/16 12264644/11500/736/1/16 12226974/9207/2993/1/16 12243304/9133/2966/1/18 12251460/8188/3986/0/18 12248735/10204/1992/1/17 12603953/7720/4844/1/17 12688130/9790/2868/1/16 12319418/10283/2015/1/16 12409928/11520/863/1/16
+0 2 26765334/20829/5919/2/16 26781364/20834/5928/2/16 26805249/23842/2940/2/16 26760424/17906/8831/2/16 27089183/22128/4931/1/17 26554728/19650/6805/2/19 26669053/19728/6918/2/16 26781605/20586/6174/2/16 26957115/24360/2107/2/22 26668422/21527/4865/2/21
+0 3 10461503/7399/3022/0/16 10636713/8525/2080/1/17 10518200/7099/3381/0/16 10473887/9417/1029/1/16 10541003/7401/3111/1/16 11333073/7696/3611/1/16 10961855/7684/3240/0/16 11106667/10138/942/1/16 10610393/7758/2827/1/16 10506669/9652/809/0/18
+1 -1 28498914/22131/6048/2/20 28725952/23022/4896/2/20 28779772/19628/9133/2/16 28724839/24587/4119/2/16 28470150/19391/9050/2/17 28508593/21449/6845/2/18 28537546/22460/6063/2/16 28593322/23654/4905/2/17 28571831/20428/8118/2/16 28515956/24607/3894/2/16
+1 0 28634709/22713/5901/2/16 28721804/25553/3131/2/17 28516778/24621/3877/2/16 28895491/25904/2972/2/16 28772368/23810/4944/2/16 28520264/27206/946/2/22 28728196/26814/1887/2/17 29068896/22251/6796/2/16 28478827/24410/4047/2/16 29093332/27067/2013/2/17
+1 1 12226392/8077/4108/1/17 12293448/9254/3008/1/16 12476122/11580/865/1/16 12238665/11398/813/1/16 12272449/10417/1825/1/16 12899899/9968/1991/1/22 12609243/11504/1076/1/16 12457407/8544/3877/1/16 12328335/10276/2014/0/16 12368600/12218/24/1/17
+1 2 26729506/23780/2927/2/17 26713136/22758/3920/1/17 26551221/20482/6047/2/16 26907701/20910/5972/2/17 26824656/21839/4952/1/16 26818635/21514/5052/2/21 26692217/22813/3855/2/17 26734757/23636/3080/2/16 26911819/23979/2897/1/17 26665537/20580/6063/2/17
+1 3 10631443/9141/1392/1/18 10771527/9882/844/1/17 10994556/10048/905/0/16 11028460/11001/0/1/16 11073514/11034/0/0/16 10556964/9410/1114/1/16 10412742/9370/1006/0/16 10527417/8120/2378/1/16 10447106/5403/5021/1/16 10385411/7357/3002/1/16
+```
+
+Proceed with one private serial worker, separate controls.
+Keep fitted wide PP, both width and QSA switches, Q4 row-v1,
+main cache, DFlash2 settings, graph and checkpoint semantics.
+This is the same Main-authored rank code in the pinned
+Niko G25 SYCL DFlash2 translation unit. Select first, final,
+both or neither at capture. Require full 248320 columns
+and the actual serial 1..7 rows. No draft call in PP.
+Separately evaluate the FIFO winner of 93701f0641. Reuse
+the fork's TG-only MirrorView and the index geometry of
+row_tg/tail.hpp. Add no permanent VRAM. Do not activate
+the old bank or change main usage or swaps. All controller,
+dispatch and victim changes are Main's.
+
+Serial TG may save a victim only after 64 complete windows.
+Use the existing in-order adaptive queue before main slot
+overwrites and consume only after the worker join and
+existing publication event. The next main-table promotion
+removes that key from FIFO. A new key evicts the oldest
+when full. All 600 records in ten banks stay above cell
+131071. Disable and clear before the first window extending
+past 130048 or at any request handoff, including STOP.
+Drain outstanding writes and include the clear in TG.
+Probe an earlier 33024 end under slot audit only. The
+thresholds are verifier work and geometry, independent
+of token IDs. Never charge a new host upload. The exposure
+and replay evidence price opportunities only, so measure
+wall time and check any added GPU cost including scheduling.
+
+Build using row_pp/victim_build.py, /usr/bin/python3 -IB,
+the capacity and dual inputs of 93701f0641, its environment,
+Niko compiler and frozen recipe under the measurement lock.
+5200 s outer limit. Recompile the fitted generator, prefill,
+QSA, expert_source and DFlash2 units, preserving the original
+object order for all replacements. Validate source, tools,
+artifact manifest and actual hashes on both sides of the
+link. Retain for one immediate service comparison only.
+Before measuring, commit the image, service proof and
+matched controls. Require exact worker dispatch observations,
+byte readback under audit, original answer, acceptance,
+main publication and prompt reuse checks. Compare timing
+without per-slot readback. Preserve both structural and
+timing failures. No decision on combined use or promotion
+without the separate comparisons.
