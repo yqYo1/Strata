@@ -51,6 +51,10 @@ def guard():
         check((ROOT / path).read_bytes() == unit.git(ROOT, "show", sys.argv[1] + ":" + path), path)
     path = work()
     build.identity(path, REVISION, PRODUCTS)
+    verify_dispatch(path)
+
+
+def verify_dispatch(path):
     src = (path / pp_link.QSA.name).read_text()
     caller = (path / "prefill.cpp").read_text()
     check(
