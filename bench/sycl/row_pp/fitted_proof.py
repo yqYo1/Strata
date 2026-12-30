@@ -44,10 +44,10 @@ def guard():
     shift.verify_dispatch(work())
 
 
-def configure(args, child, mode, kernel, audit, *, limited=False):
+def configure(args, child, mode, kernel, audit, *, limited=False, expected=None):
     check(mode in (0, 1, 2) and kernel in (0, 1, 2, 3, 4, 5) and (not audit or kernel == 5),
           "PP configuration")
-    check(args[0] == work() / "strata" and args[args.index("--prompt-cache")+1] == "2"
+    check(args[0] == (work() if expected is None else expected) / "strata" and args[args.index("--prompt-cache")+1] == "2"
           and args[args.index("--kv")+1] == "nvfp4" and child["STRATA_QWEN4_PREFILL_QSA"] == "5"
           and child["STRATA_QWEN4_LM_MAX_W"] == "16384"
           and args[args.index("--kv-resident")+1] == "20480"
