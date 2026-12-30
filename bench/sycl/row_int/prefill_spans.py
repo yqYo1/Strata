@@ -1,4 +1,4 @@
-"""Separate device and host memory traffic for one independent row-v1 prefill layer."""
+"""Compare ordinary and host USM storage for one independent row-v1 prefill layer."""
 import fcntl
 from pathlib import Path
 import re
@@ -13,7 +13,6 @@ from run import LOCK, check
 def validate(log,mode,order):
     check(not re.search("validation.*error|device lost|ZE_RESULT_ERROR",log,re.I),"validation")
     check(mode or "urEnqueueUSMMemcpy" in log,"trace")
-    check(mode or "urEnqueueKernelLaunch" in log, "kernel trace")
     rows = re.findall(r"^path (\d+) (\d+) (\S+) (\S+) (\d+) (\d+) (\d+) (\d+)$",log,re.M)
     print(mode, len(log), rows, flush=True)
     expected = "012345" + ("012345234501450123" if mode == 2 else "321054105432543210" if mode == 3 else "")

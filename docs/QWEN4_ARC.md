@@ -67224,3 +67224,48 @@ investigating read direction and placement, not substituting a
 write for a read. Local rates are one-way payload, not measured
 RAM/VRAM traffic. No claims for model speed. Retire this
 component after reading the evidence.
+
+##### Which side of the upload is slow
+
+9bb73e6560351d13410ccf2a88dc95e8ab1cc217 passed both validations and
+the complete sample order. Product 138312 B
+e96ce3cecca6f30e28c9e7d13c943e0320a40385d1a3939b766249dc605df79b
+matched the pinned inputs and was retired after checking for users.
+Clean triples give submit us, elapsed ms, CPU user and system us,
+voluntary and involuntary switches. Last three columns are medians
+of submit us, elapsed ms and requested GB/s.
+
+    2 0 32.391/372.828/359602/12896/0/7 63.91/394.245/383897/9103/0/22 55.093/381.735/363626/17965/0/7 55.093 381.735 1.2361
+    2 1 72.156/374.002/359361/13940/0/13 76.996/400.426/379182/17009/0/7 25.749/400.398/382088/18005/0/4 72.156 400.398 1.1785
+    2 2 29.816/637.721/601116/36081/0/12 70.893/623.391/603127/16900/0/19 41.327/652.678/627718/20939/0/22 41.327 637.721 0.7399
+    2 3 95.079/83.9876/80964/2995/0/3 95.34/83.6628/78590/5037/0/3 104.887/83.6425/81606/2029/0/2 95.34 83.6628 5.6400
+    2 4 46.177/2.97412/972/1999/0/1 31.259/3.58939/3588/0/0/1 25.307/2.9651/2964/0/0/1 31.259 2.97412 158.6551
+    2 5 319016/319.016/317873/0/0/25 315169/315.17/315074/0/0/7 310231/310.231/309003/0/0/22 315169 315.17 1.4972
+    3 0 30.037/394.907/367907/22248/0/24 55.244/381.257/362759/17978/0/17 30.617/379.669/356633/22982/0/4 30.617 381.257 1.2376
+    3 1 47.51/403.371/389642/13022/0/17 22.432/380.428/355211/25017/0/10 38.132/411.257/391209/20010/0/5 38.132 403.371 1.1698
+    3 2 73.608/623.092/593420/27832/0/26 71.294/581.309/559671/19947/0/32 35.818/637.863/603311/33966/0/14 71.294 623.092 0.7573
+    3 3 146.847/83.8899/82056/1832/0/1 110.478/84.1917/83075/945/0/6 89.889/83.6866/78460/4973/0/7 110.478 83.8899 5.6247
+    3 4 44.774/2.94156/1941/998/0/1 36.038/2.9513/2124/827/0/1 58.841/4.07658/4075/0/0/1 44.774 2.9513 159.8818
+    3 5 314095/314.095/314068/0/0/2 313402/313.402/311645/0/0/22 321579/321.579/319991/0/0/27 314095 314.095 1.5023
+
+The GPU copy kernel (0.740 and 0.757 GB/s) failed both gates.
+D2H reached 5.64 and 5.62 GB/s and D2D about 159. Host USM
+to host USM memcpy by one CPU thread only reached 1.50 GB/s.
+For that CPU copy the issue interval is the copy itself. These
+are one-way payload rates. Concurrent transfers or system RAM
+bandwidth were not measured.
+
+Compare ordinary 64-byte aligned allocations with Level Zero
+host USM at each endpoint. Modify the same Main-owned fixture.
+Same compiler, controller, short USM trace and full validation,
+clean order and reverse, 471859200 bytes, two guards, full
+payload readback, lock, journal checks and timeout. No device
+kernel here, so require a USM memcpy trace. Use SYCL H2D
+from USM (0) and ordinary RAM (1). For CPU memcpy read USM
+to ordinary (2), ordinary to USM (3), ordinary to ordinary
+(4) and USM to USM (5). Compare all three samples per
+process. A twofold median gap in the same direction in both
+processes is a lead for isolation. Do not replace pinned H2D
+unless both ordinary medians also clear 5.832 GB/s and the
+real PP overlap cost is tested separately. Failure stops the
+trial. Remove its binary after review.
