@@ -66481,3 +66481,767 @@ mirror_probe.py has the expected SHA256 prefix 6d4cb1d3 and
 differs from the later controller reviewed with the note.
 The static observations and proposed controls are not proof
 of multi-request correctness. No new TG image is retained.
+
+##### Shifted-page PP service worker and independent host observations
+
+Next consumer of the dual objects and capacity fallback is
+shift_build.py. The component result for the vector predicate
+and shifted loads (8143661cbb, additional proof 31e40c62af)
+cleared synthetic correctness and matched timing. These are
+owned changes. On scattered full tiles the previous path often
+fell back to narrower loads. Measure the real eligible fraction
+rather than assuming that selection order or DRAM throughput.
+Earlier work on the initial linear expansion reduced PP wall
+time in both 32K workloads. The later layout did not win both.
+
+Use pp_link and the same immutable compiler, G25 recipe, object
+subset, links and environment as the prior service worker.
+Recompile both PP units, qsa_prompt_attn_esimd and prefill.
+The checked generated component source includes all required
+specializations. No changes to verifier, TG control, slots,
+draft, expert sweeps, cache, KV format or public settings.
+STRATA_ROW_PP_SHIFT 0/1/2/3/4/5 selects packed, linear,
+14181, vector only, shifted loads only and combined. The
+diagnostic checks the full-tile selection separately before
+each dispatch, including any nonascending rows, actual partial
+and rejected tiles. Require unchanged caller bounds, layout
+and lifetime, independent poisoning, all output words, normal
+completion and no detector or controller failures. No lower
+bound claim on free memory from a single sample.
+
+For the Japanese control divergence include a separate
+STRATA_ROW_PP_HOST_TRACE=1 switch. Observe only data already
+downloaded to the CPU and host KV after the final existing
+queue drain. Summarize expert IDs, routing weight bits and
+four valid KV planes per 128 positions across both windows.
+No new GPU operations. Exclude the last three uninitialized
+cells per KV head, including on the second head whose valid
+row follows a three-row gap. Limit this observer to the
+32765-row cold macro pass, NVFP4, 4-cell pages, W16K and TC2K.
+Its overhead can perturb timing. No indexer, stage scratch or
+per-expert products are covered by these hashes. Do not enable
+it for the attention proof or any throughput run.
+
+Build only under the existing measurement lock. Run
+shift_build.py with this commit using the capacity and dual
+inputs, outer 5200 s. Stop on drift, compilation, link or
+manifest failure. Keep the resulting extra image through
+the proof and Japanese diagnostic, then service comparison
+if eligible. Retire after the last applicable gate. Keep the
+original fallback throughout. Freeze each controller separately
+before launch. No fallback or default selection change.
+
+##### Unbound layered PP selector proof
+
+At ea04099cb131be1e14fcfeeb30c1f4019955f8b7 built
+/tmp/strata-row-shift-fcopyfex (STRATA_ROW_SHIFT)
+using shift_build.py. Validate all inputs and these exact products
+before launching shift_proof.py. Sizes in bytes, SHA256.
+
+    prefill.cpp 549724 e9605d8c7ce81cba32ae8419c058a696f28aa5731d6e166cc9f7a09e848b4133
+    prefill.o 1549160 09ab45131d59de85779f9982ecdc2056258e26412ee34c2d153da35e95ecd63c
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    qsa_prompt_attn_esimd.dp.o 1362816 cb384a971d4937793865ec87377331538aad8ce64bd31bd2573ff868758ebc1b
+    strata 172458904 981c7af8cda370302ed0274c4bdcf2915d72c524f8eb7c31afc10e5cc1534e08
+
+The single-worker diagnostic does not measure speed. Keep 1M,
+DFlash2, the physical original overlay, original placement and
+the cache enabled throughout. Independent server per point.
+First verify the 4096 + 4 tail fixture with selector 5 checking
+all six choices against the packed path, prior full logit digest
+and GPU and CPU audit. Then the prior 32764 + 4 tail input,
+W 16384 + 16380, GEN 128, fully checked 5 followed by separate
+0, 1, 2, 3, 4, 5 with no PP byte comparison. Preserve the
+per-layer GDN, state, routing, token, window, dispatch and
+placement tests from bytes_proof. Require every eligible row
+with normal shapes. Check total full tiles against actual step
+widths on every call and count phase, irregular and unordered
+results in the full probes. Require nonzero shifted full tiles
+at 32K and no host observer output. No claim of eligibility
+for other lengths. Abort at the first mismatch, device failure,
+coverage, resource or guard error. No timing inference or
+attempt to advance a failed candidate. Use the build's frozen
+dependencies and environment with STRATA_ROW_SHIFT set as
+above, shift_proof.py and 10800/11200 s timeouts.
+
+##### Unbound shifted-page proof stopped during readback
+
+Worker ea04099cb131be1e14fcfeeb30c1f4019955f8b7, controller 6ece9464c60eed94742b9f9675b323b972ae2ee2.
+Closed as incomplete. A cache-2 cold 4101-ID audit returned
+eight tokens and logit SHA-256
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+Wall/process us by PP, refill, gap, TG were 69413627/33377328,
+4/5, 21/21 and 429915/2118962. The 32769-ID audit compared
+1342013440 output words across 160 calls (fourth coverage field
+713021440). Across 20304000 full tiles there were 12078819 aligned,
+2666123 / 2661629 / 2667090 shifted by 1 / 2 / 3 cells,
+230339 irregular and zero unordered. At most one irregular full
+tile per row. Thus shifted loads address a real PP workload.
+
+The long audit and independent 0, 1 and 2 controls all matched
+128 tokens, 50 TG windows, 2040 routes, 30 GDN tags and final
+target state. Free MiB at admission 1261 short,
+1227/1227/1227/1261 long, then 1261 for incomplete mode 3.
+2018 slots, 894 kept and 1124 refilled at 32K, 18027282432 B
+submitted per macro window. Keep the diagnostic readings only.
+Each group below gives wall, user, system us and voluntary and
+involuntary switches in PP, refill, gap and TG order.
+
+```
+first routes 2040 5a8e108ecaf5f35856f04250af366d50e92188e81ef2619156f5ed2d386d5e6f same
+first windows 50 d3aa8ae5165e93daa4290663034d7088bd0c7665edbc9738e3daf5a5959ec133 same
+first tokens 128 b1f9c2b92ef1f4970baf0033df5bcfed43a914cf1596607150f5b3efd1a6885d same
+first gdn 30 661646e0968f160cf691657f13b98547502c42023caf4ff84b9ec35dc0850804 same
+route digest 0 8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+route digest 1 89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+route digest 2 e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+route digest 3 edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+route digest 4 7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+5 check  52459164 37400566 14937499 570 130029 4 3 2 0 0 94 62 32 0 0 3646180 20853086 147587 548 2209
+0  37969139 24337303 13807631 474 119819 6 4 2 0 0 129 5130 0 0 0 3495233 20328524 138995 549 1833
+1  35689891 21472782 14089319 495 120476 4 2 2 0 0 85 51 34 0 0 3576026 20771938 153324 529 1992
+2  35591581 21235895 14328519 455 115532 5 3 2 0 0 83 49 35 0 0 3590920 20902206 144390 558 2074
+```
+
+Mode 3 completed its PP dispatches and both copy checks. The
+150 s watchdog intervened after the GDN tags, before the final
+STATE_HASH line. Last step at 32895, width one, 40/40 flags,
+7/7 pool, 0 ms GPU release, no reported Xe fault. The exact
+stall origin remains unresolved. No successful state comparison
+for this point, no later points, no speed decision. Recovered
+the five worker products from Git and matched all 175983686 B
+before retiring /tmp/strata-row-shift-fcopyfex. The capacity worker and dual
+link inputs remain needed.
+
+At L=32896 the original NVFP4 diagnostic loops over 8224 pages,
+four planes, two heads and ten QSA layers, up to 657920 tiny
+copy/wait pairs. Reuse the owned contiguous-page diagnostic
+from verified_generator and its independent host head check.
+Pin both unchanged PP sources. No change to decode, KV contents,
+or the watchdog. Rebuild the entry and the two PP units with
+the same recipe. Repeat the entire preceding eight-point proof
+in order, with identical stop rules and no sample pooling.
+Keep the new worker only for this proof, Japanese PP diagnosis
+and, conditional on the checks, matched HTTP comparison.
+
+##### Whole-page diagnostic proof with unchanged PP units
+
+At bf5b23bb3d71e96811262d54a8187c93a4738d53 built
+/tmp/strata-row-shift-hh_ajx1u (STRATA_ROW_SHIFT)
+using shift_build.py. Validate all inputs and these exact products
+before launching shift_proof.py. Sizes in bytes, SHA256.
+
+    generate.cpp 1033057 d72f21cb978aca8bc66ac889d0d3d865b62dd7ddb2a779947186b32c8b0f6627
+    generate.o 2413416 5606ee80f502aa9ac7094fb983e6e8a3c75806f4188dea22ed88a9ef67d41871
+    prefill.cpp 549724 e9605d8c7ce81cba32ae8419c058a696f28aa5731d6e166cc9f7a09e848b4133
+    prefill.o 1549160 c88365a62655eb913758487dbddcd6cc2ae8160bb2b0066a466a490dbba52e58
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    qsa_prompt_attn_esimd.dp.o 1362816 7e2c41f38ef6f90a4506c9ec646cc9111227abc7dad4e6f83e7a71c01ff1a26a
+    strata 172458872 14de1fd6fcc0d4ff05238cae7818c691515eee43fc4deed3e189e69e96ae3ebb
+
+The single-worker diagnostic does not measure speed. Keep 1M,
+DFlash2, the physical original overlay, original placement and
+the cache enabled throughout. Independent server per point.
+First verify the 4096 + 4 tail fixture with selector 5 checking
+all six choices against the packed path, prior full logit digest
+and GPU and CPU audit. Then the prior 32764 + 4 tail input,
+W 16384 + 16380, GEN 128, fully checked 5 followed by separate
+0, 1, 2, 3, 4, 5 with no PP byte comparison. Preserve the
+per-layer GDN, state, routing, token, window, dispatch and
+placement tests from bytes_proof. Require every eligible row
+with normal shapes. Check total full tiles against actual step
+widths on every call and count phase, irregular and unordered
+results in the full probes. Require nonzero shifted full tiles
+at 32K and no host observer output. No claim of eligibility
+for other lengths. Abort at the first mismatch, device failure,
+coverage, resource or guard error. No timing inference or
+attempt to advance a failed candidate. Use the build's frozen
+dependencies and environment with STRATA_ROW_SHIFT set as
+above, shift_proof.py and 10800/11200 s timeouts.
+
+##### Six Unbound PP paths agree on the bounded fixtures
+
+355d174529d3c4d84bd3a2c5e3df55a80e77400c completed all eight independent
+processes in order. Admission 1261 MiB free each time.
+4101 IDs yielded the same eight tokens and prior full logit
+digest. Short diagnostic wall/process us, PP 37533418/37676025,
+refill 6/6, gap 30/30, TG 519019/2295762. The two checked runs
+covered respectively 167772160 and 1342013440 output words.
+The preceding long tile counts, per-window upload, slots and
+all four first-* and five route digests repeated exactly in
+their corresponding probes. Long 128-ID SHA-256
+e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b,
+78/151 accepted in all seven. Common control and individual
+measurements, same column groups as the interrupted proof:
+
+```
+control 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+5 check  83483344 54722632 27600915 527 126025 4 3 2 0 0 84 52 32 0 0 5768781 29731224 156521 616 4800
+0  68489243 42277655 25779255 461 107541 5 2 2 0 0 85 52 35 0 0 5563527 29748170 222793 618 3904
+1  63203714 36754689 24907973 459 97431 4 3 2 0 0 85 50 35 0 0 6750860 29373329 192107 654 8190
+2  64903892 32684550 30349458 406 112550 6 3 3 0 0 125 69 57 0 0 8492362 31119900 813909 744 19363
+3  63018525 37118114 24662208 458 114209 5 3 2 1 0 1072 1650 1132 4 5 6462573 32753008 224540 705 9654
+4  65804433 37010731 27793170 484 121891 7 4 3 0 0 107 62 45 0 0 8427207 32586399 1836374 691 17178
+5  61128347 34332563 24813429 467 101106 6 4 2 0 0 96 3083 0 0 0 6934723 31498201 232980 658 12061
+```
+
+Host head traversal and contiguous primary KV byte hashes
+agreed in this layout. Both lengths, 4108 and 32896, end at
+page boundaries. No partial-end or MTP conclusion. No
+watchdog or journal gate failed. Finishing with fewer waits
+does not isolate the original stall. No timing credit, model
+qualification or resolution of the intermittent drift.
+
+##### Compare Japanese PP windows before a timing decision
+
+Reuse /tmp/strata-row-shift-hh_ajx1u and its exact manifest.
+STRATA_ROW_SHIFT points there. Use host_probe.py under the
+PP service recipe with private client root and 7200/7420 s
+limits. Eight fresh packed-path mode 0 servers at most.
+Keep row-v1, 2018 slots, unchanged service settings and
+cache 2. One cold Japanese request per server, no TG mirror.
+Check prior reference and layer, route and client block
+comparisons. Independently compare six host observations to
+the first server. Require both windows, all 32765 valid PP
+positions in consecutive 128-row ranges, 40 layers of ID and
+weight routing and both heads in all 10 layers of K, V and
+their scales. Exclude the three unused cells. Report changed
+layers and earliest affected ranges. End on first structural
+or safety failure or first divergent pair. Hold timing
+eligibility on a difference. Host data alone cannot prove
+device staging, indexer values or the origin of an earlier
+FFN difference. These runs include substantial observer work
+and are never speed samples.
+
+##### Two-window observations in eight fresh Japanese requests
+
+Source 5b8765ef8d342d79b1b465321eb8e34a9d94152a and the same
+bf5b23bb3d worker. All eight exited normally and the controller
+returned 0. All read 32769 with no reuse, computed 32765
+layer-major tokens, generated 2246 and accepted 1224 of
+2002. Identical thought and answer digests
+faef15ed79d364a0 and c3843f634e4f6366.
+All seven paired comparisons matched on all six series and
+the existing client, route and layer checks. The previous
+normal boundary also matches.
+
+    boundary 1023 40960 38494 d1b806cb180e69b7 fc531ac3846b761f e052c3a56404fb87
+    PP GDN 8633 8805 2c15 e96e 7cfd 06af 5955 0ed3 8519 f41c c655 0f12 d896 245b 20fc e84f 4172 9241 2968 b136 6ee9 9923 1323 106a d8d5 0f15 947c 61ae 2bfb 8b80
+    series ids 10240 f32682ee09cd35c0
+    series weights 10240 da34a8b5143c35ec
+    series k 2560 501661959852898d
+    series ks 2560 ef82800610293b59
+    series v 2560 30840d84c9d30cc1
+    series vs 2560 80d55fb149e2ddff
+
+Observed only. Time in ms, native process CPU in microseconds,
+involuntary switches by phase and request engine and estimated
+other busy ticks at 100 Hz. This instrumented series includes
+per-layer verification and host pressure. No speed claim.
+
+    id pp tg TTFT client ppCPU tgCPU ppInv tgInv engine other
+    0 33470.1 79205.2 33607.8 112729.6 32752242 414530808 476988 200818 44732 38573
+    1 33735.2 85973.0 33875.8 119759.7 33093071 409958498 488969 90777 44310 42974
+    2 40394.9 85795.1 40544.5 126241.6 40577848 395929186 474703 95275 43655 43540
+    3 36041.8 80168.8 36211.3 116264.5 34906634 392190676 479588 143991 42714 44413
+    4 38146.6 79934.5 38299.9 118146.2 37925149 413357898 471323 69713 45132 38765
+    5 34257.5 82436.1 34405.9 116751.7 33435821 390345111 482569 100418 42380 43558
+    6 38867.8 74117.7 39008.8 113040.4 38825367 416021749 472570 55851 45489 33569
+    7 40056.8 73740.1 40273.0 113915.3 40334182 416020541 485485 50186 45639 32360
+
+The earlier divergence did not recur. This cannot clear it
+or distinguish a scratch failure from other intermittent
+causes. The routing samples precede each layer's expert
+product. Valid host KV does not certify the GPU staging or
+indexer. Hold adoption pending separate checks.
+
+##### Cold and cached HTTP comparison of individual PP attention steps
+
+Keep /tmp/strata-row-shift-hh_ajx1u from bf5b23bb3d71e96811262d54a8187c93a4738d53
+only for this comparison. Use shift_time.py and the service
+environment from host_probe.py with 25200/25600 s deadlines.
+Pin and verify the same seven products before launch. No host
+trace or TG mirror. Use the original Unbound row-v1, unchanged
+1M capacity, 2018 slots, GDN 2, QSA 5, NVFP4, W=16384,
+T_c=2048, BCS 2, DFlash2, automatic draft window and expert
+exchange, zero PCIe fraction, the same thinking and answer
+budgets 262144/131072 and cache 2 for all runs. These PP
+choices are internal experiments. There is no task-specific
+serving option. Keep both weight placement and TG unchanged.
+
+First check the summary HTTP final chunk of 2045 at mode 5
+with poisoning, all six variants and the actual page pattern.
+Exclude the two audit responses from all timing. Only after
+success, start each sample in a fresh process, read 32769
+tokens cold and repeat in the same server, reusing 32765.
+The blocks and orders are summary 012345, Japanese 452301,
+Japanese 103254 and summary 543210. Require all 24 workers
+and 48 timed turns with matching output blocks, cache,
+draft and engine counters, user-visible responses, all 160
+PP dispatches, placement and completion checks. Record
+process CPU time, host pressure, TTFT, PP and TG separately.
+Keep first-use and warm measurements apart. Stop on a
+mismatch, service error, invalid identity, resource or time
+limit. Preserve partial diagnostics, never select from them.
+
+0 is packed, 1 linear K/V, 2 the transposed layout from
+14181. Compare 1 vs 0 and 2 vs 1. Starting from 2, isolate
+the vector predicate (3) and shifted value loads (4) against
+2 separately, then both (5) against 2, 3 and 4. Compare
+the resulting paths to 1 and 0 as well. A cold PP performance
+candidate must lower mean PP time and mean TTFT in each task
+and win at least three of four paired PP times. Report
+decreases too. Verify warm PP and both cold and warm TG for
+regressions before any adoption. A suspected phase loss needs
+a separate comparison with completely fixed handoff. These
+are diagnostic task pairs, not a three-workload qualification.
+Intermittent numerical and full-context holds survive a
+successful run. No per-task configuration or shipping change.
+
+##### Cold control under system pressure
+
+The matched HTTP series ran much more slowly than the earlier
+cold request. For example the combined summary arm reported
+33.785 s PP with 26.010 s user, 7.614 s system CPU time and
+496922 involuntary context switches. The next question is
+whether the device is busy throughout those long requests and
+whether the engine threads wait for a CPU. This is attribution
+only. Keep the shifted worker /tmp/strata-row-shift-hh_ajx1u for this last
+independent question. Use its packed mode 0, default policies,
+cache 2, original experts and 1M settings, fresh 32769-token
+summary only. No assumption about the cause of the slowdown.
+
+Run shift_monitor.py once using the preceding launch environment
+and worker seals, with 7460 seconds outer and 7200 inner. First
+check the sampler clock, then compare independent processes with
+observation off/on/on/off. Keep the client quiet for 2.2 seconds
+before every request. In the observed arms sample xpu-smi
+without privilege for 192 one-second ticks. Keep only interior
+samples with the preceding tick also inside the interval after
+dropping one second at either boundary. Require five or more,
+consistent columns, clock and duration checks, stable process
+and thread identities, host reads under 1% and the same model
+and request checks as the packed control. Report unavailable
+counters as unknown. Stop on any evidence or engine failure.
+
+Report first nonempty client output and the rest of the stream
+as two intervals. The former includes final refill, handoff and
+first generation. Compare with engine PP/refill/gap/TG from
+ROWPROCESS. Require interval discrepancies below 1 s. Compare
+process faults, CPU time, scheduling and system pressure. Kernel
+PSI is in microseconds and covers the entire host. VM page
+counts do not identify engine I/O. Per phase require max/min
+unobserved time <= 1.05 and observed/unobserved mean in
+[0.95,1.05] for representative attribution. Otherwise keep
+only diagnostic observations. Do not rank kernels with them.
+Retire the shifted worker after these checks and evidence review.
+
+##### Results for individual PP alignment changes
+
+22d268b4922e875de83568aa31d36bc11abbd4d9, 24 independent workers
+and 48 timed responses after the two excluded audit responses.
+All completed and matched the cache and output checks, with
+1261 MiB free at each admission. Same build bf5b23bb3d71e96811262d54a8187c93a4738d53
+and launch as specified above. Cache 2, summary and Japanese,
+32769 prompt tokens including 32765 reused on the second call.
+Print the first 16 digest digits. Each process reopens the
+unchanged model. There is no new coding qualification.
+
+    task generated accepted offered thought answer
+    summary0 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    summary1 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    ja0 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+    ja1 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+
+Blocks 1 and 4 are summary, blocks 2 and 3 Japanese. Include each
+process in launch order. Initial free memory in MiB. Factor wall in
+seconds includes verification, loading and worker shutdown. Native
+PP and TG, client TTFT to first content or thought, client wall and
+process CPU user plus system are ms. Prompt includes refill. Engine
+and other estimated busy ticks at 100 Hz cover the whole request.
+First request then cached request on each row.
+
+    id block mode free factor_s pp tg TTFT wall CPUpp CPUtg engine other pp2 tg2 TTFT2 wall2 CPUpp2 CPUtg2 engine2 other2
+    1 1 0 1261 304.362 38626 61631.8 38765.483 100303.487 38513.299 336401.483 37495 35161 588.3 56999 673.189 57612.345 979.111 318742.901 31975 15649
+    2 1 1 1261 323.391 37588.3 61874.4 37722.321 99509.466 37741.801 343385.34 38116 28667 649.8 57332.2 735.705 58004.688 1038.396 321113.811 32217 15296
+    3 1 2 1261 324.403 37791.7 65062.9 37927.707 102903.424 37992.238 346234.477 38426 30081 514.6 58079.5 586.073 58612.642 924.795 321061.248 32205 16693
+    4 1 3 1261 300.222 37845.6 61350.7 37994.401 99242.602 38011.862 344062.372 38211 27245 561.7 57116.2 639.88 57696.955 984.893 319760.344 32078 15305
+    5 1 4 1261 388.492 36672 72764.9 36802.863 109485.618 36449.653 352914.552 38940 35661 598.3 63260.8 673.044 63878.645 1142.589 318868.13 32004 20832
+    6 1 5 1261 295.047 33785 66187.6 33931.283 100021.381 33623.359 330748.027 36440 33884 670.3 57353.2 744.781 58042.267 1062.257 318771.176 31989 16047
+    7 2 4 1261 321.247 33214.8 74814.2 33390.253 108077.178 33008.511 359897.5 39295 37458 625.8 64620 699.302 65265.349 974.109 331204.057 33220 20705
+    8 2 5 1261 329.435 37156.5 63755.3 37310.026 100962.468 37173.645 355806.274 39302 28678 658 59485.1 732.166 60163.67 1065.125 331337.632 33245 16733
+    9 2 2 1261 318.908 37713.3 65176.7 37867.149 102939.774 37826.164 359740.178 39762 28772 653.3 59909.8 727.832 60583.273 1054.028 335300.29 33640 15625
+    10 2 3 1261 327.074 38151 65555.5 38298.601 103755.983 38274.164 363576.809 40189 28619 630.9 59690.7 703.14 60338.728 1028.418 334352.092 33543 15976
+    11 2 0 1261 350.147 40103.5 65261.6 40238.608 105412.316 40233.537 361300.532 40156 28586 656.3 59584.6 733.323 60259.363 1001.642 332959.849 33399 15724
+    12 2 1 1261 319.276 38374 64819.2 38507.989 103242.743 38444.659 361783.41 40026 27551 655.3 59796.3 737.132 60470.745 1067.57 334286.445 33537 16067
+    13 3 1 1261 308.133 38701.9 64487.8 38844.649 103239.209 38584.182 357987.662 39661 28232 651 60338.3 725.616 61010.116 1102.638 336539.008 33767 15602
+    14 3 0 1261 309.775 39856 64244.5 39994.964 104146.865 39893.603 359770.508 39968 27837 656.7 60180.3 728.125 60856.266 1042.175 335336.629 33640 16029
+    15 3 3 1261 311.547 37079.2 65079.1 37214.032 102206.41 37193.16 359763.353 39698 30480 643.5 61531.5 722.98 62194.473 1050.42 334681.721 33575 18499
+    16 3 2 1261 311.522 38258.8 62723.7 38461.722 101082.143 38320.11 349554.883 38793 28011 658.3 59768.6 734.619 60445.989 1046.582 335548.921 33662 15646
+    17 3 5 1261 317.357 37624.8 64392.9 37781.422 102067.385 37694.069 359710.381 39745 28796 664.5 59940.1 736.773 60624.281 1065.829 335452.255 33654 16280
+    18 3 4 1261 325.056 37566.5 64303.7 37708.734 101917.909 37573.989 359834.824 39745 27710 646.4 60105.1 722.651 60770.793 1032.145 335655.367 33671 15636
+    19 4 5 1261 330.929 37374.1 62003 37510.766 99426.091 37365.098 345611.386 38301 27421 662.9 56827 747.599 57510.011 1073.693 318148.009 31923 16005
+    20 4 4 1261 305.653 37646.6 62082.6 37795.152 99778.188 37812.258 345793.915 38366 27508 620.7 57426.1 695.923 58065.337 1000.15 320805.661 32183 15231
+    21 4 3 1261 311.24 38326.1 61658.8 38452.141 100028.556 38420.382 345414.462 38387 27613 650.4 56956.3 732.268 57628.875 1097.9 319449.666 32058 15325
+    22 4 2 1261 307.146 38429.4 61600.3 38566.539 100076.707 38480.919 345363.956 38387 27293 659.4 57136.5 734.668 57815.607 1040.185 320140.842 32120 15174
+    23 4 1 1261 317.058 38030.5 61232.5 38171.818 99312.326 38166.754 343234.487 38144 27122 642.5 57086.8 715.318 57747.145 1010.627 320328.553 32138 15373
+    24 4 0 1261 308.5 40296 61845.6 40440.426 102189.089 40368.142 345626.312 38601 27738 680.5 57179.4 752.093 57878.79 1090.711 319491.106 32061 15258
+
+Pooled rates by token count, sample ranges, mean client first output
+in seconds, mean TG process CPU divided by TG wall, and mean four-token
+read time in ms.
+
+    task mode PP min max TTFT TG min max cores pp2_ms TTFT2 TG2 min max cores2
+    summary 0 830.415 813.207 848.366 39.603 33.609 33.551 33.668 5.523 634.4 0.713 36.347 36.289 36.404 5.59
+    summary 1 866.689 861.651 871.787 37.947 33.711 33.536 33.887 5.578 646.15 0.726 36.27 36.193 36.348 5.606
+    summary 2 859.841 852.707 867.095 38.247 32.764 31.892 33.685 5.464 587 0.66 36.019 35.727 36.317 5.566
+    summary 3 860.398 855.005 865.86 38.223 33.737 33.653 33.822 5.605 606.05 0.686 36.38 36.329 36.431 5.604
+    summary 4 881.852 870.437 893.57 37.299 30.776 28.516 33.423 5.21 609.5 0.684 34.386 32.801 36.133 5.313
+    summary 5 921.007 876.784 969.927 35.721 32.374 31.35 33.466 5.286 666.6 0.746 36.346 36.179 36.514 5.578
+    ja 0 819.64 817.111 822.185 40.117 34.686 34.415 34.96 5.568 656.5 0.731 37.507 37.321 37.694 5.58
+    ja 1 850.305 846.703 853.938 38.676 34.739 34.65 34.828 5.566 653.15 0.731 37.391 37.223 37.561 5.584
+    ja 2 862.659 856.509 868.898 38.164 35.121 34.46 35.808 5.546 655.8 0.731 37.534 37.49 37.578 5.605
+    ja 3 871.166 858.929 883.757 37.756 34.386 34.261 34.512 5.537 637.2 0.713 37.056 36.502 37.627 5.52
+    ja 4 925.923 872.293 986.578 35.549 32.289 30.021 34.928 5.203 636.1 0.711 36.015 34.757 37.368 5.355
+    ja 5 876.396 870.942 881.918 37.546 35.053 34.88 35.228 5.583 661.25 0.734 37.614 37.471 37.757 5.583
+
+Paired wins in four process comparisons, then mean milliseconds
+for candidate minus reference. The columns in each pair are
+summary and Japanese, respectively.
+
+    mode ref pp_wins tg_wins tg2_wins pp_s pp_j ttft_s ttft_j pp2_s pp2_j tg_s tg_j tg2_s tg2_j wall_s wall_j wall2_s wall2_j
+    1 0 4 2 1 -1651.6 -1441.8 -1655.88 -1440.47 11.75 -3.35 -185.25 -99.55 120.3 184.85 -1835.39 -1538.61 130.35 182.62
+    2 1 2 1 1 301.15 -551.9 300.05 -511.88 -59.15 2.65 1778.15 -703.3 398.5 -228.1 2079.17 -1230.02 338.21 -225.8
+    3 2 2 1 3 -24.7 -370.95 -23.85 -408.12 19.05 -18.6 -1826.85 1367.1 -571.75 771.9 -1854.49 970.24 -551.21 751.97
+    4 2 4 0 0 -951.25 -2595.4 -948.12 -2614.94 22.5 -19.7 4092.15 5608.75 2735.45 2523.35 3141.84 2986.59 2757.87 2503.44
+    5 3 3 2 3 -2506.3 -224.45 -2502.25 -210.59 60.55 24.05 2590.55 -1243.2 53.85 -898.5 88.16 -1466.27 113.22 -872.63
+    5 4 2 3 4 -1579.75 2000 -1577.98 1996.23 57.1 25.15 -3328.45 -5484.85 -3253.35 -2649.95 -4908.17 -3482.62 -3195.85 -2624.1
+    5 2 4 1 3 -2531 -595.4 -2526.1 -618.71 79.6 5.45 763.7 123.9 -517.9 -126.6 -1766.33 -496.03 -437.99 -120.66
+    5 1 4 2 3 -2229.85 -1147.3 -2226.05 -1130.59 20.45 8.1 2541.85 -579.4 -119.4 -354.7 312.84 -1726.05 -99.78 -346.46
+    5 0 4 1 3 -3881.45 -2589.1 -3881.93 -2571.06 32.2 4.75 2356.6 -678.95 0.9 -169.85 -1522.55 -3264.66 30.57 -163.84
+    2 0 4 3 2 -1350.45 -1993.7 -1355.83 -1952.35 -47.4 -0.7 1592.9 -802.85 518.8 -43.25 243.78 -2768.63 468.56 -43.18
+    3 1 2 1 3 276.45 -922.85 276.2 -920 -40.1 -15.95 -48.7 663.8 -173.25 543.8 224.68 -259.78 -213 526.17
+    3 0 4 2 1 -1375.15 -2364.65 -1379.68 -2360.47 -28.35 -19.3 -233.95 564.25 -52.95 728.65 -1610.71 -1798.39 -82.65 708.79
+    4 1 4 1 1 -650.1 -3147.3 -648.06 -3126.82 -36.65 -17.05 5870.3 4905.45 3133.95 2295.25 5221.01 1756.57 3096.07 2277.64
+    4 0 4 0 1 -2301.7 -4589.1 -2303.95 -4567.29 -24.9 -20.4 5685.05 4805.9 3254.25 2480.1 3385.62 217.95 3226.42 2460.26
+
+The cold PP plus TTFT test passed for 1 vs 0. Transposition
+alone failed against 1, and the vector predicate alone failed
+against 2. Shifted loads alone won all four cold comparisons
+against 2 but lost every cold and warm TG comparison. Both
+changes together passed the cold screen against 2, 3, 1 and 0,
+but lost against 4 in Japanese. Against packed, combined saved
+3.881 and 2.589 s of PP and 3.882 and 2.571 s to first output.
+Mean summary TG was 2.357 s longer, and cached PP 32.2 and
+4.75 ms longer. Keep the PP shifts as separate candidates.
+No selection for TG and no promotion. A fixed-handoff replay
+and comparable operating conditions are needed to attribute
+a TG effect. These are slower than the earlier cold references,
+well below 2500/150. Do not splice the fast samples from
+different tasks together.
+
+PP consumed 0.994 to 1.005 cores, including 7.61 to 8.78 s
+of system time with 463578 to 496922 involuntary process
+context switches per cold request. TG used 4.81 to 5.61 cores.
+Other busy ticks divided by client wall indicate about 2.56
+to 3.51 logical cores across whole requests. This neither
+locates the bottleneck nor proves those tasks caused the loss.
+A single sysfs snapshot at 2026-12-29 22:13:29 UTC during a
+worker reported 02:02.0 and 03:00.0 at x4 16 GT/s but 04:01.0
+and 05:00.0 at x1 2.5 GT/s even as their maxima. The latter
+cannot explain two completed 18027282432-byte H2D sweeps in
+under 41 s. Do not infer sustained bandwidth or link degradation
+from those readings. The same instant's reported graphics
+clock was 2750 MHz with no throttle indication.
+
+##### Packed control attribution
+
+7c5a2a26103194de0e9ef40c8dd595a49b382a2a completed as planned.
+No differences in answers or adoption, 1170/1917 drafts in
+each process. Unobserved max/min was 1.0313 PP and 1.0001 TG.
+Ratios were 0.99876 PP and 0.99171 TG with observation. Both
+pass. Times below in us except client seconds, CPU columns
+are process user, system, voluntary and involuntary switches.
+PP includes 2 to 4 us refill wall, its CPU columns exclude it.
+
+    id observe PP user sys vol invol TG user sys vol invol TTFT wall
+    0 0 39457128 30922083 8467617 448 491415 61676845 340721502 3272271 3382 36876 39.558 101.182
+    1 1 39843741 32187229 7737852 444 509106 61362386 340078049 3121294 3324 36037 39.982 101.256
+    2 1 40206557 32188537 7952985 436 494213 60962274 335766887 2977089 3038 36400 40.340 101.216
+    3 0 40692848 32270864 8450289 416 481309 61670376 342360067 3328228 3157 35528 40.841 102.410
+
+Interior one-second medians from xpu-smi. Utilization by engine,
+bandwidth fraction and EU metrics are percentages. RX and
+memory read plus write (sum per tick) are in reported kB/s.
+No throttle indication. 9500 MHz memory. 2750 MHz median
+graphics, TG stayed at 2750. EU triplet sums passed, though
+the median components need not sum to 100.
+
+    id interval ticks GPU compute copy BW RX memory active stall idle W
+    1 lead 37 78.32 65.50 75.39 16.55 1097476 61417247 15 27 53 90.54
+    2 lead 37 79.80 66.35 74.61 16.58 1047416 61525196 17 35 53 89.18
+    1 rest 58 96.425 96.425 0 19.93 170220.5 73953963 5 34.5 58.5 72.825
+    2 rest 58 96.61 96.61 0 20.125 171710 74675775 6 34 60 73.125
+
+Client intervals to first text and after. Times in seconds.
+Other CPU includes transient threads outside the request and
+five workers. PSI some is system-wide. Major faults are for
+the process. Host reads took <=2.75 ms per endpoint.
+
+    id interval wall process request six other CPU_PSI IO_PSI memory_PSI faults
+    1 lead 39.9842 40.29 25.367 26.122 14.168 5.891 .555 .1055 0
+    2 lead 40.3421 40.55 25.599 26.312 14.238 5.700 1.225 .0173 1
+    1 rest 61.2743 342.83 59.475 342.007 .823 4.180 .706 .0087 0
+    2 rest 60.8754 338.34 58.812 337.577 .763 4.603 .582 .0002 0
+
+Each pool worker used 54.54 to 56.75 CPU seconds after
+first text. That includes polling. Scheduler delay counters
+were disabled so run-queue versus sleep remains unknown.
+The graphics busy percentage does not show compute saturation.
+With two 18.03 GB expert loads, the slow PP RX and high
+copy-engine utilization warrant an independent transfer test.
+The x1 reading does not describe the achieved throughput at
+the GPU. Root 00:01.2 and 01:00.0 also reported x4 16 GT/s at
+00:35:00 UTC after completion. No system setting change.
+
+The locked retirement check reproduced the shifted source
+and build recipe and verified all seven products at both
+retained revisions. Removed the 179430127 bytes from the
+named temporary directory after checking live dependencies.
+Rebuild from the retained sources for any later replay.
+Keep the dual objects and capacity worker as the input for
+the PP bank test.
+The reviewed pressure draft was removed after the committed
+observer replaced it. Static decision entries 137 to 150
+are in the existing research index.
+
+##### Repeat the owned cold copy fixture after the PP slowdown
+
+Recover the two prefill_spans files and shared overlap controller
+exactly from 3baa8ef66e5787eb8bdd86797b096d74742049c0 in this
+fork. Same native_copy_list and checked_cleanup headers,
+run.py, tools.sha256 and G21 compile flags. A 471859200-byte
+payload took about 73 ms at the previous 6.48 GB/s. This
+comparison has no engine latency or adoption credit.
+
+Run timeout 760s /usr/bin/python3 -IB bench/sycl/row_int/prefill_spans.py
+with the published revision. The existing controller locks,
+checks sources, tools, executable and driver, traces a short
+copy and validates the full payload and guards. Two fresh
+clean processes then run SYCL and explicit BCS separately.
+Exclude 012 warmup per queue. Keep all nine samples per queue
+in order 012120201 then 102021210. Compare median submit us
+and GB/s from start through drain for 1, 14 and 32 commands.
+Stop on any failed gate. A contiguous or 14-command BCS
+median below 90% of the former 6.48 GB/s in both processes
+calls for transfer isolation before interpreting new PP times.
+Otherwise separate overlap and contention inside the worker.
+Retire the binary and temporary fixture after this comparison.
+
+b627c48bd296126ac5129175850360f2948b714d selected the pre-fix
+version. Small validated trace passed. Full validation exited
+zero but its controller rejected all realistic latencies before
+printing. It compared drain us against 10000, the original
+unit error. No valid full or clean measurements. Matched G21
+product 125880 B 5048d2a0d973241b5ec65ab37327e76cf9d6c0af62a12e268b719114bdf4533b
+and recipe at retirement under lock and removed the failed
+trial's binary. Rebuild using the owned 704bb41710 fix
+(only the controller changes, print before check and bound
+10000 ms). Same command, order, independent samples, thresholds,
+error stops and retirement as above.
+
+##### Host USM transfer check, two directions and local controls
+
+871d7b7c5e4c71d9c2c25e2e36c8435e8a99a1b7 produced the same size and digest
+as the retired 125880-byte fixture. Short trace, full validation,
+both clean processes and journal checks passed. Three issue us
+and drain ms pairs followed by medians and requested GB/s.
+Queue 0 uses SYCL, queue 1 uses BCS.
+
+    process queue spans issue/drain issue/drain issue/drain issue drain GB/s
+    2 0 1 40.527/379.726 51.517/382.753 51.928/377.346 51.517 379.726 1.2426
+    2 0 14 645.027/345.398 650.717/404.82 669.031/388.288 650.717 388.288 1.2152
+    2 0 32 1669.49/384.817 1546.5/390.575 1558.59/393.098 1558.59 390.575 1.2081
+    2 1 1 50.845/404.838 51.216/382.88 22.322/380.017 50.845 382.88 1.2324
+    2 1 14 136.107/397.564 254.781/387.117 292.952/383.74 254.781 387.117 1.2189
+    2 1 32 258.437/395.424 1232.06/377.33 603.067/382.812 603.067 382.812 1.2326
+    3 0 1 24.456/365.915 36.008/395.078 25.408/395.261 25.408 395.078 1.1943
+    3 0 14 806.05/394.39 644.526/366.909 194.397/410.7 644.526 394.39 1.1964
+    3 0 32 342.586/379.818 1495/374.465 1245.06/380.88 1245.06 379.818 1.2423
+    3 1 1 38.563/380.172 39.475/388.183 53.15/382.159 39.475 382.159 1.2347
+    3 1 14 280.98/388.718 258.117/393.235 172.094/395.282 258.117 393.235 1.1999
+    3 1 32 353.216/380.26 216.588/380.361 550.458/404.358 353.216 380.361 1.2406
+
+The BCS contiguous and 14-span rates in both processes are far
+below 5.832 GB/s. Even at 1.235 GB/s the existing 36.05 GB
+would take about 29.2 s, and perfect overlap would bound PP
+near 1123 tok/s. This is a conditional transfer bound, not a
+physical peak. Both queue paths slowed. Reducing issue time
+alone cannot recover the missing bandwidth. Checked the original
+inputs, product, live ownership and lock and removed this
+fixture binary. The Intel device still binds to xe on
+0000:05:00.0, card1, renderD128, xpu-smi device 0. The relevant
+read-only host checks found no new device reset during these
+tests, no thermal health warning in the two queried temperature
+rows and no AER count on 03:00.0. Scheduler delay remains
+unavailable. No reset or system changes.
+
+Keep the same driver, compilation, queue, lock and component
+launch recipe. Replace the fixture from the same owned code
+with six isolated contiguous paths. Use pinned H2D by SYCL
+(0), explicit BCS (1) or a GPU copy kernel (2), then pinned
+D2H (3), D2D (4) and host memcpy (5). Track process CPU and
+switch deltas too. Short trace with parameter validation, one
+full validation, then two fresh clean processes. Exclude
+012345 warmup per process. Collect 012345234501450123 then
+its exact reverse, with 471859200 payload bytes per path,
+full readback and guard validation outside timing. Stop on
+failed checks. Compare each median start-through-drain rate,
+not a sum of the queues. For a host read replacement require
+both kernel medians above both BCS medians and above 5.832 GB/s
+before considering direct use. A D2H-only advantage calls for
+investigating read direction and placement, not substituting a
+write for a read. Local rates are one-way payload, not measured
+RAM/VRAM traffic. No claims for model speed. Retire this
+component after reading the evidence.
+
+##### Which side of the upload is slow
+
+9bb73e6560351d13410ccf2a88dc95e8ab1cc217 passed both validations and
+the complete sample order. Product 138312 B
+e96ce3cecca6f30e28c9e7d13c943e0320a40385d1a3939b766249dc605df79b
+matched the pinned inputs and was retired after checking for users.
+Clean triples give submit us, elapsed ms, CPU user and system us,
+voluntary and involuntary switches. Last three columns are medians
+of submit us, elapsed ms and requested GB/s.
+
+    2 0 32.391/372.828/359602/12896/0/7 63.91/394.245/383897/9103/0/22 55.093/381.735/363626/17965/0/7 55.093 381.735 1.2361
+    2 1 72.156/374.002/359361/13940/0/13 76.996/400.426/379182/17009/0/7 25.749/400.398/382088/18005/0/4 72.156 400.398 1.1785
+    2 2 29.816/637.721/601116/36081/0/12 70.893/623.391/603127/16900/0/19 41.327/652.678/627718/20939/0/22 41.327 637.721 0.7399
+    2 3 95.079/83.9876/80964/2995/0/3 95.34/83.6628/78590/5037/0/3 104.887/83.6425/81606/2029/0/2 95.34 83.6628 5.6400
+    2 4 46.177/2.97412/972/1999/0/1 31.259/3.58939/3588/0/0/1 25.307/2.9651/2964/0/0/1 31.259 2.97412 158.6551
+    2 5 319016/319.016/317873/0/0/25 315169/315.17/315074/0/0/7 310231/310.231/309003/0/0/22 315169 315.17 1.4972
+    3 0 30.037/394.907/367907/22248/0/24 55.244/381.257/362759/17978/0/17 30.617/379.669/356633/22982/0/4 30.617 381.257 1.2376
+    3 1 47.51/403.371/389642/13022/0/17 22.432/380.428/355211/25017/0/10 38.132/411.257/391209/20010/0/5 38.132 403.371 1.1698
+    3 2 73.608/623.092/593420/27832/0/26 71.294/581.309/559671/19947/0/32 35.818/637.863/603311/33966/0/14 71.294 623.092 0.7573
+    3 3 146.847/83.8899/82056/1832/0/1 110.478/84.1917/83075/945/0/6 89.889/83.6866/78460/4973/0/7 110.478 83.8899 5.6247
+    3 4 44.774/2.94156/1941/998/0/1 36.038/2.9513/2124/827/0/1 58.841/4.07658/4075/0/0/1 44.774 2.9513 159.8818
+    3 5 314095/314.095/314068/0/0/2 313402/313.402/311645/0/0/22 321579/321.579/319991/0/0/27 314095 314.095 1.5023
+
+The GPU copy kernel (0.740 and 0.757 GB/s) failed both gates.
+D2H reached 5.64 and 5.62 GB/s and D2D about 159. Host USM
+to host USM memcpy by one CPU thread only reached 1.50 GB/s.
+For that CPU copy the issue interval is the copy itself. These
+are one-way payload rates. Concurrent transfers or system RAM
+bandwidth were not measured.
+
+Compare ordinary 64-byte aligned allocations with Level Zero
+host USM at each endpoint. Modify the same Main-owned fixture.
+Same compiler, controller, short USM trace and full validation,
+clean order and reverse, 471859200 bytes, two guards, full
+payload readback, lock, journal checks and timeout. No device
+kernel here, so require a USM memcpy trace. Use SYCL H2D
+from USM (0) and ordinary RAM (1). For CPU memcpy read USM
+to ordinary (2), ordinary to USM (3), ordinary to ordinary
+(4) and USM to USM (5). Compare all three samples per
+process. A twofold median gap in the same direction in both
+processes is a lead for isolation. Do not replace pinned H2D
+unless both ordinary medians also clear 5.832 GB/s and the
+real PP overlap cost is tested separately. Failure stops the
+trial. Remove its binary after review.
+
+##### Compare upload source working sets
+
+30cb7e28d3fd9a15c34149229684d0968d5aa50b completed all checks. Matched
+the build inputs and product 110632 B
+e1e07896187f28b5f83fbb7704c86e1ba0353a168dadb674e5f03af0ab7f43ca
+under lock before removing it. Same clean columns as above.
+
+    2 0 34.134/395.1/374206/19761/0/16 49.293/409.903/394056/15799/0/7 69.761/379.612/359736/19810/0/7 49.293 395.1 1.1943
+    2 1 113074/369.166/341744/25547/19/249 97041.9/384.195/357074/25394/21/234 74339.9/365.532/353460/11556/0/227 97041.9 369.166 1.2782
+    2 2 47297.8/47.2978/47277/0/0/1 48664.5/48.6646/46657/0/0/4 47308/47.3081/47161/0/0/2 47308 47.3081 9.9742
+    2 3 47605.5/47.6055/47601/0/0/1 48173.9/48.1739/48172/0/0/1 47745.3/47.7453/47501/0/0/1 47745.3 47.7453 9.8828
+    2 4 48665.4/48.6654/48669/0/0/0 50166.9/50.1672/50154/0/0/1 42710.2/42.7102/42703/0/0/1 48665.4 48.6654 9.6960
+    2 5 319353/319.353/318770/0/0/17 315286/315.286/314759/0/0/9 325165/325.165/325118/0/0/4 319353 319.353 1.4775
+    3 0 37.36/379.829/363314/12692/0/27 27.732/410.214/390155/19173/0/24 32.311/364.031/343712/19085/0/19 32.311 379.829 1.2423
+    3 1 91577.3/325.755/292120/31631/32/243 84307.1/340.172/305180/32042/17/236 80139.2/347.606/327806/18810/0/232 84307.1 340.172 1.3871
+    3 2 49145.8/49.1458/46111/0/0/36 48992.7/48.9927/48997/0/0/0 50614.2/50.6143/50137/167/0/2 49145.8 49.1458 9.6012
+    3 3 47612.2/47.6123/46597/0/0/10 46424/46.4241/46428/0/0/0 47233.2/47.2333/47237/0/0/0 47233.2 47.2333 9.9900
+    3 4 48273.8/48.274/48219/0/0/2 47600.9/47.6009/47579/0/0/2 49473.2/49.4733/49469/9/0/0 48273.8 48.274 9.7746
+    3 5 315709/315.709/315529/0/0/8 317343/317.343/316092/0/0/27 317868/317.868/316686/918/0/3 317343 317.343 1.4869
+
+USM H2D medians were 1.194 and 1.242 GB/s. Ordinary sources
+paid 84 to 97 ms in issue, still below the 5.832 acceptance
+floor in total at 1.278 and 1.387 GB/s. Host copies with one
+or two ordinary endpoints achieved 9.60 to 9.99 GB/s.
+USM-to-USM memcpy only reached 1.48 in these address pairs.
+This passes the isolation threshold for the pair, not for one
+direction alone. It does not establish a shared cause with the
+separate upload problem. At idle, three 1 s xpu-smi readings
+showed zero GPU utilization and no more than 168 kB/s RX.
+The two temperature entries were OK but the general health
+query also reported NOT_AVAILABLE. Link downgrade capability
+and status files denied unprivileged reads.
+
+Use the same owned component, controller and build recipe to
+ask if a staging buffer can improve upload bandwidth at all.
+Test explicit BCS, write all 448 MiB once, full readback and
+two guards per sample. Compare contiguous (0) and +4 KiB
+source shift (7). Hold destination fixed. Compare every
+2, 16 and 64 MiB individually as fresh spans (1,3,5) versus
+repeating the first span (2,4,6) at the same command count.
+Repetition is a ceiling probe. No CPU staging or overlap credit.
+Trace small with validation, then full validation. Exclude
+01234567 warmup in each clean process. Order
+012345672345670145670123 then its exact reverse. Same timeout
+and stop on errors. Consider staging only when a repeated-span
+median clears 5.832 GB/s and doubles its matched fresh span in
+both processes. A successful 4 KiB shift would instead require
+two contiguous wins above 5.832 before confirmation. No timing
+from validation. Retire the component after this test.
+
+##### Reuse did not restore the previous upload rate
+
+ff8c275e7cec29d4e0d7695b29132a990e0d16d9 passed the bounds and
+readback checks. Product 126576 B
+cd807521fa6ff895c95caa3d2fb635d0acb5ab422198a37172b3508488b2cc0d.
+Each retained sample transfers 469762048 B. Same columns as
+the previous working set comparison.
+
+    2 0 53.3/356.906/333776/22992/0/8 42.941/341.316/321218/19952/0/9 19.507/405.726/388848/14933/0/35 42.941 356.906 1.3162
+    2 1 4117.35/373.241/352721/19896/0/226 3882.89/370.704/351232/19076/0/230 3922.08/402.76/380215/21012/0/252 3922.08 373.241 1.2586
+    2 2 3597.07/358.769/340292/17028/0/228 3825.02/353.907/331184/21013/0/256 3915.26/373.218/349688/22983/0/233 3825.02 358.769 1.3094
+    2 3 514.479/372.305/351354/19876/0/49 591.094/368.251/349245/16951/0/60 959.548/367.995/350967/15998/0/38 591.094 368.251 1.2757
+    2 4 530.97/279.773/262938/15073/0/38 206.389/364.485/349052/15000/0/42 466.83/385.703/367735/17044/0/38 466.83 364.485 1.2888
+    2 5 62.839/358.131/338330/19025/0/33 96.231/394.864/374556/18973/0/28 160.482/397.372/377698/18041/0/24 96.231 394.864 1.1897
+    2 6 258.376/387.357/370324/16024/0/21 123.964/367.682/344886/19244/0/44 39.645/385.41/367410/17965/0/5 123.964 385.41 1.2189
+    2 7 37.581/385.286/365808/19125/0/11 52.068/382.469/361371/19899/0/25 38.783/396.414/379133/17007/0/3 38.783 385.286 1.2193
+    3 0 39.755/399.576/386633/11916/0/22 50.144/385.052/365646/18032/0/27 20.759/372.226/356132/16002/0/16 39.755 385.052 1.2200
+    3 1 3484.17/383.679/369646/13169/0/148 4201.18/384.418/365098/18187/0/252 4062.2/354.859/337937/15936/0/231 4062.2 383.679 1.2244
+    3 2 4908.24/388.756/368335/19084/0/246 8371.57/374.965/351251/20897/0/262 4050.69/384.353/367978/14971/0/240 4908.24 384.353 1.2222
+    3 3 622.222/388.065/368373/18998/0/24 654.553/401.217/376738/23164/0/24 530.049/385.031/367602/15969/0/43 622.222 388.065 1.2105
+    3 4 492.387/398.761/382246/16127/0/16 1125.59/402.777/386632/15960/0/34 513.628/403.193/381305/20959/0/39 513.628 402.777 1.1663
+    3 5 129.995/386.548/369955/15976/0/24 331.585/390.732/365712/22043/0/20 141.798/382.484/367482/14958/0/5 141.798 386.548 1.2153
+    3 6 241.996/402.145/388575/11932/0/27 348.396/401.189/376564/24002/0/25 126.438/369.243/344765/22933/0/34 241.996 401.189 1.1709
+    3 7 58.209/403.275/382483/19936/0/18 56.827/384.037/367823/16034/0/8 21.701/383.525/363534/19026/0/20 56.827 384.037 1.2232
+
+Neither repeating 2/16/64 MiB nor shifting 4 KiB reached the
+5.832 GB/s guard in either independent process. The fastest
+median was 1.3162 GB/s. Even at that rate the cold control's
+36.05 GB of expert reads would occupy one upload engine for
+about 27.4 s. This is a conditional transfer budget. Queue
+overlap can hide part of it, and other activity can change
+the measured rate. The cause of the loss from the original
+6.49 GB/s remains unassigned. Keep host upload pressure and
+GPU compute service distinct. Do not generalize these speeds
+to another system state. Use the same-process controls or
+interleaved processes for any new comparison.
+
+Checked the last build inputs and hash under the lock, verified
+process exit and no consumers, and removed its component directory.
+The span fixtures and overlap controller extension are recoverable
+at their pushed revisions. Restore the prior controller. No new
+transport route qualifies. Preserve the timestamped cold and warm
+model observations above and the unresolved Japanese numerical
+exception. Next isolate PP workspace ownership independently of
+transfer speed. No changes to TG scheduling or storage.
