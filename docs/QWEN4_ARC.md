@@ -67319,3 +67319,49 @@ median clears 5.832 GB/s and doubles its matched fresh span in
 both processes. A successful 4 KiB shift would instead require
 two contiguous wins above 5.832 before confirmation. No timing
 from validation. Retire the component after this test.
+
+##### Reuse did not restore the previous upload rate
+
+ff8c275e7cec29d4e0d7695b29132a990e0d16d9 passed the bounds and
+readback checks. Product 126576 B
+cd807521fa6ff895c95caa3d2fb635d0acb5ab422198a37172b3508488b2cc0d.
+Each retained sample transfers 469762048 B. Same columns as
+the previous working set comparison.
+
+    2 0 53.3/356.906/333776/22992/0/8 42.941/341.316/321218/19952/0/9 19.507/405.726/388848/14933/0/35 42.941 356.906 1.3162
+    2 1 4117.35/373.241/352721/19896/0/226 3882.89/370.704/351232/19076/0/230 3922.08/402.76/380215/21012/0/252 3922.08 373.241 1.2586
+    2 2 3597.07/358.769/340292/17028/0/228 3825.02/353.907/331184/21013/0/256 3915.26/373.218/349688/22983/0/233 3825.02 358.769 1.3094
+    2 3 514.479/372.305/351354/19876/0/49 591.094/368.251/349245/16951/0/60 959.548/367.995/350967/15998/0/38 591.094 368.251 1.2757
+    2 4 530.97/279.773/262938/15073/0/38 206.389/364.485/349052/15000/0/42 466.83/385.703/367735/17044/0/38 466.83 364.485 1.2888
+    2 5 62.839/358.131/338330/19025/0/33 96.231/394.864/374556/18973/0/28 160.482/397.372/377698/18041/0/24 96.231 394.864 1.1897
+    2 6 258.376/387.357/370324/16024/0/21 123.964/367.682/344886/19244/0/44 39.645/385.41/367410/17965/0/5 123.964 385.41 1.2189
+    2 7 37.581/385.286/365808/19125/0/11 52.068/382.469/361371/19899/0/25 38.783/396.414/379133/17007/0/3 38.783 385.286 1.2193
+    3 0 39.755/399.576/386633/11916/0/22 50.144/385.052/365646/18032/0/27 20.759/372.226/356132/16002/0/16 39.755 385.052 1.2200
+    3 1 3484.17/383.679/369646/13169/0/148 4201.18/384.418/365098/18187/0/252 4062.2/354.859/337937/15936/0/231 4062.2 383.679 1.2244
+    3 2 4908.24/388.756/368335/19084/0/246 8371.57/374.965/351251/20897/0/262 4050.69/384.353/367978/14971/0/240 4908.24 384.353 1.2222
+    3 3 622.222/388.065/368373/18998/0/24 654.553/401.217/376738/23164/0/24 530.049/385.031/367602/15969/0/43 622.222 388.065 1.2105
+    3 4 492.387/398.761/382246/16127/0/16 1125.59/402.777/386632/15960/0/34 513.628/403.193/381305/20959/0/39 513.628 402.777 1.1663
+    3 5 129.995/386.548/369955/15976/0/24 331.585/390.732/365712/22043/0/20 141.798/382.484/367482/14958/0/5 141.798 386.548 1.2153
+    3 6 241.996/402.145/388575/11932/0/27 348.396/401.189/376564/24002/0/25 126.438/369.243/344765/22933/0/34 241.996 401.189 1.1709
+    3 7 58.209/403.275/382483/19936/0/18 56.827/384.037/367823/16034/0/8 21.701/383.525/363534/19026/0/20 56.827 384.037 1.2232
+
+Neither repeating 2/16/64 MiB nor shifting 4 KiB reached the
+5.832 GB/s guard in either independent process. The fastest
+median was 1.3162 GB/s. Even at that rate the cold control's
+36.05 GB of expert reads would occupy one upload engine for
+about 27.4 s. This is a conditional transfer budget. Queue
+overlap can hide part of it, and other activity can change
+the measured rate. The cause of the loss from the original
+6.49 GB/s remains unassigned. Keep host upload pressure and
+GPU compute service distinct. Do not generalize these speeds
+to another system state. Use the same-process controls or
+interleaved processes for any new comparison.
+
+Checked the last build inputs and hash under the lock, verified
+process exit and no consumers, and removed its component directory.
+The span fixtures and overlap controller extension are recoverable
+at their pushed revisions. Restore the prior controller. No new
+transport route qualifies. Preserve the timestamped cold and warm
+model observations above and the unresolved Japanese numerical
+exception. Next isolate PP workspace ownership independently of
+transfer speed. No changes to TG scheduling or storage.
