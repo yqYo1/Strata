@@ -67725,3 +67725,17 @@ Keep the previous capacity reference and its link inputs.
 The next decision is exact layer and midpoint verification on
 the B570. Do not promote the combined path from a successful
 build or a component result.
+
+##### Restrict the PP source anchor to the original caller
+
+At eb362778a15ac1b0731811cc855d0a8d43d4e62b the expanded QSA
+header also included sycl_queue. The uniqueness guard stopped
+before starting a compiler. The only generated source in
+/tmp/strata-row-fitted-1dlxl424 matched shift.render(),
+63082 B with SHA256
+9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d.
+Retire this output after checking for users and rechecking
+the committed source. Match both sycl_queue and kprof in
+the PP caller. Validate the composed pair before creating
+another build directory. Repeat the same build plan with
+this source correction. No model or timing evidence.

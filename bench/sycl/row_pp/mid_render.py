@@ -89,7 +89,9 @@ def render(*, prompt_view=None):
     check((BASE / PREFILL.name).read_text() == prompt, "original PP generator")
     if prompt_view is not None:
         prompt = prompt_view()
-    prompt = sub(prompt, '#include "strata/sycl_queue.hpp"', '#include "strata/sycl_queue.hpp"\n' + include)
+    # The embedded QSA header includes sycl_queue as well.
+    marker = '#include "strata/sycl_queue.hpp"\n#include "strata/kprof.hpp"'
+    prompt = sub(prompt, marker, marker.replace("\n", "\n" + include + "\n"))
     call = "bool Prefill::run_qwen4_layer_major("
     head, body = prompt.split(call)
     marker = "        for (int64_t l = 0; l <= L; ++l) {"

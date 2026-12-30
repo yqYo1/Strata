@@ -53,6 +53,8 @@ if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         validate()
+        # Exercise all source anchors before creating the build directory.
+        sources()
         pp_link.relink(shift.render, "strata-row-fitted-", prefill_view=lambda: sources()[1],
                        entry_render=lambda: sources()[0])
         validate()
