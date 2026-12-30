@@ -68992,3 +68992,106 @@ handoff. Investigate any slower mean or consistent loss using
 paired evidence and process CPU before adopting. No TG gain
 inferred from a PP change. No user-facing selector. Require
 separate model, deep, coding and common-server gates later.
+
+##### First GDN HTTP test and incomplete monitor control
+
+8cd35ce821e374d09b5fded03ad885e3aae3fbe3 and the dense image
+2a85cc5c4d4e9b608cefcd7f1fcb13ceb8b2c8c1663ed8cd59954fca9e5ded0e.
+No new Xe kernel fault or live worker at close.
+
+The --monitor invocation exited 1. On process 3, the second
+observed worker, one or more xpu-smi intervals failed the
+0.75..2 s rule. The controller did not report which interval.
+The request finished but its engine reconciliation and the
+last independent control did not run. No observer effect or
+resource attribution passes. Keep the original controls
+separate. All three returned the summary response with
+2075 output, 1170/1917, 2018 slots, 1261 MiB free. Durations
+are server PP/TG ms then client TTFT/total s and estimated
+non-engine busy ticks at 100 Hz.
+
+    observed PP TG TTFT wall other
+    0 24055.0 73110.0 24.165638 97.219074 48920
+    1 23733.8 73717.5 23.877908 97.509594 47335
+    1 23073.9 75164.9 23.226028 98.291999 42955
+
+In process 2 the main thread ran 15.77 of 23.88 seconds
+to first delta. Five pool workers received 0.14–0.16 s
+each. After first delta they ran 58.63, 58.33, 60.62,
+63.33, 63.69 s and the main thread 63.03 of 73.63 s.
+Runqueue delay unavailable. The 21 and 70 interior GPU
+samples respectively had medians of 94.55/96.105% GPU
+busy, 30.4/16.41% reported memory bandwidth utilization
+and 19/4% EU active. These are individual observations.
+Neither single-threaded TG nor a compute ceiling follows.
+
+The independently committed non-monitored comparison
+exited 0. All 32 responses matched the original thought
+and answer, cache, policy and projection checks. Summary
+2075 generated with 1170/1917. Japanese 2246 with
+1224/2002. Read 32769 and 4, reused 0 and 32765. PP timing
+includes the final wait. No TG or repeated-input projection
+cache was enabled. All had one 32765-row sweep in the first
+turn. Time includes no client benchmark setup.
+
+Individual rows are in process order. First and repeat
+requests are paired inside each process. PP and TG times in
+ms. TTFT and client wall in s. Worker PP and TG CPU times
+in us with involuntary switches. Final refill wait and gap
+in us. Engine and other estimated busy ticks, then total
+host ticks including idle, at 100 Hz.
+
+    block task mask turn freeMiB PP TG TTFT wall CPUp ivP refill gap CPUt ivT engine other total
+    1 summary 0 0 1261 24054.5 81257.9 24.233657 105.383507 23569451 864572 3 126 389262837 114423 41284 53492 125645
+    1 summary 0 1 1261 640.7 72428 0.746943 73.088905 1242550 3067 2 89 346761889 100866 34802 36407 88809
+    1 summary 1 0 1261 23348.8 76036.2 23.509298 99.446332 23211868 861170 3 153 384379702 98300 40762 47401 118670
+    1 summary 1 1 1261 548.2 76544 0.705978 77.116509 882360 3044 3 130 351236620 106405 35213 38027 93682
+    2 ja 1 0 1261 22661.1 83955.6 22.825405 106.680475 22105598 827639 3 105 356304712 140533 37843 58770 126149
+    2 ja 1 1 1261 646.7 67292.5 0.745599 67.959443 1060315 3112 3 110 333667254 97802 33476 32399 81552
+    2 ja 0 0 1261 15205.8 43742.7 15.299532 58.997055 15279616 1224545 3 133 253708213 45007 26902 17420 70220
+    2 ja 0 1 1261 276.7 39506.3 0.342763 39.800896 561133 3016 3 85 232466731 38385 23304 9721 48029
+    3 ja 0 0 1261 14855.8 43066.1 14.971467 57.971634 14933095 1226192 29 122 252018925 40117 26698 14753 68985
+    3 ja 0 1 1261 223.4 39181.6 0.277222 39.424607 455309 2967 4 97 231003797 34729 23150 9382 47561
+    3 ja 1 0 1261 14395 44167.1 14.514387 58.611016 14439975 1172403 2 100 253411184 43771 26788 16502 69711
+    3 ja 1 1 1261 210.6 39347.1 0.265148 39.578250 454177 2957 5 98 230523588 38089 23100 10511 47687
+    4 summary 1 0 1261 14862.7 42018.2 14.999361 56.932942 14606654 1212087 4 129 241751252 41879 25638 16136 68446
+    4 summary 1 1 1261 222.6 44899.8 0.279217 45.140904 479734 3025 3 96 238277762 102305 23879 14354 54758
+    4 summary 0 0 1261 15758 42161 15.890904 57.966307 15533274 1229780 3 90 243160530 44050 25871 15663 69533
+    4 summary 0 1 1261 236.4 38632.8 0.289988 38.887550 548762 3119 3 84 222450797 40492 22302 9702 47676
+    5 summary 1 0 1261 14709.6 40908.5 14.853929 55.688090 14762129 1201199 3 87 239344637 36203 25415 14332 66685
+    5 summary 1 1 1261 238.8 37779 0.295498 38.036989 543999 2973 2 89 221778576 34307 22236 9634 46664
+    5 summary 0 0 1261 14888.3 45938.8 15.027153 60.925750 14826028 1229724 3 101 255886735 55226 27074 19659 73243
+    5 summary 0 1 1261 349.5 42585.6 0.407028 42.953440 595982 3031 2 109 232256821 79758 23288 14193 52438
+    6 ja 0 0 1261 14942.3 50796.5 15.036712 65.787141 14755038 1195715 5 135 261157775 65369 27592 22560 78168
+    6 ja 0 1 1261 210.9 40691.4 0.267020 40.922289 424076 2969 3 133 235653297 42008 23609 11011 49340
+    6 ja 1 0 1261 14781.1 46480.7 14.892416 61.314082 14672773 1161404 3 87 259583690 52028 27428 18114 72762
+    6 ja 1 1 1261 215.2 41757.5 0.314637 41.991918 457692 2981 3 94 237274352 43515 23776 11517 50499
+    7 ja 1 0 1261 14833.8 47241.6 14.980791 62.173510 14783560 1170458 4 123 264106168 51147 27892 17973 74099
+    7 ja 1 1 1261 216.8 41650.5 0.279639 41.885126 411100 3028 3 94 238290450 44041 23872 11114 50419
+    7 ja 0 0 1261 14947.7 42353.3 15.045452 57.351765 14972664 1276861 3 127 249475288 36036 26447 14096 68177
+    7 ja 0 1 1261 224.8 39691.7 0.278991 39.935167 503642 2975 2 87 232688687 34884 23321 9876 48190
+    8 summary 0 0 1261 15138 41727.2 15.229354 56.913695 14779401 1227506 3 96 242137990 40815 25695 16746 68482
+    8 summary 0 1 1261 218 38565 0.276267 38.801726 460594 2959 4 96 224909129 37209 22541 11167 47553
+    8 summary 1 0 1261 14974.7 41567.9 15.091306 56.589284 14692639 1252550 3 86 242382615 37353 25709 15178 67956
+    8 summary 1 1 1261 274.1 37882.3 0.328063 38.176998 512885 2986 3 134 221984200 33696 22253 10025 46858
+
+Rates as total tokens divided by total phase seconds.
+Differences are 1 minus 0, with count of reductions in
+four process pairs per workload and turn.
+
+    task turn PP0 PP1 TG0 TG1 deltaPP_ms wins deltaTTFT_s wins deltaTG_ms wins
+    summary 0 1876.836 1930.547 39.321 41.39 -485.75 4 -0.48179 4 -2638.525 4
+    summary 1 - - 43.182 42.11 -40.225 3 -0.02787 3 1223.425 2
+    ja 0 2186.364 1966.012 49.923 40.497 1679.85 3 1.71496 3 10471.6 1
+    ja 1 - - 56.478 47.272 88.375 2 0.10976 1 7744.15 0
+
+The cold PP and TTFT gate passed on summary only. Japanese
+won 3/4 but lost on both means. Its second-turn TG lost
+4/4, with more outside CPU ticks per client second in
+every losing pair (4.77 vs 2.44, 2.66 vs 2.38, 2.74 vs
+2.69, 2.65 vs 2.47). This does not identify causality.
+The same control ran first requests at both 24.05 s and
+14.89 s. Do not filter the high-pressure block, adopt the
+candidate, or assert a throughput improvement. The result
+warrants a new matched round to distinguish the PP effect
+and a persistent handoff cost from a one-time load transition.
