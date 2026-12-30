@@ -51669,5 +51669,31 @@
     "schedulable_now": false,
     "decision": "Check effective PP selection and actual expanded, reused and ordinary calls per projection. No claim of stream safety from mask counts. ABI and workspace guard ranges require independent verification against the pinned G25 tree.",
     "consumer": "Projection reuse proof before timing."
+  },
+  "q4-pp-kv-gates-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "ff8c275e7cec29d4e0d7695b29132a990e0d16d9",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "kv-gates-151": "f90b6c9f02a9aea2de15d7e9232170a55444c8249b3ea241226c8c95ecf33ff7"
+    },
+    "schedulable_now": false,
+    "decision": "Reading stderr at ROWEND can miss the KV counter line emitted later. Scheduling does not imply deterministic failure. Retain a descriptor through QUIT. Measure PP, refill and TG separately.",
+    "consumer": "Pinned three-arm KV check on the 1M capacity worker. Include the session reader in its guards."
+  },
+  "q4-pp-wide-shift-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "463d4cfb294cc3266c302b059cf713d008666b17",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "wide-shift-152": "3f89c6ea83e864e4a4ff129614fae02bf46768dde81086930032348d7376d5ac"
+    },
+    "schedulable_now": false,
+    "decision": "Conditional shared queue and nonoverlap argument. W32764 requires 8191 pages. The option helper returns zero when unset, so CHECK=1 is not the default. Pin both settings, attention mask 5 and cap 2051 explicitly.",
+    "consumer": "Combined PP checkpoint and shifted QSA proof, including a restored branch and STOP. No performance inference."
   }
 }

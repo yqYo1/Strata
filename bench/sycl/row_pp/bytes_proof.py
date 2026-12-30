@@ -249,7 +249,13 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full, protocol=None):
     option = "STRATA_ROW_PP_E2M1" if protocol is None else protocol.OPTION
     check(option not in child and option + "_CHECK" not in child, "PP override")
     child[option] = str(mask)
-    child[option + "_CHECK"] = str(full)
+    products = getattr(protocol, "product_coverage", None)
+    planes = 8 if products and full else 7
+    if products:
+        check(child["STRATA_ROW_PLANES"] == "7", "PP product baseline")
+        child["STRATA_ROW_PLANES"] = str(planes)
+    else:
+        child[option + "_CHECK"] = str(full)
     profile = ColdProfile(live.PROFILE)
     print("validated worker", cap, long, flush=True)
     with os.fdopen(os.memfd_create("validation-scores"), "w+b") as scores:
@@ -261,7 +267,7 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full, protocol=None):
                 pp_link.public.boot(boot, profile)
                 if long:
                     result, data, _ = cold.cold(
-                        Evidence(session, observed), cold.request(), profile, True, (16384, 16380)
+                        Evidence(session, observed), cold.request(), profile, True, (16384, 16380), planes=planes
                     )
                     check(
                         hashlib.sha256(result[1]).hexdigest()
@@ -280,7 +286,7 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full, protocol=None):
                         == [b"0 4096 layer", b"4096 4100 verify"],
                         "read split",
                     )
-                    live.cold_pp(profile, data, 4096, False, True)
+                    live.cold_pp(profile, data, 4096, planes == 8, True)
                     live.clocks(data)
                     scores.seek(0)
                     logits = scores.read(48 * 248320 * 4 + 1)
@@ -293,9 +299,13 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full, protocol=None):
                         "prior short logits",
                     )
                     first = 2054
-                coverage(boot + data, mask, full, (16384, 16380) if long else (4096,), steps=protocol is not None)
-                if protocol is not None and hasattr(protocol, "shift_coverage"):
-                    protocol.shift_coverage(boot + data, full, (16384, 16380) if long else (4096,))
+                lengths = (16384, 16380) if long else (4096,)
+                if products:
+                    products(boot + data, mask, planes, lengths, observed)
+                else:
+                    coverage(boot + data, mask, full, lengths, steps=protocol is not None)
+                    if protocol is not None and hasattr(protocol, "shift_coverage"):
+                        protocol.shift_coverage(boot + data, full, lengths)
                 taps(boot + data, first)
             except BaseException:
                 report(session)
