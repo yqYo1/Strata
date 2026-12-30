@@ -69318,3 +69318,28 @@ placement, handoff and unchanged prefix. Stop on mismatch
 or health failure. Require nonzero work on each bit before
 separate service timing. Review the temporary wave worker
 on a stop or when the comparison closes.
+
+##### Serial TG job dispatch replay
+
+Build 2dc0782e4181f14bc9442895b37182c87efb1f52 produced
+/tmp/strata-row-wave-6fn2hdyj/strata, 172477344 B,
+SHA256 356e6d779183d3e88d71adafabb96dfeee4646b8db58153f8eed1091b71522bc.
+The nine products matched their build receipt. PP and QSA
+sources match af8991ffc7 byte for byte. Rebuilt objects are
+bound to this worker separately. Existing AOT SIMD32 spill
+warnings and the icpx warning about -ffp-contract=off overriding
+the FP model were present. No object or compiler changes
+between masks.
+
+At the new merged SHA run tg_pool_proof.py -IB as for the
+build with STRATA_ROW_WAVE set to that directory, 9200 s
+alarm, 9600 s outer timeout. Use cold serial GEN 128 at
+32769 with 32764 fitted rows then four verifier reads. Use
+mask order 0, 1, 2, 3 in independent processes, check the
+original checkpoint bytes, all observed routes, 50 TG
+windows and every replayed CPU output. Require bit agreement
+against the unsplit calculation, saved output and recurrent
+state, unchanged draft and placement, nonzero splits by each
+enabled mechanism and no TG dispatch in the PP suffix. This
+is an instrumented screen. Stop on guard or health failure.
+Only then consider a new plan for independent HTTP trials.
