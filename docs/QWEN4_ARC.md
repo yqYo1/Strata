@@ -67398,3 +67398,43 @@ call. Use the same nonblocking lock with 5200 s shell
 timeout. Record the exact products before the first
 diagnostic. The sole consumer is the blocked numerical
 comparison below and any justified localization of a failure.
+
+##### Audit independent PP byte products before timing
+
+At 0e922dbd1f3b1f7465a7636f2d8372bfaa3f87fb built
+/tmp/strata-row-banks-uqxx8v0r (STRATA_ROW_BANKS)
+using bank_build.py. Validate all inputs and these exact products
+before launching bank_proof.py. Sizes in bytes, SHA256.
+
+    generate.cpp 1033057 d72f21cb978aca8bc66ac889d0d3d865b62dd7ddb2a779947186b32c8b0f6627
+    generate.o 2413416 d2c25822cd2336c378b8b2941d2239900331a649b6bdf0f6bbccc605ec570b1a
+    late_prefill.hpp 7743 a2f39d7a73fec27ea0c82d442500ff0bed0146d59984979cb408d6c2bcfb141f
+    prefill.cpp 511286 affc90141f1920e61eb5c79428e4fb873a633a15e9172fae008334c8498c5b62
+    prefill.o 1428088 56a775b5f3169293710d6ffbb9f81e041e74b70b9ba2a126b4ca53f227771948
+    strata 168258272 153beba1f9e159e0b5db99f9293a5372b8c3bffc6abb3ed216a651d09a479aeb
+    sweep.cpp 23128 0e16a7460cc8610ad1dff0ec9055391f762fceb08b996c04d8ef8594aa133a77
+    sweep.o 957728 5f6a572d03f79d321ffe8f65c22543026c61bab091d6d4ad5975b4c4bd2489bb
+Use bank_proof.py with STRATA_ROW_BANKS pointing to the
+recorded worker, a 10800 s alarm and 11200 s outer timeout.
+Use the PP proof environment, no timing claims. Match
+Unbound row-v1, cache 2, 1M capacity, 2018 slots, NVFP4,
+GDN 2, QSA 5, TC 2048, BCS 2, DFlash2, automatic swapping
+and unchanged TG. Bit 0 separates the down buffer. Bit 1
+uses PP projection scratch in place of a distinct 64 MiB
+allocation. Off means the original address choice.
+
+Use independent starts for masks 0, 1, 2, 3 on the 4101
+fixture (4096 layer-major plus 4 verify, GEN 8). Check
+direct against generic and compact byte planes, both full
+intermediate expansions against packed input bytes, holes,
+tail, 256-byte guards and the other bank, changing poison
+between passes. Match the prior full logit digest. Then
+run 0, 1, 3, 2 on the 32769 fixture with GEN 128, ordinary
+compressed planes 7 and no poison. Require group-size
+coverage, actual charged allocations, PP upload, prior
+tokens, taps, routing, draft, placement and recurrent state
+as in the shifted PP proof. Fail closed on any mismatch,
+resource or safety error. Keep negative and partial samples
+ineligible. Success permits a separate repetition or service
+test only. It cannot exclude rare errors or resolve an
+earlier drift by itself.
