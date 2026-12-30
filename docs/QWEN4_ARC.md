@@ -68952,3 +68952,43 @@ these conditional effects. Short TG cannot establish which
 factor is responsible. Check pressure, GPU and CPU windows
 before assigning an external cause. The lower-throughput
 control also qualifies for a measurement of its own costs.
+
+##### Compare only GDN expansion reuse at the served entrypoint
+
+Use the pinned dense image and the verified Harbor client
+environment and local serial HTTP setup from the previous
+fitted comparison. Main extended this fork's service and
+counter controllers. One fitted sweep of 32765 rows,
+shifted-attention mode 5, PP controls 0 and 1, cache 2 with
+automatic writes, fixed 1M, reasoning 262144, answer 131072.
+No TG changes. Each startup is independent. Check worker
+identity, safety settings, exact inputs, route, output,
+acceptances, PP dispatch and byte counts. Stop on mismatch
+or driver fault. All samples stand regardless of pressure.
+
+Use dense_time.py with --monitor for a separate attribution
+run, 9600 s inner deadline and 9900 s outer. First cold
+summary response only, control 0 with observations disabled,
+enabled twice and disabled. Use the pinned non-root xpu-smi
+with 256 one-second samples. Keep the previous clock,
+coverage, thread and fault checks. Attribute only if per
+phase both unobserved controls are within 5% and both-arm
+aggregate ratios within [0.95,1.05]. Keep the boundaries
+as client to first output (includes final refill and the
+first TG token) and after. Report PP, refill wait, gap, TG
+from worker clocks. This cannot qualify performance.
+
+Independently run dense_time.py without options, 21600 s
+inside and 22000 s outside. No GPU sampler. On each of
+summary and Japanese perform four fresh process pairs,
+directions balanced, in the controller's order. Each process
+receives the same request twice (32769 fresh then 32765
+reused). Require the original responses and all 32 complete
+receipts. Compare PP and TTFT by workload using only cold
+requests. A prospective PP win requires both lower means and
+at least three paired reductions in each task on both metrics.
+Assess repeated-input PP and both TG phases separately for
+handoff. Investigate any slower mean or consistent loss using
+paired evidence and process CPU before adopting. No TG gain
+inferred from a PP change. No user-facing selector. Require
+separate model, deep, coding and common-server gates later.
