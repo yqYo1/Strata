@@ -45,7 +45,7 @@ def arguments(work, audit):
     return args, child
 
 
-def placement(frame):
+def placement(frame, *, expected=(78, 151)):
     windows = live.numbers(
         frame,
         rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) "
@@ -60,7 +60,9 @@ def placement(frame):
             "window budget",
         )
         new += take
-    check(new == 128 and len(windows) == 50 and sum(w[2] - 1 for w in windows) == 151, "window coverage")
+    accepted, offered = expected
+    check(new == 128 and len(windows) == new - accepted
+          and sum(w[2] - 1 for w in windows) == offered, "window coverage")
     routes = re.findall(rb"^Q4 routes (\d+) (\d+)((?: [0-9a-f]{4})+)$", frame, re.M)
     widths = [4] + [w[2] for w in windows]
     check(len(routes) == len(widths) * 40, ("actual placements", len(routes)))
@@ -84,16 +86,23 @@ def placement(frame):
         "GPU coverage",
     )
     (policy,) = live.numbers(frame, rb"^ROWAUTO (\d+) (\d+) (\d+) (\d+) (\d+)$")
-    check(policy[0] == 50 and policy[2] == 12, ("exchange policy", policy))
+    high = batches = 0
+    for i in range(1, len(windows) + 1):
+        recent = windows[max(0, i - 16):i]
+        hits = sum(w[3] for w in recent)
+        wide = i >= 8 and hits >= 4 * len(recent) and 20 * hits >= 17 * sum(w[2] - 1 for w in recent)
+        high += wide
+        batches += wide or i % 4 == 0
+    check(policy[:3] == (len(windows), high, batches), ("exchange policy", policy))
     swaps = re.findall(rb"^Q4 swap (.*)$", frame, re.M)
     victims = re.findall(rb"^ROWVICTIM (.*)$", frame, re.M)
-    check(len(swaps) == len(victims) == 192, "swap trace")
+    check(len(swaps) == len(victims) == len(exchange_pairs(frame)) > 0, "swap trace")
     trace = (windows, routes, victims, swaps, policy)
     print("route hashes", *(hashlib.sha256(repr(part).encode()).hexdigest() for part in trace), flush=True)
     return trace
 
 
-def window_bytes(rows):
+def window_bytes(rows, kv="nvfp4"):
     # The G25 T_c=2048 FP32 path adds one guard per bank and
     # rounds each row bank allocation independently to 256 bytes.
     strides = (8192 * 4, 2048 * 2, 2048 * 4, 4 * 4, 8 * 4, 8 * 4)
@@ -101,17 +110,19 @@ def window_bytes(rows):
     def banks(n):
         return sum(256 * (1 + (n * s + 255) // 256) for s in strides)
 
-    base = 1766099968 - banks(8192)
+    check(kv in ("nvfp4", "int8"), "KV storage")
+    base = 1766099968 - banks(8192) + ((480 << 20) if kv == "int8" else 0)
     return base + banks(rows), base + 4096 + rows * sum(strides)
 
 
-def account(profile, frame, lengths, *, planes=7):
+def account(profile, frame, lengths, *, planes=7, kv="nvfp4", qsa=5):
     check(
         re.findall(rb"^ROWREAD (.*)$", frame, re.M) == [b"0 32764 layer", b"32764 32768 verify"],
         "prompt segmentation",
     )
     parts = live.numbers(frame, rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
-    check(parts == [(5, n, 10 * n, 10 * n) for n in lengths], "dispatch")
+    check(qsa in (4, 5) and (kv == "nvfp4" or qsa == 4), "attention and KV")
+    check(parts == [(qsa, n, 10 * n, 10 * n if qsa == 5 else 0) for n in lengths], "dispatch")
     check(
         live.numbers(frame, rb"^ROWPLANES (\d+) (\d+)$") == [(planes, n * 8 * 40) for n in lengths],
         "MoE row coverage",
@@ -125,7 +136,7 @@ def account(profile, frame, lengths, *, planes=7):
         frame, rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$"
     )
     n = lengths[0]
-    exact, fit = window_bytes(n)
+    exact, fit = window_bytes(n, kv)
     check(
         window_bytes(2049)[0] == 1488830208 and window_bytes(32764) == (2875182080, 2875184320),
         "independent workspace",
@@ -140,7 +151,10 @@ def account(profile, frame, lengths, *, planes=7):
         ("row window requirements", n, exact, fit, boundary),
     )
     layout = profile.audit(live.BUDGET, boundary, bridge, spans, traffic)
-    if lengths == (16384, 16380):
+    if kv == "int8":
+        check(lengths == (16384, 16380) and layout["first"] < 894
+              and layout["loan"] > 1124 and layout["sent"] > 18027282432, "int8 staging")
+    elif lengths == (16384, 16380):
         check(
             layout["sent"] == 18027282432 and layout["first"] == 894 and layout["loan"] == 1124, "16K loan"
         )
@@ -171,10 +185,10 @@ def account(profile, frame, lengths, *, planes=7):
     return layout
 
 
-def cold(session, wire, profile, audit, lengths, *, planes=7):
+def cold(session, wire, profile, audit, lengths, *, planes=7, kv="nvfp4", qsa=5, witness=None):
     lines, _ = session.read(b"ROWEND", wire)
     frame = session.frame()
-    layout = account(profile, frame, lengths, planes=planes)
+    layout = account(profile, frame, lengths, planes=planes, kv=kv, qsa=qsa)
     (done,) = [line.split() for line in lines if line.startswith(b"DONE ")]
     ids = [line.split()[1] for line in lines if line.startswith(b"T ")]
     check(
@@ -182,10 +196,16 @@ def cold(session, wire, profile, audit, lengths, *, planes=7):
         and int(done[1]) == len(ids) == 128
         and int(done[2]) == int(done[14]) == 32769
         and int(done[8]) == 0
-        and done[5:8] == [b"length", b"78", b"151"],
+        and done[5] == b"length",
         "generation",
     )
-    check(hashlib.sha256(b",".join(ids)).hexdigest() == BASE_IDS, "target IDs")
+    counts = tuple(map(int, done[6:8]))
+    target = hashlib.sha256(b",".join(ids)).hexdigest()
+    check(0 <= counts[0] <= counts[1] and counts[1] > 0, "proposal accounting")
+    if kv == "nvfp4":
+        check(counts == (78, 151) and target == BASE_IDS, "target IDs")
+    else:
+        print("KV target", target, *counts, flush=True)
 
     check(
         not re.search(
@@ -210,7 +230,7 @@ def cold(session, wire, profile, audit, lengths, *, planes=7):
         hashes = dict(field.split(b"=") for field in rows.split())
         state = b" ".join(hashes[key] for key in (b"gdn", b"ple", b"tail", b"pooled", b"kv", b"ple_prev"))
         (layers,) = re.findall(rb"^strata serve: STATE_HASH_GDN (.*)$", frame, re.M)
-        check(state == BASE_STATE and len(layers.split()) == 30, "audit state")
+        check((kv == "int8" or state == BASE_STATE) and len(layers.split()) == 30, "audit state")
         check(frame.count(b"ROWCOPY checked=19524485120\n") == len(lengths), "sweep readback")
         pairs = exchange_pairs(frame)
         tables = live.numbers(frame, rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$")
@@ -226,13 +246,12 @@ def cold(session, wire, profile, audit, lengths, *, planes=7):
             flush=True,
         )
         check(
-            len(pairs) == 192
-            and sum(i != j for i, j in pairs) == 180
-            and len(tables) == 12
-            and all(t == (10240, 2018) for t in tables),
+            (kv == "int8" or (len(pairs) == 192 and sum(i != j for i, j in pairs) == 180
+                              and len(tables) == 12))
+            and tables and all(t == (10240, 2018) for t in tables),
             "cache activity",
         )
-        state = (state, layers, placement(frame))
+        state = (state, layers, placement(frame, expected=counts))
     else:
         check(
             not any(
@@ -251,4 +270,6 @@ def cold(session, wire, profile, audit, lengths, *, planes=7):
             "unexpected observer",
         )
     print("cold", layout, clocks, flush=True)
+    if witness is not None:
+        witness.append(((target, *counts, tuple(map(int, ids))), clocks, layout))
     return state, frame, clocks[0][0] + clocks[1][0]

@@ -68579,3 +68579,59 @@ verified process closure and no consumers. Retired 142408 B
 and the four standalone source files from active use. Keep
 the two original commits and their results as the references
 for any material change in host upload behaviour.
+
+##### Isolate cache precision under the 1M allocation
+
+G25 paired QK changed the PP kernel on NVFP4. Earlier
+65K INT8 results also changed context, windowing and resident
+capacity. Compare the three legal arms here on one executable.
+Main authored the controller using this fork's cold control
+and public serial capacity worker. The paired algorithm
+requires NVFP4. Compare plain vs paired on NVFP4 for its
+contribution, then byte vs plain with the same mask 4 weighted
+selection for the KV choice. Mask 4 counts zero trial attention
+rows. Require the matching ESIMD announcement as evidence of
+entry to the ordinary dispatch. It is not a per-tile count.
+
+Use kv_control.py at its commit under the owned lock with
+the sealed capacity worker, original row experts, 1M,
+cache 2, DFlash2 0.4, automatic exchanges, 2018 slots,
+two W16K windows and 20480 resident KV cells. Allow 12600 s
+inside and 12800 s outside. The pinned slab grows 5.625 to
+10.3125 GiB. Per-layer GPU streaming workspace should grow
+by exactly 480 MiB. Count the resulting extra PP uploads and
+refill in the comparison. Do not count NVFP4's slot budget as
+an INT8 traffic measurement or equate logical KV demand to
+bus bytes.
+
+In independent processes audit the 32769-ID summary prefix
+with 128 generated tokens. Order paired, plain, byte, byte.
+Enforce the old NVFP4 IDs, counts and state and match the
+two audit witnesses for each KV format including routes,
+window schedule and swaps. INT8 may legitimately differ from
+NVFP4, so record its own output hash and draft counts. Stop
+on any source, resource, worker, cache, repeatability or
+coverage failure. A shorter answer ends the comparison without
+establishing an implementation error.
+
+Only then time paired, plain, byte, byte, plain, paired with
+the same independent-process controls and auditor kernels off.
+Require output and counts per format, balanced process CPU
+clocks and admission. Advance a PP comparison only on lower
+PP plus refill in both pairs and on average. A byte win against
+plain alone cannot displace faster paired NVFP4. Report short
+TG separately. This 128-token check cannot qualify quality,
+TG, 1M physical use or an automatic policy. A new cache format
+needs whole-model quality and cache-restore comparisons as
+well as the actual three workloads.
+Check the explicit audit marker on both paths. A request's
+stdout ROWEND may precede the KV report on stderr. Keep
+the anonymous descriptor through QUIT and validate coverage
+once over both portions. The final report measures requested
+KV bytes since reset including the four-token verification
+tail and TG. It excludes PP staging, writeback and transport
+overhead. Print pp, refill, gap, tg, loan and sent counts.
+A high-acceptance arm must still match its computed exchange
+policy. An INT8 change in the first differing token index
+is a diagnostic, not a whole-model quality finding. Use the
+same module bindings and checks in the previous cold PP proof.
