@@ -70222,3 +70222,14 @@ main publication and prompt reuse checks. Compare timing
 without per-slot readback. Preserve both structural and
 timing failures. No decision on combined use or promotion
 without the separate comparisons.
+
+The 7bc6e6dccf build stopped in draft_rank.hpp at the
+missing INFINITY declaration. The fixture included cmath
+first. In the serving translation unit the header preceded
+cmath. expert_source compiled, no executable or trial.
+After verifying all five generated sources against that
+revision and checking file ownership and hashes, removed
+the six failed inputs/products from
+/tmp/strata-row-victims-eyxmctc9. Retry with an explicit
+cmath include in draft_rank.hpp. No kernel or comparison
+change. Keep the two independent component receipts.
