@@ -71864,3 +71864,39 @@ after this record and a second ownership and input check.
 Keep the capacity worker and dual link set for the CLI and
 common service verification as declared above. Original G25
 and older unresolved provenance and import holds remain.
+
+### DFlash2 history time under the warm PP holds
+
+Index the four first and four second turn rates per task and
+mode (3 and 7) from e8e111a2a1 in the performance CSV as
+screens. No change to the decisions. Retired j8kckdgk (11
+files, 181555865 bytes) after reconfirming ownership had
+ended, the recipe and products matched, and the new worker
+and the CLI smoke had no dependency.
+
+In 77dsnqjp the warm read of four tokens takes about 170 ms.
+The gap and refill do not explain that time. The separately
+timed DFlash2 begin_request can include a prefix comparison,
+log maintenance and rebuilding up to 2043 context rows in
+groups of 8 from host memory. Its waits occur inside the
+prompt clock. The real contribution and limiting resource
+are unknown. Inspect that timer before changing any math or
+launches. Use upmix_rebuild.py with the existing upmix_time
+worker, verification, launch environment, automatic exchanges,
+prompt cache 2, 1M and both output budgets. Enable only
+STRATA_DF2_RING_STATS=1. Use eight independent workers in
+s0 s7 j3 j0 j0 j3 s7 s0 order (letter task, digit mode).
+Each runs the original and repeated request, independent cache
+per worker. No tuning per task. Timeout 10600 s with outer
+10900 s. Stop on a failed guard, a missing history row or
+a mismatch in the existing traces, timing or counters.
+
+Record both history clocks with read, reused, PP, refill,
+gap, first output, TG, CPU and draft counts. Check last_ms
+after the diagnostic print separately where present. Treat
+the nested timer as inclusive and never add it to PP.
+If the warm timer repeatedly exceeds 20 ms or 20% of PP on
+both tasks, test a PP-only reduction in rebuild dispatch
+or transfer cost. Otherwise localize the remaining cost
+outside that region first. Neither attribution nor variation
+in this screen establishes a speedup or clears a hold.
