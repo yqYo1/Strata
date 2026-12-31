@@ -70,9 +70,9 @@ def reference():
          "Sc((Mask & 2) ? 1 : 32 * 33, h), m_s((Mask & 4) ? 1 : 32, h), "
          "l_s((Mask & 4) ? 1 : 32, h), corr_s((Mask & 4) ? 1 : 32, h);")
     edit("if (tid < 32) { m_s[tid]", """constexpr bool shuffle = Mask & 2, local = Mask & 4;
-                const int side = shuffle ? tid & 1 : (tid >> 3) & 1;
+                const int side = (tid >> 3) & 1;
                 const int qrow = 2 * (tid >> 4) + side;
-                const int slot = shuffle ? (tid >> 1) & 7 : tid & 7;
+                const int slot = tid & 7;
                 float m = -INFINITY, sum = 0.f, adjust = 0.f;
                 if (!local && tid < 32) { m_s[tid]""")
     edit("{   // S tile:", "float selected[2][2];\n                    {   // S tile:")
@@ -80,6 +80,9 @@ def reference():
          """const float score = ok ? acc[i][j] : -INFINITY;
                                 if constexpr (shuffle) selected[i][j] = score;
                                 else Sc[qi * 33 + t] = score;""")
+    # Keep the original logical reduction on lanes 0..7 or 8..15.
+    # Pair lane d with d+8 so the subgroup reductions remain 1,2,4.
+    edit("kg * 2 + j", "(shuffle ? 4 * slot + 2 * side + j : kg * 2 + j)", 2)
     # Each pair of lanes now holds 2x4 logits. Exchange the off-diagonal
     # pair, preserving the order of keys within each group of four as well
     # as the old order between groups. All SG16 lanes participate.
@@ -91,7 +94,7 @@ def reference():
          """                        if constexpr (shuffle) {
 #pragma unroll
                             for (int j = 0; j < 2; ++j) {
-                                float remote = xorf(sg, side ? selected[0][j] : selected[1][j], 1);
+                                float remote = xorf(sg, side ? selected[0][j] : selected[1][j], 8);
                                 v[j] = side ? remote : selected[0][j];
                                 v[j + 2] = side ? selected[1][j] : remote;
                             }
@@ -101,16 +104,13 @@ def reference():
                         }
 #pragma unroll
                         for (int u = 0; u < 4; ++u) tmax = sycl::fmax(tmax, v[u]);""")
-    for what in ("psum", "tmax"):
-        for bit in (1, 2, 4):
-            edit(f"xorf(sg, {what}, {bit})", f"xorf(sg, {what}, shuffle ? {2*bit} : {bit})")
     edit("const float m_old = m_s[qi];", "const float m_old = local ? m : m_s[qi];")
     edit("if (sub == 0) { l_s[qi]", """if constexpr (local) { sum = sum * corr + psum; m = mn; adjust = corr; }
                         else if (sub == 0) { l_s[qi]""")
     edit("const float cr[2] = {corr_s[qg_pv * 2], corr_s[qg_pv * 2 + 1]};",
          """float cr[2];
                         if constexpr (local) {
-                            const float other = xorf(sg, adjust, shuffle ? 1 : 8);
+                            const float other = xorf(sg, adjust, 8);
                             cr[0] = side ? other : adjust;
                             cr[1] = side ? adjust : other;
                         } else {
@@ -206,30 +206,37 @@ def trial():
         record = identity()
         print("component", sys.argv[1], record, flush=True)
         check(record[0] == before and identity() == record, "build identity")
-        start = int(time.time())
-        p = subprocess.run(
-            [target, 'inspect'],
-            cwd=tmp,
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=480,
-        )
-        check(len(p.stdout) < 1 << 20, "output limit")
-        out = p.stdout.decode()
-        print(out, end="", flush=True)
-        check(p.returncode == 0 and identity() == record, "component execution")
-        journal = command(
-            ["journalctl", "-k", "--since", f"@{start}", "--quiet", "--no-pager"], tmp, environment, 20
-        )
-        check(
-            not re.search(
-                r"Engine reset|GuC error|GPU (hang|reset|fault)|xe .*?(error|fault|hang|timeout)",
-                journal,
-                re.I,
-            ),
-            journal[:500],
-        )
+
+        def execute(*args):
+            check(identity() == record, 'launch')
+            start = int(time.time())
+            p = subprocess.run(
+                [target, *args],
+                cwd=tmp,
+                env=environment,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=480,
+            )
+            check(len(p.stdout) < 1 << 20, "output limit")
+            out = p.stdout.decode()
+            print(out, end="", flush=True)
+            same = identity() == record
+            journal = command(
+                ["journalctl", "-k", "--since", f"@{start}", "--quiet", "--no-pager"], tmp, environment, 20
+            )
+            check(
+                not re.search(
+                    r"Engine reset|GuC error|GPU (hang|reset|fault)|xe .*?(error|fault|hang|timeout)",
+                    journal,
+                    re.I,
+                ),
+                journal[:500],
+            )
+            check(same and p.returncode == 0, "component execution")
+            return out
+
+        out = execute("inspect")
         scans = [l.split() for l in out.splitlines() if l.startswith("scan ")]
         positions = [0, 1, 24, 31, 32, 57, 2047, 2064, 32769, 34843, 1048568]
         order = [(p, f, arm) for f, ps in enumerate((positions, (0, 1, 9, 24)))
@@ -238,8 +245,9 @@ def trial():
         for line, case in zip(scans, order, strict=True):
             check(len(line) == 20 and tuple(map(int, line[1:4])) == case, "case")
             check(int(line[14]) == case[1] * 640, "basis coverage")
-            if case[2] == -1:
-                check(all(float(x) == 0 for x in line[4:14]), "reference")
+            check(all(float(x) == 0 for x in line[4:14]), "attention mismatch")
+            check(int(line[15]) == int(line[14]), "unexpected reduction order")
+        analyze(execute())
         print("draft attention checks complete")
 
 

@@ -72713,3 +72713,41 @@ directly. Check causal support and compare the denominator with
 four FP32 parenthesizations and a double sum. Record all outcomes.
 A rounding explanation requires examining the numerator and
 maximum as well. No change to parity or timing gates.
+
+##### Reduction ordering evidence and matched retest
+
+62c1700aea151759966f3bd634edcd710617c31a. Same generated input
+14014 bytes e2a59d8f4d792e910ca09507e6ab54585fc97284711ca2181e6b3f420e6f8d3b.
+Object c086d9bd199326fc86ad53c6e0fbde3b8753fd38e0a1dd2f537518147aee1c7e.
+Component 5815872 bytes 4e51e767de42055d9dfadba7d7a11c8e42f0e9c6a660ca480f065198c1e05dae.
+All 135 cases repeated exactly across opposite fills.
+Every mask without bit 2 agreed completely with the linked
+control. Every mask with bit 2 had the same counts and
+maxima. No max or numerator difference in either fixture.
+In 11 ordinary shapes each changed 26490 denominators
+(max 7.629394531e-6), 4790 scales (6.98491931e-10) and
+zero signed codes. In four one-hot shapes 359 denominator
+changes (1.907348633e-6), 1270 scales (9.313225746e-10)
+and one unit code change (position 9) per affected arm.
+
+At position one the first layer gave the same nine weights
+0.531952024 0.857716203 0.245107993 0.465641111 0.655873835
+0.588413954 1 0.440441936 0.341040224 for query 31.
+Sequential sums of four then subgroup XOR order 1,2,4
+gave 5.12618685 and matched 2560/2560 linked denominators.
+Order 4,2,1 gave 5.12618732 and matched 2560/2560 direct
+exchange denominators. The opposite orders each matched
+2201. Pair sums within four followed by either tree matched
+2229/2024 and 2012/2227 respectively. Maximum absolute
+error vs double was 2.0862e-6 linked and 2.0266e-6 direct.
+The change tracks effective FP32 reduction order under the
+modified lane grouping despite source distances 2,4,8.
+No assumption of a specific compiler transformation or
+greater accuracy of either arm. No timing decision.
+
+Keep the original 1,2,4 reductions exactly, assigning both
+keys and the exchange partner by lane half (XOR 8) for bit 2.
+Other two bits unchanged. Require all 135 cases and five
+fields equal, along with nominal addition order on every
+basis row. Only then run the same fresh-process speed design
+and all original performance rules. No product change.
