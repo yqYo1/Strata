@@ -72346,3 +72346,38 @@ consumer review. The first-use and restored measurements above
 use j_gf9h_0. Retain the upstream, dual and CLI artifacts for
 their recorded consumers. Keep the four history controls and
 validation hooks for the pending repeat comparison.
+
+##### Attribute the cold and repeat generation holds
+
+Use rebuild_split.py with the exact previous j_gf9h_0 worker,
+1M service, 2018 slots, command, model, prompt cache 2, budgets
+and generation policy as in rebuild_time.py, new committed
+controller revision, 8100 s alarm and 8400 s outer timeout.
+PP history modes 0 and 4. Eight fresh workers, two consecutive
+requests each. Summary 04, Japanese 40, Japanese 04, summary
+40. Preserve both task checks including the exact output and
+draft counts, serialized worker and dispatch checks. Abort on
+the first failure, no replacement. Use the existing native TG
+and exchange clocks. No eager GPU commands. Observe six main
+and pool threads, full process, system and per-CPU counters
+at request, first output and end. The first interval includes
+early generation. Use only first output through end as the
+late client estimate and keep it distinct from native TG.
+Record schedstats setting. If delay is unavailable or
+consistently zero do not infer idle or no contention. Retain
+unclassified time. Require snapshot pair cost below 0.1%
+of the late interval and the native clock below 0.1% of
+each main phase. Report endpoint sample cost even when
+the shorter first interval has poor resolution.
+
+Separate verify reach, host including CPU, staging, verify
+remainder, commit, draft, apply plus join and residual. Do
+not add nested or parallel intervals. KV lines are snapshots
+and may contain previous traffic. Require clock reconciliation
+and complete exchange samples. Only label a region a repeat
+suspect if both pairs in that task are slower with the same
+region contributing positively each time. Look at first runs
+as controls with no history execution. This is diagnostic
+work. Keep the failed clean comparison intact. Neither a
+positive run queue delta nor a longer reach interval alone
+assigns the slowdown to outside tasks or to GPU arithmetic.
