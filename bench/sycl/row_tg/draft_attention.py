@@ -58,17 +58,68 @@ def reference():
         check(first.count(before) == n, before)
         first = first.replace(before, after)
 
-    # K has been consumed by the barrier preceding online softmax. Sc, Ps
-    # and the statistics do not alias Ks. Keep the post-V barrier.
-    edit("bar(it);\n                    load_tile(k0, vring, vblk);",
-         "if constexpr (!(Mask & 1)) bar(it);\n                    load_tile(k0, vring, vblk);")
-    edit("kg * 2 + j", "((Mask & 2) ? kg + 16 * j : kg * 2 + j)", 2)
+    # Independent trial bits 1 (PV column layout), 2 (direct scores) and
+    # 4 (persistent row statistics). Keep the original post-V barrier.
     edit("dg_pv * 2], vb = Ks[t * AS4 + dg_pv * 2 + 1]",
-         "((Mask & 4) ? dg_pv : dg_pv * 2)], "
-         "vb = Ks[t * AS4 + ((Mask & 4) ? dg_pv + 16 : dg_pv * 2 + 1)]")
+         "((Mask & 1) ? dg_pv : dg_pv * 2)], "
+         "vb = Ks[t * AS4 + ((Mask & 1) ? dg_pv + 16 : dg_pv * 2 + 1)]")
     edit(" * 130 + 2 + dg_pv * 8;", " * 130 + 2;")
     edit("o[j] = O[i][j];",
-         "o[(Mask & 4) ? dg_pv * 4 + (j & 3) + (j >> 2) * 64 : dg_pv * 8 + j] = O[i][j];")
+         "o[(Mask & 1) ? dg_pv * 4 + (j & 3) + (j >> 2) * 64 : dg_pv * 8 + j] = O[i][j];")
+    edit("Sc(32 * 33, h), m_s(32, h), l_s(32, h), corr_s(32, h);",
+         "Sc((Mask & 2) ? 1 : 32 * 33, h), m_s((Mask & 4) ? 1 : 32, h), "
+         "l_s((Mask & 4) ? 1 : 32, h), corr_s((Mask & 4) ? 1 : 32, h);")
+    edit("if (tid < 32) { m_s[tid]", """constexpr bool shuffle = Mask & 2, local = Mask & 4;
+                const int side = shuffle ? tid & 1 : (tid >> 3) & 1;
+                const int qrow = 2 * (tid >> 4) + side;
+                const int slot = shuffle ? (tid >> 1) & 7 : tid & 7;
+                float m = -INFINITY, sum = 0.f, adjust = 0.f;
+                if (!local && tid < 32) { m_s[tid]""")
+    edit("{   // S tile:", "float selected[2][2];\n                    {   // S tile:")
+    edit("Sc[qi * 33 + t] = ok ? acc[i][j] : -INFINITY;",
+         """const float score = ok ? acc[i][j] : -INFINITY;
+                                if constexpr (shuffle) selected[i][j] = score;
+                                else Sc[qi * 33 + t] = score;""")
+    # Each pair of lanes now holds 2x4 logits. Exchange the off-diagonal
+    # pair, preserving the order of keys within each group of four as well
+    # as the old order between groups. All SG16 lanes participate.
+    edit("bar(it);\n                    {   // online softmax:",
+         "if constexpr (!shuffle) bar(it);\n                    {   // online softmax:")
+    edit("const int qi = tid >> 3, sub = tid & 7;", "const int qi = qrow, sub = slot;")
+    edit("""#pragma unroll
+                        for (int u = 0; u < 4; ++u) { v[u] = Sc[qi * 33 + sub * 4 + u]; tmax = sycl::fmax(tmax, v[u]); }""",
+         """                        if constexpr (shuffle) {
+#pragma unroll
+                            for (int j = 0; j < 2; ++j) {
+                                float remote = xorf(sg, side ? selected[0][j] : selected[1][j], 1);
+                                v[j] = side ? remote : selected[0][j];
+                                v[j + 2] = side ? selected[1][j] : remote;
+                            }
+                        } else {
+#pragma unroll
+                            for (int u = 0; u < 4; ++u) v[u] = Sc[qi * 33 + sub * 4 + u];
+                        }
+#pragma unroll
+                        for (int u = 0; u < 4; ++u) tmax = sycl::fmax(tmax, v[u]);""")
+    for what in ("psum", "tmax"):
+        for bit in (1, 2, 4):
+            edit(f"xorf(sg, {what}, {bit})", f"xorf(sg, {what}, shuffle ? {2*bit} : {bit})")
+    edit("const float m_old = m_s[qi];", "const float m_old = local ? m : m_s[qi];")
+    edit("if (sub == 0) { l_s[qi]", """if constexpr (local) { sum = sum * corr + psum; m = mn; adjust = corr; }
+                        else if (sub == 0) { l_s[qi]""")
+    edit("const float cr[2] = {corr_s[qg_pv * 2], corr_s[qg_pv * 2 + 1]};",
+         """float cr[2];
+                        if constexpr (local) {
+                            const float other = xorf(sg, adjust, shuffle ? 1 : 8);
+                            cr[0] = side ? other : adjust;
+                            cr[1] = side ? adjust : other;
+                        } else {
+                            cr[0] = corr_s[qg_pv * 2];
+                            cr[1] = corr_s[qg_pv * 2 + 1];
+                        }""")
+    edit("if (tid < 32) { pbase[tid * 130]", """if constexpr (local) {
+                    if (!slot) { pbase[qrow * 130] = m; pbase[qrow * 130 + 1] = sum; }
+                } else if (tid < 32) { pbase[tid * 130]""")
     return ("/*\n" + license_file.read_text() + "\n*/\nnamespace row_tg::attention {\n"
             "using namespace strata::kernels;\n" + helpers + "\n" + quant + signature
             + chunks + first + merge + "\n#undef DF2_SG32\n#undef DF2_SG16\n}\n")
