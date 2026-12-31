@@ -65,46 +65,42 @@ def reference():
     # Only use the live Qwen4 vector path and its helpers, plus the existing
     # ordered active merge normally used by other widths. All sections come
     # from the pinned, patched Niko SYCL source. No native symbols replaced.
-    defs = (section(32, 38) + section(53, 65) + section(113, 157) + section(622, 710)
-            + section(1624, 1629) + section(1765, 1778))
+    # Evaluate the two code paths and the scale path independently.
+    defs = (section(32, 38) + section(53, 65) + section(622, 710)
+            + section(1624, 1629))
+    # Each nibble of the constant is twice one positive E2M1 level.
+    defs += """
+inline int table_code(uint32_t code) {
+    const int a = int((0xc8643210u >> ((code & 7u) * 4u)) & 15u);
+    return (code & 8u) ? -a : a;
+}
+inline float table_scale(uint8_t byte) {
+    // For subnormals use exponent one and subtract the implicit leading
+    // bit. Both values are dyadic, the subtraction is exact even at zero.
+    unsigned u = byte < 127 ? unsigned(byte) : 0u;
+    unsigned bits = ((119u << 3) + u + (u < 8 ? 8u : 0u)) << 20;
+    return sycl::bit_cast<float>(bits) - (u < 8 ? 0x1p-7f : 0.f);
+}
+"""
+    key = "template<int Mode>\n" + section(113, 125)
+    value = section(126, 157)
     chunk = section(1779, 1943)
-    check("chunk_vector_codes_kernel(" in chunk and chunk.count("item_ct1.barrier();") == 3,
-          "serial first stage")
+    check("chunk_vector_codes_kernel(" in chunk and key.count("nvfp4_e2m1_doubled(") == 2
+          and value.count("nvfp4_e2m1_doubled(") == 1, "serial first stage")
+    for arg in ("b & 0x0Fu", "b >> 4"):
+        key = key.replace(f"nvfp4_e2m1_doubled({arg})",
+                          f"((Mode & 1) ? table_code({arg}) : nvfp4_e2m1_doubled({arg}))")
+    value = value.replace("nvfp4_e2m1_doubled(nib)",
+                          "((Mode & 2) ? table_code(nib) : nvfp4_e2m1_doubled(nib))")
+    defs += key + value.replace("template <int KV_MODE>", "template <int KV_MODE, int Mode>")
+    check(defs.count("ue4m3_to_f32_half(sbyte)") == 2, "K and V scales")
+    defs = defs.replace("ue4m3_to_f32_half(sbyte)",
+                        "((Mode & 4) ? table_scale(sbyte) : ue4m3_to_f32_half(sbyte))")
     chunk = chunk.replace("template <int KV_MODE>", "template <int KV_MODE, int Mode>")
-    chunk = chunk.replace("item_ct1.barrier();",
-                          "if constexpr (Mode & 2) item_ct1.barrier(sycl::access::fence_space::local_space);"
-                          " else item_ct1.barrier();")
-    old = """            s = lane0_sum(s);
-            if (lane == 0) sp[h][c] = s * scale;
-        }"""
-    # Reduce-scatter in the same lane order 16,8,4,2,1. At each
-    # of the first three levels discard half the heads per lane.
-    spot = "private_load8_vector_codes<KV_MODE>(p, false, srow[c], lane * 8, k8);"
-    check(chunk.count(old) == chunk.count(spot) == 1, "QK shape")
-    chunk = chunk.replace(spot, spot + "\n        float scores[G];")
-    chunk = chunk.replace(old, """            if constexpr (Mode & 4) scores[h] = s;
-            else {
-                s = lane0_sum(s);
-                if (lane == 0) sp[h][c] = s * scale;
-            }
-        }
-        if constexpr (Mode & 4) {
-            const auto sg = item_ct1.get_sub_group();
-#pragma unroll
-            for (int w = 4; w > 0; w >>= 1) {
-                const bool high = lane & (w * 4);
-#pragma unroll
-                for (int j = 0; j < w; ++j) {
-                    const float lo = scores[j], hi = scores[j + w];
-                    float other = sycl::permute_group_by_xor(sg, high ? lo : hi, w * 4);
-                    scores[j] = high ? other + hi : lo + other;
-                }
-            }
-            float tot = scores[0];
-            tot += sycl::shift_group_left(sg, tot, 2);
-            tot += sycl::shift_group_left(sg, tot, 1);
-            if ((lane & 3) == 0) sp[lane >> 2][c] = tot * scale;
-        }""")
+    chunk = chunk.replace("private_load8_vector_codes<KV_MODE>(", "load8_nvfp4<Mode>(")
+    chunk = chunk.replace("load1_v_common<KV_MODE>(", "load1_v_common<KV_MODE, Mode>(")
+    check(chunk.count("load8_nvfp4<Mode>(") == 1 and chunk.count("load1_v_common<KV_MODE, Mode>(") == 2,
+          "both PV paths")
     return ("/*\n" + license_file.read_text() + "\n*/\nnamespace row_tg::vector_decode {\n"
             "using namespace strata::kernels;\n" + defs + chunk + "\n}\n")
 
@@ -113,6 +109,7 @@ def analyze(output):
     lines = iter(output.splitlines())
     label, n, total = next(lines).split()
     check((label, n) == ("timer", "8192") and int(total) > 0, "timer")
+    check(next(lines) == "NVFP4 4096", "full scale x code")
     floor = 1 << 63
 
     edges = [(-1, 0)]
