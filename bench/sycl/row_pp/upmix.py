@@ -23,7 +23,7 @@ UPSTREAM = {
     "engine/include/strata/prefill/gemm.hpp": "7abc30dff0061355c3d3b6eb49debfc3cb52c153c1e27bbd6b50e893f83c1e78",
     "engine/include/strata/prefill/kernels.hpp": "ca13399112d88cf090c9475f68fd9495922f3048b55b49999b84d98e290aed6d",
 }
-MATRIX = "cdbd713de5585d0849f38bf5f97418f969af15a19ad35b807bb4c22157771025"
+ESIMD = "852e5c939cee4d47f2f239241f32efc1955193dc9d9ce8541958944918343555"
 
 
 def inputs():
@@ -33,9 +33,12 @@ def inputs():
         check(p.read_bytes() == git(ROOT, "show", f"{sys.argv[1]}:{p.relative_to(ROOT)}"), name)
     for name, expected in UPSTREAM.items():
         check(digest(SOURCE / name) == expected, name)
-    headers = Path(IC) / "include/sycl/ext/oneapi/matrix"
-    data = "".join(f"{digest(p)}  {p.name}\n" for p in sorted(headers.glob("*.hpp")))
-    check(sha256(data.encode()).hexdigest() == MATRIX, "matrix headers")
+    headers = Path(IC) / "include/sycl/ext/intel"
+    files = ("esimd.hpp", "esimd/math.hpp", "esimd/memory.hpp", "esimd/xmx/dpas.hpp",
+             "experimental/grf_size_properties.hpp", "experimental/esimd/math.hpp",
+             "experimental/esimd/memory.hpp")
+    data = "".join(f"{digest(headers / name)}  {name}\n" for name in files)
+    check(sha256(data.encode()).hexdigest() == ESIMD, "ESIMD headers")
     return build, link
 
 

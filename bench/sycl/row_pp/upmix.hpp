@@ -2,13 +2,15 @@
 
 #include <cstdint>
 #include <sycl/sycl.hpp>
-#include <sycl/ext/oneapi/bfloat16.hpp>
-#include <sycl/ext/oneapi/matrix/matrix.hpp>
+#include <sycl/ext/intel/esimd.hpp>
+#include <sycl/ext/intel/experimental/esimd/math.hpp>
+#include <sycl/ext/intel/experimental/esimd/memory.hpp>
+#include <sycl/ext/intel/experimental/grf_size_properties.hpp>
 
 namespace row_pp::upmix {
-namespace jm = sycl::ext::oneapi::experimental::matrix;
-using BF = sycl::ext::oneapi::bfloat16;
-using SG = sycl::sub_group;
+namespace es = sycl::ext::intel::esimd;
+namespace ex = sycl::ext::intel::experimental::esimd;
+using Precision = es::xmx::dpas_argument_type;
 constexpr int tokens = 2048, channels = 4, width = 2048, inner = 256;
 constexpr int dim = channels * width;
 
@@ -21,90 +23,82 @@ struct Chunk {
     uint16_t *bf, *fp;
 };
 
-template <class U>
-inline auto global_ptr(U *p) {
-    return sycl::address_space_cast<sycl::access::address_space::global_space,
-                                    sycl::access::decorated::no>(p);
-}
-
-// One subgroup owns all four channel scores for a rectangle of
-// (token, hidden column) pairs. Separate address ranges per subgroup.
-// The control writes the original T by 8192 matrix to global memory.
-template <int rows, bool fused>
+// The transposed 2D load of pairs of BF16s gives a complete
+// 16-by-16 VNNI panel of W^T without a separate reorder pass.
+// Each work item owns all four channel scores for its output.
+template<int rows, bool fused>
 void project(sycl::queue &q, Chunk p) {
     static_assert(rows == 8 || rows == 16 || rows == 32);
-    constexpr int strips = rows / 8, lanes = 16, teams = 4;
-    constexpr int area = rows * channels * lanes;
-    constexpr int groups = tokens / rows / teams * (width / lanes);
-    static_assert(tokens % (rows * teams) == 0 && width % lanes == 0);
+    using Tile = es::simd<float, 128>;
+    constexpr int strips = rows / 8, groups = tokens / rows * (width / 16);
+    constexpr int pitch = inner * 2 - 1;
+    constexpr int wide = dim * 4 - 1, f32 = width * 4 - 1, f16 = width * 2 - 1;
+    auto props = sycl::ext::oneapi::experimental::properties{
+        sycl::ext::intel::experimental::grf_size<256>};
     q.submit([&](sycl::handler &h) {
-        sycl::local_accessor<float, 1> tile(sycl::range<1>(fused ? teams * area : 1), h);
-        h.parallel_for(sycl::nd_range<1>(groups * teams * lanes, teams * lanes),
-                       [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(16)]] {
-            const auto sg = it.get_sub_group();
-            const int team = sg.get_group_linear_id();
-            const int group = it.get_group(0);
-            const int t0 = ((group % (tokens / rows / teams)) * teams + team) * rows;
-            const int d0 = group / (tokens / rows / teams) * lanes;
-            auto x = global_ptr(reinterpret_cast<const BF *>(p.low) + t0 * inner);
-            auto w = global_ptr(reinterpret_cast<const BF *>(p.up) + d0 * inner);
-            jm::joint_matrix<SG, float, jm::use::accumulator, 8, lanes> g[strips][channels];
+        h.parallel_for(sycl::nd_range<1>(groups, 4), props,
+                       [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+            const int i = it.get_global_linear_id();
+            const int d0 = i / (tokens / rows) * 16;
+            const int t0 = i % (tokens / rows) * rows;
+            Tile gates[strips][channels];
 #pragma unroll
             for (int r = 0; r < strips; ++r)
 #pragma unroll
-                for (int c = 0; c < channels; ++c)
-                    jm::joint_matrix_fill(sg, g[r][c], 0.0f);
-            for (int k = 0; k < inner; k += 16) {
-                jm::joint_matrix<SG, BF, jm::use::a, 8, 16, jm::layout::row_major> a[strips];
-#pragma unroll
-                for (int r = 0; r < strips; ++r)
-                    jm::joint_matrix_load(sg, a[r], x + r * 8 * inner + k, inner);
+                for (int c = 0; c < channels; ++c) gates[r][c] = 0.0f;
+
+            const int *low = reinterpret_cast<const int *>(p.low);
+            const int *up = reinterpret_cast<const int *>(p.up);
+#pragma unroll 2
+            for (int k = 0; k < inner / 2; k += 8) {
+                es::simd<int, 8 * rows> x =
+                    ex::lsc_load_2d<int, 8, rows>(low, pitch, tokens - 1, pitch, k, t0);
 #pragma unroll
                 for (int c = 0; c < channels; ++c) {
-                    jm::joint_matrix<SG, BF, jm::use::b, 16, lanes, jm::layout::col_major> b;
-                    jm::joint_matrix_load(sg, b, w + c * width * inner + k, inner);
+                    es::simd<int, 128> w = ex::lsc_load_2d<int, 8, 16, 1, true>(
+                        up, pitch, dim - 1, pitch, k, c * width + d0);
 #pragma unroll
-                    for (int r = 0; r < strips; ++r)
-                        jm::joint_matrix_mad(sg, g[r][c], a[r], b, g[r][c]);
+                    for (int r = 0; r < strips; ++r) {
+                        es::simd<int, 64> a = x.template select<64, 1>(64 * r);
+                        gates[r][c] = es::xmx::dpas<8, 8, float, float, int, int,
+                            Precision::bf16, Precision::bf16>(gates[r][c], w, a);
+                    }
                 }
             }
 #pragma unroll
             for (int r = 0; r < strips; ++r) {
+                const int t = t0 + r * 8;
+                if constexpr (!fused) {
 #pragma unroll
-                for (int c = 0; c < channels; ++c) {
-                    if constexpr (fused) {
-                        auto ptr = tile.template get_multi_ptr<sycl::access::decorated::no>()
-                                   + team * area + (c * rows + r * 8) * lanes;
-                        jm::joint_matrix_store(sg, g[r][c], ptr, lanes, jm::layout::row_major);
-                    } else {
-                        auto ptr = global_ptr(p.gates + (t0 + r * 8) * dim + c * width + d0);
-                        jm::joint_matrix_store(sg, g[r][c], ptr, dim, jm::layout::row_major);
-                    }
-                }
-            }
-            if constexpr (fused) {
-                sycl::group_barrier(sg);
-                const int lane = sg.get_local_linear_id();
-                const int d = d0 + lane;
-#pragma unroll 4
-                for (int r = 0; r < rows; ++r) {
-                    const int t = t0 + r;
-                    float sum = 0.0f;
+                    for (int c = 0; c < channels; ++c)
+                        ex::lsc_store_2d<float, 16, 8>(p.gates, wide, tokens - 1, wide,
+                                                        c * width + d0, t, gates[r][c]);
+                } else {
+                    Tile sum(0.0f);
+                    es::simd<float, 32> scales = es::block_load<float, 32>(p.scales + t * channels);
 #pragma unroll
                     for (int c = 0; c < channels; ++c) {
-                        const float gate = tile[team * area + (c * rows + r) * lanes + lane];
-                        const float a = p.residual[t * dim + c * width + d] * p.scales[t * channels + c];
-                        const float value = a * p.norm[c * width + d];
-                        const float factor = 1.0f / (1.0f + sycl::native::exp(-gate));
-                        sum = sycl::fma(value, factor, sum);
+                        const int d = c * width + d0;
+                        Tile x = ex::lsc_load_2d<float, 16, 8>(p.residual, wide, tokens - 1, wide, d, t);
+                        es::simd<float, 16> w = es::block_load<float, 16>(p.norm + d);
+#pragma unroll
+                        for (int k = 0; k < 8; ++k) {
+                            es::simd<float, 16> v = x.select<16, 1>(16 * k);
+                            float a = scales[channels * k + c];
+                            x.select<16, 1>(16 * k) = (v * a) * w;
+                        }
+                        Tile den = es::exp<float, 128>(-gates[r][c]) + 1.0f;
+                        Tile factor = es::div_ieee<float, 128>(Tile(1.0f), den);
+                        sum = ex::fma<float, 128>(x, factor, sum);
                     }
-                    const int i = t * width + d;
-                    const float s = sum * 0.25f;
-                    p.mixed[i] = s;
-                    const uint32_t u = sycl::bit_cast<uint32_t>(s);
-                    p.bf[i] = uint16_t((u + 0x7fffu + ((u >> 16) & 1u)) >> 16);
-                    auto half = sycl::vec<float, 1>(s).convert<sycl::half, sycl::rounding_mode::rte>();
-                    p.fp[i] = sycl::bit_cast<uint16_t>(static_cast<sycl::half>(half[0]));
+                    sum *= 0.25f;
+                    ex::lsc_store_2d<float, 16, 8>(p.mixed, f32, tokens - 1, f32, d0, t, sum);
+                    es::simd<uint32_t, 128> u = sum.bit_cast_view<uint32_t>();
+                    es::simd<uint16_t, 128> bf = ((u + 0x7fffu + ((u >> 16) & 1u)) >> 16);
+                    es::simd<sycl::half, 128> fp = sum;
+                    es::simd<uint16_t, 128> hf = fp.bit_cast_view<uint16_t>();
+                    ex::lsc_store_2d<uint16_t, 16, 8>(p.bf, f16, tokens - 1, f16, d0, t, bf);
+                    ex::lsc_store_2d<uint16_t, 16, 8>(p.fp, f16, tokens - 1, f16, d0, t, hf);
                 }
             }
         });
