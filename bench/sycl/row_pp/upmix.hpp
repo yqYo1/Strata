@@ -38,6 +38,7 @@ void project(sycl::queue &q, Chunk p) {
     q.submit([&](sycl::handler &h) {
         h.parallel_for(sycl::nd_range<1>(groups, 4), props,
                        [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+#pragma clang fp contract(off)
             const int i = it.get_global_linear_id();
             const int d0 = i / (tokens / rows) * 16;
             const int t0 = i % (tokens / rows) * rows;
