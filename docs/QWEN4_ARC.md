@@ -71533,3 +71533,77 @@ On failure preserve the first failing check and hold speed.
 No speed decision from audit. Controller 12500 s, outer
 12600 s. With all checks passing take a separate clean
 comparison before considering any model choice.
+
+##### Full-chunk PP output and exchange audit
+
+Controller fca6d2a664a31cebb06956332082e8aa6af4cef5, same 3cd77b7e18 executable
+and options. UTC December 31 07:38 to 08:50. Exit 0, all 12
+fresh processes and 24 responses, all 11 artifacts rechecked.
+Each admitted 2018 slots, 19524485120 expert bytes, 1261 MiB
+startup headroom and 18554550272 bytes requested per wide sweep.
+All 9600 checked full calls (codes 1 2 3 7, both tasks, 1200
+each) passed. 80 original partial calls in each process.
+Both controls used the linked projection. Fused gates retained
+poison, with no output mismatch. Summary thought and answer,
+2075 tokens and 1170/1917, Japanese 2246 tokens and 1224/2002
+agreed on cold and warm calls with the original service.
+All 6575 summary and 6841 Japanese main publications in
+452 and 510 batches matched their archived digests. The
+peak clock read over shorter API phase was 0.0114% or less.
+
+For codes 4 and 7, per turn, windows, batches, copies,
+checked, bytes, active, groups, entries, avoided CPU passes,
+logical bytes. All other codes have the same window counts
+and zero copies and associated activity.
+
+```
+summary 0 906 211 3115 3115 5936285696 842 25429 32174 26532 50109964288
+summary 1 906 211 2980 2980 5665284096 842 31919 40486 33351 63024736256
+ja 0 1023 240 3225 3225 6139140096 959 18646 23126 19440 36694556672
+ja 1 1023 240 3136 3136 5964693504 959 28150 35188 29274 55362678784
+```
+
+Timing diagnostic only. This is an output and handoff
+check on two prompts with a warm repeat. It does not
+exercise STOP or the end of context. Keep j8kckdgk as
+the measured TG reference through the clean comparison.
+
+##### Fitted PP and late TG service timing plan
+
+Use upmix_time.py, the same worker, workload, controller
+guards and cache policy as the proof. Run 48 fresh processes
+with a cold 32769 input and one matched warm repeat in each.
+No real-time shadow, copy or publication checks, no tracing.
+Require both transcripts, stops, accepted and offered counts,
+row usage including the partial chunk, midpoint, byte layout,
+leases, budgets, client times, native accounting, process CPU
+and commitment checks as above. Separate refill and gap from
+PP and TG CPU service. Measure pressure on both requests and
+record the maximum observer time share. Stop on invalid output,
+observation mismatch, device error or alarm (34500 s, outer
+34900 s). No selective exclusion or post-hoc sample additions.
+
+Use orders A = 0 1 2 3 7 4 and B = 7 2 0 4 3 1.
+A minus sign reverses the order. Blocks in order are
+summary A, Japanese -A, Japanese A, summary -A,
+Japanese B, summary -B, summary B, Japanese -B.
+Pair within task and block, never cold against warm.
+Use the same predeclared comparison for each cold PP unit,
+1 vs 0 projection, 2 vs 1 injection reorder, 3 vs 2 fusion,
+3 vs 0 net and 7 vs 4 net with FIFO. Require lower mean
+cold prompt time and wins on at least three of four pairs on
+each task to advance a PP unit. Reorder and materialization
+are separately measured prerequisites for the fused path.
+Their standalone results do not substitute for fusion and
+net wins. For FIFO code 4 vs 0 and 7 vs 3 require lower mean
+TG time and wins in at least three of four per task and turn.
+Retest the earlier Japanese first PP and summary warm PP
+holds with late selection. Separately contrast joint 7 vs 0.
+Never promote a joint result over a missing unit gate.
+For each comparison flag adverse mean and three or more
+losses in any matched PP, TTFT or TG cell as a phase hold.
+Resolve a hold or preserve the old path in that phase.
+Compare read/time against 2500 and generated/time against
+150 separately, reporting actual samples, CPU, service and
+spread. No selection by task. Coding and 1M checks remain
+independent before adoption.
