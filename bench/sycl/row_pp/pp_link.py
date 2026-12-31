@@ -81,12 +81,12 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
         gen_src.write_text(entry_render())
         gen = work / "generate.o"
         (gen_flags,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(public.build.GEN))]
-    # A decode trial may substitute an existing host unit or precede
-    # the G25 archive with one exact kernel translation unit.
+    # Also allow the host drafter for PP history replay. Host and device
+    # drafter units have distinct filenames and original compiler recipes.
     images = {}
     for path, emit in decode_units:
-        check(path in (CORE / "expert_source.cpp", QSA.with_name("dflash2.dp.cpp"))
-              and path not in images and entry_render and prefill_view, "serial decode unit")
+        check(path in (CORE / "expert_source.cpp", CORE / "dflash2.cpp", QSA.with_name("dflash2.dp.cpp"))
+              and path not in images and entry_render and prefill_view, "serial worker unit")
         rendered = work / path.name
         rendered.write_text(emit())
         (recipe,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(path))]
@@ -108,7 +108,7 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
             else BASE / (path.stem + ".o")
         )
     objects.extend(images[path][1] for path in images if path not in original)
-    check(all(objects.count(v[1]) == 1 for v in images.values()), "serial decode objects")
+    check(all(objects.count(v[1]) == 1 for v in images.values()), "serial worker objects")
     check(
         objects.count(obj) == objects.count(gen) == 1 and len(set(objects)) == len(objects),
         "single PP substitution",
