@@ -72036,3 +72036,70 @@ including PP shadow and TG history, the unchanged responses
 and circulation, and all 48 replay checks per worker including
 the live 2043 rows. Preserve only compact consistency, coverage,
 admission, clocks, work and hashes here. No timing claim.
+
+##### PP history numerical result
+
+1866252bed313cc5853a6a5c21e10cb045d884b1, 14:42 to 14:54 UTC
+on j_gf9h_0, same worker and all 13 hashes. Both workers
+admitted 2018 slots with 1261 MiB free. The 96 ring comparisons
+passed (4 choices x 12 sizes x 2 tasks). Each checked 5283840
+float words and 2064 tags including untouched slots. The 2043
+live rows required 16 panels, 80 projection calls and 80 ring
+updates in choice 4. No missing rows. Both tasks also passed
+1200 PP shadow calls, all TG transfer checks and the recorded
+publication hashes (6575 and 6841 updates). Both turns matched
+the existing response and acceptance counts, 2075 tokens and
+1170/1917 on summary, 2246 and 1224/2002 on Japanese. No
+driver event or leaked worker. Same fitted mixer sample
+columns plus last_ms on the repeated turn (0 when unused).
+These diagnostics include poisoning, forced comparisons and
+readback. They have no speed eligibility.
+
+```text
+1 s 4 0 17908.1 38714.8 17.989649 56.667425 17908053/7769549/9705766/344/1438729 2/1/1/0/0 90/41/50/0/0 38714806/201473188/3659094/3026/41009 13684 22266/10286/32552/68511 1261 1782 0
+1 s 4 1 1368.8 35967.1 1.419821 37.352681 1368811/1062471/612643/29/15390 2/3/0/0/0 83/84/0/0/0 35967079/186110327/3730927/2499/39821 11701 19158/7220/26378/45797 1261 1777 1271.5
+2 j 4 0 17862.5 40892.3 17.943495 58.799007 17862509/7661961/9771497/332/1432469 2/1/1/0/0 84/38/47/0/0 40892329/214041724/4219030/3170/43602 15270 23575/10521/34096/70340 1261 1782 0
+2 j 4 1 1272.6 37960.7 1.321724 39.250043 1272550/819619/605645/29/15366 2/2/0/0/0 82/70/12/0/0 37960703/197941793/4198623/2621/42009 11852 20362/7516/27878/47434 1261 1782 1217.5
+```
+
+##### HTTP history timing plan
+
+Run rebuild_time.py on the pinned history worker using the
+same command as rebuild_proof.py with the timing script and
+new committed revision, timeout 23000 s (outer 23400 s).
+Keep the base G25 configuration, both service budgets,
+row-v1, 1M, automatic exchanges, DFlash2 8 at 0.4, PP mixer 3
+and TG FIFO 1 fixed across both tasks. Measure only the five
+PP history choices. No poison, shadow, per-slot readbacks
+or verbose clock inside begin_request. Use the same existing
+last_ms print for all choices. The one ROWRESTORE status line
+is included in this cost. Each process must confirm 2043 rows
+rebuilt and exact panel, projection API and ring write counts.
+A projection API call may issue several device kernels.
+
+Run 40 fresh workers. A is 01243, B is 32041, prime means
+reverse. Use summary A, Japanese A', Japanese A, summary A',
+Japanese B, summary B', summary B, Japanese B'. Keep two
+requests with cache 2 per worker. Enforce the original service,
+driver, CPU time, draft counts, PP coverage and response checks
+on every pair. No omission or replacement. Stop on a failure.
+Require clock read under 0.1% of each main phase and last_ms
+above 1 ms with 0.1 ms reporting granularity. Individual
+samples, range, cumulative rates, client first output, TG,
+scheduler ticks and process CPU as before. Use wall time
+differences and counts of strictly faster matched pairs.
+
+For every declared contrast and task distinguish a mechanism
+win (lower mean warm last_ms and at least 3/4 faster) from a
+warm service win (same rule for PP and TTFT individually).
+Compare staging 1/0, projection 2/1 and 4/3, ring 3/1 and
+4/2. Compare 2/0, 3/0 and 4/0 as combined alternatives.
+Require both tasks to pass all three tests for a warm service
+candidate. Hold for a higher mean cold PP, cold TTFT or TG
+on either turn with at least 3/4 slower pairs in that task.
+Record even smaller adverse means. Rank passing candidates
+by the lower combined warm TTFT, preserving all phase holds
+and failed components. PP and TG throughput targets apply to
+the actual long workloads independently. No adoption from
+this one screen. Keep coding, deeper cache restoration and
+context tests separate.
