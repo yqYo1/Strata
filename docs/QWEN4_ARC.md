@@ -70827,3 +70827,70 @@ Keep the sealed worker for its coding screen and as a direct
 reference until the phase experiment. Delete after the last
 comparison and source reconciliation. No change to service
 defaults. Preserve measured scripts in history when retired.
+
+##### Full-chunk PP hyper-connection projection and mixing on B570
+
+The earlier 32764-row stage trace with one PP window charged
+461987456 ns to up and 706916231 ns to mix including taps.
+That trace had a different transfer cost and observers. It
+indicates an opportunity, not today's isolated GPU cost. There
+are 15 full 2048-row chunks for a 32765-row fitted pass. At
+two reads per layer and 40 layers, the T by 8192 FP32 gate
+write and read total 150 GiB of logical traffic. Actual DRAM
+savings and overlap are unknown. 32K PP needs less than
+13.108 s to exceed 2500. Do not change the verification
+path, TG placement, incomplete chunks or numerical policy.
+
+First isolate the 256 to 8192 BF16 projection plus four-channel
+mix into FP32 with BF16 and FP16 outputs. Do not time injection
+or taps in this component. G25 uses an independent injection
+between projection and mixing. Before model qualification, test
+its placement separately. The G25 layer-major PP code is the
+arithmetic reference, including original residual scale and norm
+order, native sigmoid, channel-ordered FP32 FMA and final RNE.
+The gfx11-only upstream fused path is unavailable here. New
+single-source SYCL work using local Intel 2026.2 joint matrix
+headers, not a port. No source from XeStrata. G25 is the
+pinned Niko MIT tree with this fork's existing patches.
+
+Run bench/sycl/row_pp/upmix.py with isolated, no-bytecode
+system Python at the published revision. Use the existing G25
+compiler and full link checks in draft_projection.py, replacing
+the entry object only. The queue is in order on B570, no UR
+validation, no persistent cache, no tuning overrides, precise
+math and no implicit FMA contraction for the new unit. One
+temporary build per independent attempt. Keep identities, test
+witnesses and compact timing vectors here. Recheck source and
+object before launch and after execution and release temporary
+files at process exit. No reusable model executable. 360/600 s
+compile/link, 480 s binary, 2100 s overall. Limit child log to
+1 MiB. Stop on identity, dependency, device, clock, allocation,
+canary, nonfinite, coverage or health failure.
+
+    0 linked Gemm::bf16 followed by linked gr_mix_r
+    1 3 5 subgroup XMX 8 16 32 rows, write gates, linked mix
+    2 4 6 corresponding subgroup products straight to local mix
+
+Two generated inputs, exact small dyadics then varied BF16
+mantissas and nine exponents, include -128/0/+128 gate
+sentinels. Check 2048 independent FP64 dot samples per
+materialization against zero or 1e-4 absolute error respectively.
+Check every gate (materialized only), mixed FP32, BF16, FP16
+word against the linked path. Require the unused gate array to
+stay poisoned when fused. Check controls twice and sibling mix
+exactly. Stop above 1e-4 absolute difference in FP32, above
+zero for dyadic gates or any sibling or control-repeat bit
+difference. Investigate smaller differences before treating
+timings as evidence. Require bit equality to advance here.
+
+Warm each mode twice after numerical checks. Time batch 16
+including final queue wait, all seven cyclic orders then exact
+reverse. Record process times and context switches. Require
+every batch at least 2 ms and estimated clock pair under 0.1%
+of the shortest. Recheck each mode on the second input after
+timing. Compare each variant against 0 and each fusion against
+its matching materialization. Require median positive paired
+savings both ways and at least 12 of 14 wins in every required
+comparison. Fusion needs its own producer but does not require
+that producer to win alone. Rebuild and repeat a passing choice
+before advancing it. No model speed claim or threshold change.
