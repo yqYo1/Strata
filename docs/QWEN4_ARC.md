@@ -73716,3 +73716,88 @@ transfers or hits before window 64, and send all other
 events to the original strict checks. Test the combination
 and reject missing, duplicate and wrong-window summaries,
 malformed victim and truncated batch before launch.
+
+##### Isolated verifier result
+
+The corrected controller 76c08fc8c7727b2df4c7b46f63fef02f3914f3c2
+exited 0. Both seven-request replays reproduced the same
+short signature, 17 rows and four original PP captures.
+The nine 32769 controls in order all had signature
+fa95b7895b5a5fcb7e1daf99eaf030b7b04001943405a8ef2c28a7331500b34f.
+This includes the four short PP requests after long TG.
+The real 32K prompt ran 32764 rows in one sweep plus four
+on the original graph. All modes matched the 128 IDs,
+78/151 draft counts, 30 GDN signatures, six accepted state
+fields, 2040 layer routes, placement and 192 exchanges
+including 180 across layers. Width histogram T1..8 was
+2/16/6/8/7/1/4/6. Modes 0, 1, 2, 3, 4, 6 and 9 each captured
+the original widths 1..8 and distinct TG 1..4 with ten
+visits each. Mode 9 used 6 at T1 and 7 at T2..4.
+The worker reported all 1511 slots refilled, 18554550272 B requested
+per sweep. Diagnostic clock records with parameter and
+copy checks enabled, excluded from speed. Mode, initial
+free MiB, PP/refill/gap/TG wall/user/system us with
+voluntary and involuntary switches, clock read ns.
+
+```text
+-2 1224 21948257/11926556/9939078/358/1413660 4/3/1/0/0 83/47/36/0/0 3118491/17120825/265356/575/2395 14398
+-1 1224 22046585/12028252/9962775/439/1409919 6/3/3/0/0 91/53/38/0/0 3106765/17168378/199339/548/2273 13847
+0 1224 22032599/12002967/9990080/416/1400471 4/2/2/0/0 99/5103/0/0/0 3173457/17383354/207566/630/2628 17462
+1 1224 22049421/12153008/9854769/439/1408799 7/4/4/0/0 104/60/43/0/0 3188332/17571349/194526/629/2371 16059
+2 1224 22510378/12040490/10097791/443/1418305 5/3/3/0/0 90/52/38/0/0 3119718/17289171/196429/603/2264 13645
+3 1224 22342636/12117262/10089242/425/1406607 4/3/2/0/0 82/47/35/0/0 3148264/17350261/213452/653/2378 15048
+4 1225 22258948/12012529/10027025/416/1405625 5/3/2/0/0 90/52/38/0/0 3084601/17078356/207590/648/2504 13025
+6 1225 21969682/12019950/9959226/440/1405315 4/2/2/0/0 88/5093/0/0/0 3393862/18213950/169407/621/3423 13796
+9 1225 21996160/11995412/9995194/438/1412671 4/2/2/0/0 81/47/35/0/0 3232623/17756505/191319/621/2759 17382
+```
+
+The sweep readbacks, worker and driver checks
+passed. This is bounded parity against the linked worker.
+It establishes no rate, longer-run determinism or model
+qualification.
+
+##### Isolated TG graphs on paired HTTP requests
+
+Use the exact build and comparison above after native parity.
+Run row_pp/verify_time.py once on the pinned HTTP API stack and
+the same summary and Japanese fixed requests as history replay.
+Restore remains 0, MIX3 and late FIFO 1 remain fixed. DFlash2
+8 at confidence 0.4, automatic expert exchange, no vocabulary or
+task switch, 2018 slots, NVFP4 with 20480 resident, W32765, TC2048,
+BCS2, GDN2, QSA5, MID2 and SHIFT5. Use 1M with thought/answer
+262144/131072, thinking on. Cache two, each worker fresh,
+two complete requests per worker. Client and engine work,
+clock read below 0.1 percent, phase, FIFO totals, numeric
+output, driver checks and original PP coverage as before.
+Stop on first gate failure, no omissions or replaced samples.
+Classify cold and repeat separately. Require original T=3 PP,
+four TG graph captures and the unmodified T=5..8 graphs when
+specialization is enabled. Use the capture records only at
+creation and no per-window diagnostic in timing.
+
+Compare the complete entrypoint on one binary. Negative one
+selects shared, 0 split linked, 1 regenerated, 2 active merge,
+9 with the component-qualified arithmetic unit. Individual
+units and all eight masks were compared in isolated graphs.
+Here measure the entry cost 0 vs -1, regeneration 1 vs 0,
+merge 2 vs 1, model effect of the selected arithmetic 9 vs 2,
+and combinations 2 and 9 vs 0 and -1. No individual arithmetic
+effect will be inferred from the aggregate. Order A = -1 0 1 2 9,
+B = 9 1 -1 0 2, prime reverses. Summary A, Japanese A',
+Japanese A, summary A', Japanese B, summary B', summary B,
+Japanese B'. Four matched processes per mode and task.
+Keep every sample, totals, spread, CPU, TTFT and end-to-end.
+
+For each contrast require faster mean TG on each task
+summed over its two turns and at least 6/8 faster turns
+per task. For each turn separately, hold on higher mean
+and 3/4 slower in prompt, TTFT or TG. Record smaller adverse
+means too. Rank eligible complete combinations against
+shared by cumulative TG with equal work. A standalone
+diagnostic win does not authorize a failed combination or
+replace the split baseline. Compare all first PP samples
+with 2500 and full generations with 150 independently.
+Check coding, longer physical context and RESTORE separately
+before adopting a model route. Next consumer of x_4n4aw6 is
+this HTTP contrast. j_gf9h_0 remains the verified control
+and the supplier of the unchanged units.
