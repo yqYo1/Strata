@@ -72337,3 +72337,12 @@ fresh render for the retained worker. The original 11 files,
 the mixer after a second ownership and input check. Keep the
 capacity reference for public CLI and protocol qualification,
 dual link inputs, and existing G25 and upstream holds.
+
+##### History comparison artifact closure
+
+Retired /tmp/strata-row-mixer-77dsnqjp under the measurement
+lock after the repeated original source, product, process and
+consumer review. The first-use and restored measurements above
+use j_gf9h_0. Retain the upstream, dual and CLI artifacts for
+their recorded consumers. Keep the four history controls and
+validation hooks for the pending repeat comparison.
