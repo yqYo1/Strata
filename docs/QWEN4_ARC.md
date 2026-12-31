@@ -73685,3 +73685,34 @@ each specialization with one graph per width. Use parameter
 validation, clock, capacity, worker and kernel health checks
 throughout. Stop at the first failure. Diagnostic only. No
 new precision, context, throughput or adoption claim.
+
+##### Verifier receipt and FIFO event separation
+
+The first parity controller bc1b42d17c5f458bce429fbf171f657fc9a29b72
+exited 1 during the original cold worker. Both seven-request
+workers finished. The entire short signature was
+f6a1b534f13c25a03887e7af35355137d0cb81e89335737856535187cf4f35fc
+on both. Short PP captured widths 1/3/2/4. The 8-token case
+used 1/2/5/2/1 on TG, with 5 using the original graph.
+The other cases used 1 on TG. Both sets of 17 verifier rows
+matched on all 248320 scores, all state and all route checks.
+Specialized T1 and T2 captured ten visits with masks 6 and 7.
+Initial free 1261 MiB in all three workers.
+
+The original 32769 control produced 128 tokens, 78/151,
+50 windows and 12 batches with the expected state. Its last
+FIFO record was ROWVICTIMS 1 50 followed by ten zeros.
+row_service.exchange_pairs uses a prefix match for ROWVICTIM
+then requires an individual layer number. The totals record
+failed that requirement. No other 32K arm ran. No remaining
+worker or lock, no matching kernel fault. These data do not
+qualify the comparison or speed.
+
+Repeat the whole predeclared run and gates with the same
+binaries. Keep the G25 reader, a frozen dual build input,
+intact. Split the two event types in verify_proof. Require
+exactly one complete cold FIFO summary with mode 1 and no
+transfers or hits before window 64, and send all other
+events to the original strict checks. Test the combination
+and reject missing, duplicate and wrong-window summaries,
+malformed victim and truncated batch before launch.

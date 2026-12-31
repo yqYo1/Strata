@@ -131,9 +131,43 @@ def small(session, ids, fd, mode):
     return observations
 
 
+def victim_records(frame):
+    # Distinguish the FIFO totals from the G25 layer events. The pinned
+    # row_service reader predates the FIFO and prefix-matches ROWVICTIM.
+    # This cold request has 50 windows. Activation requires 64.
+    summary = re.findall(rb"^ROWVICTIMS.*$", frame, re.M)
+    check(summary == [b"ROWVICTIMS 1 50 0 0 0 0 0 0 0 0 0 0"] and
+          frame.count(b"ROWVICTIMS") == 1, ("cold FIFO totals", summary))
+    return frame.replace(summary[0] + b"\n", b"", 1)
+
+
+class ColdExchange:
+    def __init__(self, session):
+        self.read = session.read
+        self.session = session
+
+    def frame(self):
+        return victim_records(self.session.frame())
+
+
+def check_reader():
+    batch = b"Q4 swaps 1\nROWVICTIM 12\nQ4 swap 5 32 7 41 1939456\n"
+    total = b"ROWVICTIMS 1 50 0 0 0 0 0 0 0 0 0 0\n"
+    check(cold.exchange_pairs(victim_records(batch + total)) == [(b"12", b"5")],
+          "layer exchange with FIFO")
+    for bad in (batch, batch + total*2, batch + total.replace(b"50", b"51"),
+                batch.replace(b"ROWVICTIM 12", b"ROWVICTIM 12x") + total,
+                batch.replace(b"Q4 swaps 1", b"Q4 swaps 2") + total):
+        try:
+            cold.exchange_pairs(victim_records(bad))
+        except RuntimeError:
+            continue
+        raise RuntimeError("invalid exchange trace accepted")
+
+
 def full(session, profile, mode):
     wire = cold.request()
-    state, frame, _ = cold.cold(session, wire, profile, True, (32764,))
+    state, frame, _ = cold.cold(ColdExchange(session), wire, profile, True, (32764,))
     control.proof.base.fitted.coverage(frame, 2, 5, False, 32764)
     control.proof.counts(frame, 3, False, [(0, 32764)])
     check(hashlib.sha256(state[1]).hexdigest() ==
@@ -199,6 +233,7 @@ if __name__ == "__main__":
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
         signal.alarm(7800)
+        check_reader()
         guard(full=True)
         live.main(compare)
         guard(full=True)
