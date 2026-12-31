@@ -83,13 +83,16 @@ template <class T> struct Output {
     Output(sycl::queue &q, int size) : storage(q, size + 2 * Pad), copy(storage.size), gold(size) {}
     T *ptr() { return storage.data + Pad; }
     void fill(U8 byte) { storage.q.memset(storage.data, byte, storage.size * sizeof(T)); }
-    void read(U8 byte, bool baseline, const char *why) {
+    const T *pull(U8 byte) {
         const size_t bytes = storage.size * sizeof(T);
         storage.q.memcpy(copy.data(), storage.data, bytes).wait_and_throw();
         const auto *p = reinterpret_cast<const U8 *>(copy.data());
         for (size_t i = 0; i < 256; ++i)
             require(p[i] == byte && p[bytes - i - 1] == byte, "guard changed");
-        const T *v = copy.data() + Pad;
+        return copy.data() + Pad;
+    }
+    void read(U8 byte, bool baseline, const char *why) {
+        const T *v = pull(byte);
         if (baseline)
             std::memcpy(gold.data(), v, gold.size() * sizeof(T));
         else if (std::memcmp(gold.data(), v, gold.size() * sizeof(T))) {
@@ -269,7 +272,9 @@ struct Bench {
         verify(pos, false);
     }
 };
-static int run() {
+#include "draft_round.hpp"
+
+static int run(bool inspect) {
     require(!std::getenv("STRATA_DF2_ATTN") && !std::getenv("STRATA_DF2_ATTN_CHUNK"), "unexpected kernel override");
     sycl::queue q(
         sycl::gpu_selector_v,
@@ -293,6 +298,13 @@ static int run() {
     }
     std::printf("timer 8192 %ld\n", long(last - begin.ns));
     Bench bench(q);
+    if (inspect) {
+        for (int s : {0, 1, 24, 31, 32, 57, 2047, 2064, 32769, 34843, 1048568})
+            inspect_rounds(bench, s, false);
+        for (int s : {0, 1, 9, 24})
+            inspect_rounds(bench, s, true);
+        return 0;
+    }
     for (int s : {0, 1, 24, 31, 32, 56, 57, 63, 64, 2047, 2048, 2064, 34843, 1048568})
         bench.verify(s, s == 34843 || s == 1048568);
     bench.time(32769);
@@ -302,9 +314,9 @@ static int run() {
 }
 } // namespace row_tg::attention
 
-int main() {
+int main(int argc, char **argv) {
     try {
-        return row_tg::attention::run();
+        return row_tg::attention::run(argc == 2 && std::string(argv[1]) == "inspect");
     } catch (const std::exception &error) {
         std::fprintf(stderr, "attention trial failed: %s\n", error.what());
         return 1;
