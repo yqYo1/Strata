@@ -73648,3 +73648,40 @@ and on replay. Freeze its controller and gates before
 measurement. Retain the existing worker for fallback and the
 new one only for that comparison. This does not clear the
 warm history, mixer or lease holds.
+
+##### Verifier parity in a 1M process
+
+Build be549f5cd13a7b0d8df612b6263fb20a521a8d43 on G25 using verify_build.py and the exact
+row-v1 replay control. New worker manifest in verify_proof.py.
+Linked 173550080 bytes, SHA256
+86c8ce4b8e5dfd1eb63ce76b7fa877f436dfc6e1ba95b40987f508bb7b422605.
+Keep both workers through this comparison. Static scope is
+unchanged 1M, DFlash2, 2018 slots, NVFP4 with 20480 resident
+tokens, auto exchange, late FIFO 1, rank 0, upstream replay 0,
+PP MID2, SHIFT5, MIX3, QSA5, GDN2, BCS2, prompt cache 2.
+All arms use identical controls across tasks.
+
+Run the controller once. Use the original executable first
+(-2), then fully enabled 9, with seven small independent
+inputs on each. The short PP widths in order are 1, 3, 2,
+4, 4, 3, 1. Generate a single token except for the second
+width 4, where the worker generates eight. Change the first
+prompt token every time. Keep every verifier logit including
+unaccepted rows in the comparison. Require all four ordinary
+prompt captures plus independent captured TG widths as used,
+exact scores, output IDs, accepted state fields, per-layer
+GDN tags, routing and window sequence. Check request and
+process clocks independently of performance.
+
+After that run a fresh 32769-token summary with 128 generated
+tokens per arm, one request followed by four short PP calls.
+Run -2 then -1,0,1,2,3,4,6,9. Check all original text and
+draft counts, all 30 GDN layers, six state fields, PP
+transfers and readback, original ownership checks, verifier
+paths, visit and group counts, all layer routes, automatic
+exchange and placements. Check short widths 3, 1, 2, 4 after
+the captured TG calls. Require current modes and masks for
+each specialization with one graph per width. Use parameter
+validation, clock, capacity, worker and kernel health checks
+throughout. Stop at the first failure. Diagnostic only. No
+new precision, context, throughput or adoption claim.
