@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 import draft_projection as recipe
 from draft_projection import BUILD, SOURCE, ROOT, LOCK, check, command, env, git, digest
 
-HEADERS = ("draft_attention.py", "draft_attention.cpp")
+HEADERS = ("draft_attention.py", "draft_attention.cpp", "draft_round.hpp")
 
 
 def inputs():
@@ -208,7 +208,7 @@ def trial():
         check(record[0] == before and identity() == record, "build identity")
         start = int(time.time())
         p = subprocess.run(
-            [target],
+            [target, 'inspect'],
             cwd=tmp,
             env=environment,
             stdout=subprocess.PIPE,
@@ -230,7 +230,16 @@ def trial():
             ),
             journal[:500],
         )
-        analyze(out)
+        scans = [l.split() for l in out.splitlines() if l.startswith("scan ")]
+        positions = [0, 1, 24, 31, 32, 57, 2047, 2064, 32769, 34843, 1048568]
+        order = [(p, f, arm) for f, ps in enumerate((positions, (0, 1, 9, 24)))
+                 for p in ps for arm in range(-1, 8)]
+        check(len(scans) == len(order) and out.count("witness ") == 9, "phase coverage")
+        for line, case in zip(scans, order, strict=True):
+            check(len(line) == 20 and tuple(map(int, line[1:4])) == case, "case")
+            check(int(line[14]) == case[1] * 640, "basis coverage")
+            if case[2] == -1:
+                check(all(float(x) == 0 for x in line[4:14]), "reference")
         print("draft attention checks complete")
 
 

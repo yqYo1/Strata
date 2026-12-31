@@ -72686,3 +72686,30 @@ unit alone and all combinations, compare to linked dispatch
 and to regenerated 0 again. Check SLM savings against extra
 shuffles, total graph time and possible compiler spill warnings.
 Revisit the larger verifier path if gains remain small.
+
+##### Register exchange parity stop and controlled score probe
+
+42f5384a4531a2f91c0a8f537fa5960bcaf62b15, December 31 UTC.
+Generated 14014 bytes e2a59d8f4d792e910ca09507e6ab54585fc97284711ca2181e6b3f420e6f8d3b,
+object 31349121a520b89b91f57108a6a98b4dafb1d196c4a6f53cfa5b4efbf35022e5,
+component 5802640 bytes 756404b294ec7d05541dc8a1d2477006653238834c0ad5dbb6815b9416f749df.
+Empty history passed. At position one the first reported
+difference was partial 4031 (chunk zero, group zero, query
+31, denominator) 5.126186848 vs 5.126187325. One binary32
+step. The original checker does not identify the mask or
+layer. No timing eligible. No matching GPU fault in the
+manual journal check. The controller verified the published
+inputs and final hash before launch, then released temporary
+products on failure.
+
+Run the unchanged generated graph as a diagnostic only. Repeat
+each arm with opposite poisons at 11 positions including wrapped
+and stale tags. Count per mask and state differences separately
+in max, denominator, numerator, signed codes and scales. Require
+intact guards, legal finite values and same-arm byte repeatability.
+For contexts 0,1,9,24 set V columns 0..31 to one-hot key IDs.
+The single 32-key tile gives each pre-normalization probability
+directly. Check causal support and compare the denominator with
+four FP32 parenthesizations and a double sum. Record all outcomes.
+A rounding explanation requires examining the numerator and
+maximum as well. No change to parity or timing gates.
