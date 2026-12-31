@@ -217,10 +217,7 @@ struct Case {
             });
             q.parallel_for(sycl::nd_range<3>({1, size_t(n), size_t(sh.n_head * THREADS)}, {1, 1, THREADS}),
                            [=](sycl::nd_item<3>) {
-                if constexpr (Mask & 1)
-                    attn_merge_active_kernel(scratch, m, l, chunks, y, stride, s);
-                else
-                    attn_merge_kernel(scratch, m, l, chunks, y, stride);
+                attn_merge_active_kernel(scratch, m, l, chunks, y, stride, s);
             });
         }
     }
@@ -349,6 +346,25 @@ struct Bench {
         verify(kind);
     }
 };
+static void levels(sycl::queue &q) {
+    Data<U32> bits(q, 4096);
+    auto *result = bits.gpu.data;
+    q.memset(result, 0xff, 4096 * sizeof(U32));
+    q.parallel_for(sycl::range<1>(4096), [=](sycl::id<1> i) {
+        const int n = i[0];
+        const float x = table_code(n & 15) * table_scale(n >> 4);
+        result[n] = sycl::bit_cast<uint32_t>(x);
+    });
+    q.memcpy(bits.cpu.data(), result, 4096 * sizeof(U32)).wait_and_throw();
+    constexpr int mag[] = {0, 1, 2, 3, 4, 6, 8, 12};
+    for (int n = 0; n < 4096; ++n) {
+        const int u = n >> 4;
+        const double scale = u < 127 ? std::ldexp(double((u & 7) + (u < 8 ? 0 : 8)), std::max(1, u >> 3) - 11) : 0;
+        const float x = float(((n & 8) ? -1 : 1) * mag[n & 7] * scale);
+        require(!std::memcmp(&bits.cpu[n], &x, 4), "NVFP4 conversion");
+    }
+    std::printf("NVFP4 4096\n");
+}
 static int run() {
     require(!std::getenv("STRATA_SYCL_QSA_CHUNK_DOWN") &&
                 !std::getenv("STRATA_SYCL_QSA_VALUE8_K8_VEC") &&
@@ -374,6 +390,7 @@ static int run() {
         last = now.ns;
     }
     std::printf("timer 8192 %ld\n", long(last - begin.ns));
+    levels(q);
     for (int width : {2, 3, 1, 4}) {
         Bench bench(q, width);
         bench.verify(0);
