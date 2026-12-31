@@ -16,14 +16,37 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-29 06:13:51 UTC / December 29 15:13:51 JST. Fetched main and verified HEAD, main, the release and its peeled tag. No new commits. |
-| Observed upstream | `464a7bde8c67caf98a65a971fa8bc9856720941c` |
-| Published release at that check | v0.2.44 at the observed main commit |
-| Next check at the approximate 48-hour cadence | 2026-12-31 06:13 UTC / December 31 15:13 JST |
+| Last actual check | 2026-12-31 05:51:23 UTC / December 31 14:51:23 JST. Fetched main and the three annotated releases. HEAD, main, published release and peeled tag agree. |
+| Observed upstream | `03bfd7fa6b43cb5cde8f060b01ffb526eda0d7b3` |
+| Published release at that check | v0.2.47 at the observed main commit |
+| Next check at the approximate 48-hour cadence | 2027-01-02 05:51 UTC / January 2 14:51 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+Since v0.2.44 (`464a7bde8c67`), v0.2.45 (`233fe3b3d560`),
+v0.2.46 (`d339af10f773`) and v0.2.47 add 453, 18 and 177
+commits. The interval has 3322 changed paths without rename
+detection. Engine accounts for 1288, app 1611, terminal 318,
+tools 60, docs 34, CI 7 and root 4. The MIT SYCL tree
+`0c640d83e0c23ab1c37f2058a6433895f9ac1771` has 108 changed
+paths across 36 commits. Both the existing independent ghq
+clone and the fork's upstream remote have the target. Neither
+working tree was switched.
+
+| Slice | Status at this check |
+| --- | --- |
+| Launch, settings, host, desktop and cards | Pending. Check launch-plan resolution, caller detail persistence and Flash-Next capability limits including b0b453b272. |
+| Terminal service, control, installer, CLI, tools and tests | Pending. Check Intel free-memory selection (441332ec2b), API parity and configuration propagation before importing. Keep excluded models disabled. |
+| SYCL slot offsets | Inspect the regrow and retained-graph fix 30cc510d85 for applicable ownership transitions. The current serial experiment uses fixed slots. Test expansion separately before enabling elastic behavior. |
+| Qwen4 TG | At the pinned target, engine/sycl/src/core/native_head.cpp:189-195 opts only 14/13/12 into Wave-4 host prewarm. Type 8 (Unbound Q8_0) skips it. verify.cpp:2912-2924 prioritizes a ready bitplane head. Evaluate that actual Q8 path separately, including draft and sampling. Do not assume 561c4db04d accelerates this model. |
+| Qwen4 PP and Flash-Next | Check slot lifetimes, prompt staging extents and geometry dispatch independently in the unmodified SYCL build. Keep the previously measured fork routes. |
+
+Full function and retirement review, provenance checks for imports,
+unmodified default and hardware-tuned measurements, and all previous
+holds remain open. The G25 component and fitted worker results measure
+the fork only. No source from this interval in those comparisons.
 
 From v0.2.42 to v0.2.44, 48 commits changed 256 paths without
 rename detection. The 159 engine paths concern other model trees
