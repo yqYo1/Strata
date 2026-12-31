@@ -1,6 +1,7 @@
 """Exercise a verified PP scratch worker on an ordinary three-task Harbor session."""
 
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -54,14 +55,14 @@ def coverage(data, sweeps, mask):
     return total, eligible, active
 
 
-def review(data, profile, rows, trials, mask):
+def review(data, profile, rows, trials, mask, width, inspect):
     check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped|"
                         rb"stall report|watchdog abort|^FATAL |^ERR |^ROWBYTE(?:DIFF|OK) |"
                         rb"^Q4 routes |^strata decode timing:|^ROWEDGE |^ROWSLAB", data, re.M | re.I),
           "worker fault or diagnostic path")
     check([t["task"] for t in trials] == list(suite.row_coding.TASKS), "three tasks")
     suite.row_coding.report(data, rows, trials, check, reserve=0)
-    plans, sweeps = public.prefill(data, profile, 16384)
+    plans, sweeps = public.prefill(data, profile, width)
     passes = [p for r in rows for p in r["passes"]]
     check(len(plans) == len(passes) and all(plan[1] <= p["read"] for plan, p in zip(plans, passes)),
           "coding PP accounting")
@@ -71,27 +72,28 @@ def review(data, profile, rows, trials, mask):
     duration_us = [sum(p["cpu"][phase][0] for p in passes) for phase in ("pp", "tg")]
     check(0 < clock_ns < 10*min(duration_us), "observer cost")
     coverage(data, sweeps, mask)
+    if inspect:
+        inspect(data, passes)
 
 
-def trial(_, ids, overlay, *, mask, identity):
+def session(overlay, identity, *, policy, stage, environment, mask, width=16384, inspect=None):
     # dual_http is part of the pinned build recipe. Leave its legacy
     # two-switch experiment intact. Use its ordinary coding configuration
-    # with the separately authenticated executable and one PP option.
+    # with the separately authenticated executable and the tested policy.
     check(overlay == public.live.packed.ORIGINAL, "row-v1")
-    validate(mask)
     profile = public.ColdProfile(public.live.PROFILE, mixed=False)
     available = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
     check(available >= 62*1024**2, "RAM")
     key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="strata-row-http-") as d, tempfile.TemporaryFile() as log:
         tmp = Path(d)
-        cmd, child, cfg = public.serve_options(proof.work(), overlay, tmp, key, 16384, coding=True)
+        cmd, child, cfg = public.serve_options(stage, overlay, tmp, key, 16384, coding=True)
         # Require the exact same execution policy as the two long texts.
         args = [pp_link.CAPACITY/"strata", "--serve", *cfg["args"]]
         before = child.copy()
-        Stage(mask).configure(args, child)
+        policy.configure(args, child)
         check([str(args[0]), *args[2:]] == [cfg["exe"], *cfg["args"]]
-              and child == dict(before, STRATA_ROW_PP_E2M1=str(mask))
+              and child == {**before, **environment}
               and cfg["max_tokens"] == 0 and cfg["reasoning_budget_tokens"] == 262144
               and cfg["answer_budget_tokens"] == 131072, "coding settings")
         worker = Path(cfg["log"])
@@ -114,7 +116,7 @@ def trial(_, ids, overlay, *, mask, identity):
                                                 cfg["model_name"], identity)
             suite.pressure(start, suite.load_counters(pid))
             check(proc.poll() is None and log.tell()+worker.stat().st_size < public.CAP, "worker health")
-            review(public.collect(proc, log, worker), profile, rows, trials, mask)
+            review(public.collect(proc, log, worker), profile, rows, trials, mask, width, inspect)
         finally:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGTERM)
@@ -123,12 +125,37 @@ def trial(_, ids, overlay, *, mask, identity):
                 except subprocess.TimeoutExpired:
                     os.killpg(proc.pid, signal.SIGKILL)
                     proc.wait(30)
+
+
+def trial(_, ids, overlay, *, mask, identity):
+    validate(mask)
+    session(overlay, identity, policy=Stage(mask), stage=proof.work(),
+            environment={"STRATA_ROW_PP_E2M1": str(mask)}, mask=mask)
     validate(mask)
 
 
-def main():
-    paths = validate(0)
-    names = [f"{sys.argv[1][:12]}-bytes-{i}-{m}" for i, m in enumerate((0, 7, 7, 0), 1)]
+def compose():
+    # Harbor probes the package manager in the unmodified task image.
+    # Provider status text mixed into stdout corrupts that probe.
+    home = suite.row_coding.harbor.HOME
+    check(Path.cwd() == home and home.stat().st_mode & 0o077 == 0, "private working directory")
+    pins = {
+        "compose.conf": "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623",
+        "pc/bin/podman-compose": "59c2ef5bd7787275b71abf60758d6e7adad677d37ccba138ef12a700f172f3ee",
+        "pc/lib/python3.12/site-packages/podman_compose.py":
+            "10df1662477a673dc803c03e89c1bc1fba6c8c091e716fb6c7dd09c0081e1255",
+    }
+    for name, expected in pins.items():
+        check(hashlib.sha256((home/name).read_bytes()).hexdigest() == expected, name)
+    os.environ["CONTAINERS_CONF_OVERRIDE"] = str(home/"compose.conf")
+    version = subprocess.run(["podman", "compose", "version"], capture_output=True, check=True, timeout=30)
+    check(not version.stderr and version.stdout.splitlines() ==
+          [b"podman version 4.9.3", b"podman-compose version 1.6.0"], "quiet compose provider")
+
+
+def compare(paths, label, order, trial):
+    compose()
+    names = [f"{sys.argv[1][:12]}-{label}-{i}-{m}" for i, m in enumerate(order, 1)]
     allowance = 300
     check([p.name for p in paths] == ["cancel-async-tasks", "log-summary-date-ranges", "regex-log"],
           "session order")
@@ -140,14 +167,20 @@ def main():
             job = f"row-{name}-session-{path.name}"
             check(not (Path("jobs")/job).exists() and not Path(job+".log").exists(), "existing trial")
 
-    def compare(run):
-        for name in names:
+    def compare_sessions(run):
+        for name, mode in zip(names, order, strict=True):
             check(signal.getitimer(signal.ITIMER_REAL)[0] > allowance, "whole session allowance")
+            compose()
             print("coding start", name, flush=True)
             start = time.monotonic()
-            run(public.live.packed.ORIGINAL, test=trial, mask=int(name[-1]), identity=name)
+            run(public.live.packed.ORIGINAL, test=trial, mask=mode, identity=name)
+            compose()
             print("coding complete", name, time.monotonic()-start, flush=True)
-    public.live.main(compare)
+    public.live.main(compare_sessions)
+
+
+def main():
+    compare(validate(0), "bytes", (0, 7, 7, 0), trial)
 
 
 if __name__ == "__main__":
