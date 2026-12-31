@@ -74419,3 +74419,56 @@ or speed claim from a build or a clean diagnostic alone.
 Retain one candidate for those comparisons with j_gf9h_0 as
 its unchanged verified control. Revisit retention after the
 first failure or completed comparison.
+
+##### Short PP build receipt
+
+c11194dfcbab1f608934cbad7a0621d548884c9a built /tmp/strata-row-front-d1l8bc8l
+with all 13 products (182158885 B). Exact sizes and SHA-256
+in front_probe.py. strata 172710856 B
+200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157.
+Checked every product. Of the six rendered sources only
+generate.cpp and prefill.cpp differ from j_gf9h_0. Recompiled
+all six, so do not assume object identity. The standalone
+label guard passed (88280 B, SHA-256
+5a80f01aad5cccdab912a9b4af62831812a2f8349c4ea3030a95e32e141c2a84).
+The compiler warned on the existing Swap default constructor
+instantiated for vector resize. The measured aggregate insertion
+paths initialize layer and the resize branch only shrinks this
+vector with the configured nonnegative swap limit. No new
+warning at the short path. This is a build check only.
+
+##### Short PP repeat with independent route evidence
+
+Use front_probe.py with the signed front_build.py sources,
+controller and all product hashes. The inputs and four-label
+stream are exactly the first ten original suffix_cases.py
+documents. Require the 14-record SHA-256
+e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f
+from the independent earlier replays. This is a regression
+witness, not evidence that the historical answer is correct.
+Keep the 1M configuration above and cache 2. MID2, SHIFT5 and
+MIX3 are selected for the entire process. Expect two short
+chunks, 160 actual mixer bypasses, 20 packed attention calls
+and the complete BCS2 expert transfer at each segment. Check
+each partial final chunk and the separate verifier suffix.
+Use the identical deterministic label fixture as before.
+As in that diagnostic, freeze expert placement by setting
+the exchange interval to zero and use 1/4 generated labels.
+The serial server's unchanged default high/low policy remains
+available. Restore automatic exchange for the service tests.
+
+Run four fresh workers with the same request set.
+Observe routes on, off, off, on. Run 0..9 twice, then 9..0
+twice. Include the separate prefix priming call when specified.
+Compare complete committed logits, aligned keys, window
+sequence, six active state fields, all 30 GDN signatures and
+actual transfer plan per document. On the outer pair compare
+the route ID and FP32 probability hashes at each of 40 layers.
+These are compact locators and can collide. No device replay
+or new synchronization. Print all deviations before rejecting
+the affected comparison. Stop on first mismatch, asset, build,
+driver, execution, finite-value, configuration or accounting
+failure. A 5400 s controller bound and 5600 s outer limit.
+This screen does not time the proposed optimization, prove
+absence of intermittent errors or clear the full-model
+quality, service, physical-context or stability requirements.
