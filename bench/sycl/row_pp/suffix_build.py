@@ -115,7 +115,11 @@ int main() {
 
 def render():
     unit.validate(FILES)
-    base = capacity.render()
+    return adapt(capacity.render())
+
+
+def adapt(base):
+    """Apply identical PP segment and scorer guards to a compatible serial entry."""
     anchor = "        auto lm_plan_for = [&](const PfPart& p, int64_t tokens,"
     check(
         base.count(anchor) == 1
