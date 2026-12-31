@@ -54,14 +54,14 @@ def coverage(data, sweeps, mask):
     return total, eligible, active
 
 
-def review(data, profile, rows, trials, mask):
+def review(data, profile, rows, trials, mask, width, inspect):
     check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped|"
                         rb"stall report|watchdog abort|^FATAL |^ERR |^ROWBYTE(?:DIFF|OK) |"
                         rb"^Q4 routes |^strata decode timing:|^ROWEDGE |^ROWSLAB", data, re.M | re.I),
           "worker fault or diagnostic path")
     check([t["task"] for t in trials] == list(suite.row_coding.TASKS), "three tasks")
     suite.row_coding.report(data, rows, trials, check, reserve=0)
-    plans, sweeps = public.prefill(data, profile, 16384)
+    plans, sweeps = public.prefill(data, profile, width)
     passes = [p for r in rows for p in r["passes"]]
     check(len(plans) == len(passes) and all(plan[1] <= p["read"] for plan, p in zip(plans, passes)),
           "coding PP accounting")
@@ -71,27 +71,28 @@ def review(data, profile, rows, trials, mask):
     duration_us = [sum(p["cpu"][phase][0] for p in passes) for phase in ("pp", "tg")]
     check(0 < clock_ns < 10*min(duration_us), "observer cost")
     coverage(data, sweeps, mask)
+    if inspect:
+        inspect(data, passes)
 
 
-def trial(_, ids, overlay, *, mask, identity):
+def session(overlay, identity, *, policy, stage, environment, mask, width=16384, inspect=None):
     # dual_http is part of the pinned build recipe. Leave its legacy
     # two-switch experiment intact. Use its ordinary coding configuration
-    # with the separately authenticated executable and one PP option.
+    # with the separately authenticated executable and the tested policy.
     check(overlay == public.live.packed.ORIGINAL, "row-v1")
-    validate(mask)
     profile = public.ColdProfile(public.live.PROFILE, mixed=False)
     available = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
     check(available >= 62*1024**2, "RAM")
     key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="strata-row-http-") as d, tempfile.TemporaryFile() as log:
         tmp = Path(d)
-        cmd, child, cfg = public.serve_options(proof.work(), overlay, tmp, key, 16384, coding=True)
+        cmd, child, cfg = public.serve_options(stage, overlay, tmp, key, 16384, coding=True)
         # Require the exact same execution policy as the two long texts.
         args = [pp_link.CAPACITY/"strata", "--serve", *cfg["args"]]
         before = child.copy()
-        Stage(mask).configure(args, child)
+        policy.configure(args, child)
         check([str(args[0]), *args[2:]] == [cfg["exe"], *cfg["args"]]
-              and child == dict(before, STRATA_ROW_PP_E2M1=str(mask))
+              and child == {**before, **environment}
               and cfg["max_tokens"] == 0 and cfg["reasoning_budget_tokens"] == 262144
               and cfg["answer_budget_tokens"] == 131072, "coding settings")
         worker = Path(cfg["log"])
@@ -114,7 +115,7 @@ def trial(_, ids, overlay, *, mask, identity):
                                                 cfg["model_name"], identity)
             suite.pressure(start, suite.load_counters(pid))
             check(proc.poll() is None and log.tell()+worker.stat().st_size < public.CAP, "worker health")
-            review(public.collect(proc, log, worker), profile, rows, trials, mask)
+            review(public.collect(proc, log, worker), profile, rows, trials, mask, width, inspect)
         finally:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGTERM)
@@ -123,12 +124,17 @@ def trial(_, ids, overlay, *, mask, identity):
                 except subprocess.TimeoutExpired:
                     os.killpg(proc.pid, signal.SIGKILL)
                     proc.wait(30)
+
+
+def trial(_, ids, overlay, *, mask, identity):
+    validate(mask)
+    session(overlay, identity, policy=Stage(mask), stage=proof.work(),
+            environment={"STRATA_ROW_PP_E2M1": str(mask)}, mask=mask)
     validate(mask)
 
 
-def main():
-    paths = validate(0)
-    names = [f"{sys.argv[1][:12]}-bytes-{i}-{m}" for i, m in enumerate((0, 7, 7, 0), 1)]
+def compare(paths, label, order, trial):
+    names = [f"{sys.argv[1][:12]}-{label}-{i}-{m}" for i, m in enumerate(order, 1)]
     allowance = 300
     check([p.name for p in paths] == ["cancel-async-tasks", "log-summary-date-ranges", "regex-log"],
           "session order")
@@ -140,14 +146,18 @@ def main():
             job = f"row-{name}-session-{path.name}"
             check(not (Path("jobs")/job).exists() and not Path(job+".log").exists(), "existing trial")
 
-    def compare(run):
-        for name in names:
+    def compare_sessions(run):
+        for name, mode in zip(names, order, strict=True):
             check(signal.getitimer(signal.ITIMER_REAL)[0] > allowance, "whole session allowance")
             print("coding start", name, flush=True)
             start = time.monotonic()
-            run(public.live.packed.ORIGINAL, test=trial, mask=int(name[-1]), identity=name)
+            run(public.live.packed.ORIGINAL, test=trial, mask=mode, identity=name)
             print("coding complete", name, time.monotonic()-start, flush=True)
-    public.live.main(compare)
+    public.live.main(compare_sessions)
+
+
+def main():
+    compare(validate(0), "bytes", (0, 7, 7, 0), trial)
 
 
 if __name__ == "__main__":
