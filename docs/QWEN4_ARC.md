@@ -71443,3 +71443,57 @@ short PP numerical hold before changing the route. There was
 zero coverage of the long PP attention or channel changes.
 Next isolate the full-size mixer at 32K with fixed work and
 move TG victim policy initialization below the PP boundary.
+
+##### Fit the PP channel mixer and separate TG policy selection
+
+The Pi trial cleanup above removed the checked 192 files after
+publication of the compact records. No other trial trees removed.
+
+Carry the two full-size GRF 256 component winners from
+5e731b37a825894607a734c86b43d2a873c5afe1 into the sealed
+single-card G25 service. The most recent real PP with the
+fitted attention layout reaches roughly 2400 tok/s on cold
+32K. It needs about 0.6 s less to exceed 2500. The projection
+and combination benchmark suggests 0.48 s for 1200 calls if
+fully exposed. The fused option removes 150 GiB of logical
+intermediate writes and reads. Actual DRAM savings are
+unknown. The PP weights, activations, rounding and all TG
+kernels, cache ownership and launches remain unchanged. New
+source is local, based on the two checked component paths
+and the fork's existing PP and TG glue.
+
+Run upmix_build.py using the victim_build.py recipe and
+the same pinned five translation units and link set, replacing
+only the PP caller and the entry renderer. Preserve the
+existing Qwen and Flash-Next paths outside this experiment.
+One selector at the PP call covers full 2048 rows.
+The last 2045 rows use the old path. Use the archived
+materialized up projection, then separately move injection
+after the channel mix to prepare for fusion, then use the
+fused kernel. Keep diagnostics separate. Guard compatibility
+and report full, tail and checked counts. Use explicit
+non-contracted arithmetic inside the ESIMD kernel.
+
+The first-use Japanese PP hold on the TG-only FIFO motivates
+moving construction and selection of that policy after PP and
+the TG start timestamp. This change applies to all arms.
+Measure TG accounting including first use. Keep the learned
+main cache and FIFO release boundaries. Compare both FIFO
+settings under this same late selection and assess their PP,
+handoff and TTFT independently. No attribution to a faster
+constructor, no vocabulary or task input to the policy.
+Keep the usual DFlash2 rank. The Pi trial on different
+completions cannot settle the fixed-trace PP carryover.
+
+Temporary third generation for this coherent build only.
+The validated capacity worker remains the underlying CLI
+and HTTP control and the existing victim worker the exact
+measured 0/4 TG reference. Preserve both through applicable
+validation of the new candidate. Retire a failed candidate
+after preserving failure evidence. On successful service
+equivalence select the late worker as the next comparison
+base and retire the superseded victim build after checking
+its own inputs and consumers, before another candidate.
+The original G25 link and provenance holds are unchanged.
+No timing from this build step. Verify actual model outputs
+and exchange history before the matched timing comparison.
