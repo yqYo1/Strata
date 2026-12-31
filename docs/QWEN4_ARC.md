@@ -74360,3 +74360,62 @@ access. Their identities and start times predate the worker.
 Keep the fitted j_gf9h_0 control, its named link inputs and
 public capacity and G25 fallbacks for short PP and continuity.
 Earlier provenance and upstream holds remain unchanged.
+
+Under the exclusive measurement lock, repeated the recovery,
+consumer and ownership check at 6a249c1ed0e622f192dbb6bee47cae8058c41c33
+then removed only the seven listed x_4n4aw6 products and
+their empty directory. Confirmed the fitted control survived.
+The pair results and index reached main at 6699540802062d2ed2c452b060be1122deeadd4f.
+
+##### Reopen 1025 to 2048 fresh PP rows on the fitted service
+
+The four Pi sessions had 133 API requests, all using the short
+path. The 18 reads above 1024 took 283.957 s of 455.834 s PP.
+An API read need not be one PP segment. The engine splits on
+checkpoint and message boundaries and reserves the final ID
+for generation. Use actual segments and report their spans.
+The existing path repeatedly runs small verifier batches, with
+serial per-layer GPU and CPU expert work. The alternative pays
+a large bounded H2D cost. The previous short trial requested
+17.84 to 17.85 GB per sweep plus about 1.45 GB of refill,
+roughly 3 to 4 s at the observed 5 to 6.5 GB/s if exposed.
+Overlap, graph costs and background load vary. Do not treat
+that calculation as measured critical path or extrapolate
+a short speed to the 32K throughput goal.
+
+Build the independent front_build.py worker from the six
+rebuild_build units above, with the same frozen G25, dual,
+capacity and compiler inputs. Use the owned suffix_build
+policy and forced-label checks on the fitted generator.
+The serial 1M production settings stay common. Select within
+the engine by PP segment count. The study switch
+STRATA_ROW_PP_SUFFIX=0/1 controls the experiment across all
+requests. Zero keeps the original policy. One admits a fresh
+1025..2048 segment at TC1024 with the same physical capacity,
+two chunks, original partial channel work and packed QSA.
+Neither chunk can run a 2048-row mixer. Count the 160 actual
+partial calls, including W=2048. The 2048 preference, long
+window, MID2, MIX3, SHIFT5, DFlash2, expert exchange, TG
+implementation, graph and placement remain unchanged. No
+shortening of model context or user output. The optional
+short-only diagnostic hashes existing synchronized route ID
+and FP32 weight copies at every layer before dispatch. It
+does not witness the following expert product.
+
+Original design in this fork. The two previous timing stops
+remain. In one case two projection results matched old Down
+plane bytes. In the other, a 1027-row direct path differed
+by GDN layer 13 even though it never read those planes.
+Neither can be excused as ordinary FP variation. Recheck
+both exact cases. Compare identical draws first, with and
+without route observation and in fresh and reused workers.
+Compare all committed logit rows, active state and accepted
+labels, not just the chosen IDs. Separately compare the
+two arithmetic paths with full-model quality metrics. Check
+the 1024/1025 and 2048/2049 boundaries, checkpoint and
+re-loan behavior, STOP and unchanged 32K work. Freeze each
+controller and thresholds before launch. No serving change
+or speed claim from a build or a clean diagnostic alone.
+Retain one candidate for those comparisons with j_gf9h_0 as
+its unchanged verified control. Revisit retention after the
+first failure or completed comparison.
