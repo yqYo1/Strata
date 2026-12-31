@@ -72505,3 +72505,54 @@ At current acceptance the entire windows need to be shorter
 than 15.27 and 14.64 ms. Preserve the generation holds.
 Target GPU service independently of CPU scheduling. No
 change to selection, qualification or speed records.
+
+### Qwen4 Unbound DFlash2 decode attention component plan
+
+The preceding 32K cache replay diagnosis puts draft around
+4.4 ms/window even on the less delayed repeats. The projection
+and ranking tests do not isolate the five attention pairs.
+The pinned G25 Qwen4 dispatch is causal, eight rows, 16/2
+heads, head dimension 128, window 2048 and ring 2064. At a
+full window the five stages request about 42 MB of FP32 K/V
+reads counting the two query groups per KV head and about
+0.67 GFLOP for QK/PV before padding. The first submission
+has 132 groups of 256 with about 42 KiB of local storage each,
+five workgroup barriers per active 32 keys and stride-two
+float4 access across lanes. Synchronization and shared local
+memory throughput are candidates. Occupancy, bank conflicts
+and physical traffic are unknown.
+
+Use row_tg/draft_attention.py HEAD as in draft_rank.py. Reuse
+the pinned compiler, objects, build guards and queue settings.
+Generate isolated variants directly from the MIT Niko G25
+DFlash2 kernel with the license, keeping its CK64 SG16 math,
+causal mask and final merge. No XeStrata input. Compare the
+linked worker kernel (-1), regenerated 0 and all seven subsets
+of removing the pre-V barrier after the earlier score barrier
+(1), assigning keys to lanes in two contiguous runs (2) and
+assigning PV dimensions the same way while restoring their
+original output order (4). Softmax and V load touch disjoint
+arrays. Preserve both K completion and V publication barriers.
+
+Five disjoint synthetic layers per graph. Require bit identity
+for every partial, scale and signed code with different poisons
+and intact guards. Compare two rows per layer independently
+to FP64 within 0.501 quantization steps plus 2e-6. Include empty
+history, tile and chunk boundaries, epoch and position holes,
+ring wrap and last legal block. Stop on discrepancy, wrong
+device, failed identity or driver fault. Time full tags at
+32769 and 1048568. Check outputs before and after each.
+For each depth two rounds of cyclic nine by nine then reversed
+order, per entry one warm and 16 timed replays followed by a
+wait. Keep wall, process CPU and context switches. Minimum
+2 ms per batch, two timer calls under 1 percent.
+
+At both depths and in each direction require lower median,
+positive median paired saving and at least 10/18 matched row
+wins vs linked and for each constituent addition vs the subset
+without it, including individually vs 0. Inspect control drift
+and require at least 0.1 ms/window saved vs both controls in
+each stratum for a new integration proposal. Preserve all
+unit results. This isolates TG arithmetic and synchronization.
+It cannot qualify a model or predict overlap. Delete temporary
+products on exit as in draft_rank. Preserve the working model.
