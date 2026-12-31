@@ -71944,3 +71944,65 @@ ms respectively. This does not explain the sign of either
 earlier paired regression. Keep all prior phase holds. Select
 a PP-only trial of wider projection and ring updates on the
 retained quantized log with the real history timestamps.
+
+##### Bounded PP history replay
+
+Target the 2043 row case. Each repeated request uploads
+4184064 code bytes, 523008 scale bytes, 8172 position bytes,
+1046016 RoPE bytes and 128 bytes of metadata. The requested
+5.76 MB alone would cost about 0.89 ms at the measured
+6.49 GB/s large-copy rate. The small-pageable-copy rate and
+actual PCIe traffic are unknown. Current PP asks for 256 table
+copies, 1280 projection submissions and 1280 ring updates.
+The five layers of two 256 by 2048 projections need about
+10.71 billion integer multiply-accumulates before scaling
+and reductions. Do not interpret service time as a
+compute or bandwidth ceiling. Test larger work per submission
+while keeping arithmetic and history unchanged.
+
+Use rebuild_build.py with the same G25 recipe as 3cd77b7e18,
+compiling its five generated translation units and the
+modified core/dflash2.cpp with its own original recipe.
+No class or header change. Own implementation using the
+pinned Niko MIT backbone and the existing fork PP primitives.
+No third party implementation. Select PP history once at
+load, independent of the TG graph and PP mixer. Keep original
+log extraction, CPU RoPE batches, epoch and the checked wait
+before publishing slot positions. Fail the trial on a replay error
+to exclude cold restarts. Use only rb_q_ staging
+for new device workspace. All positions and scales remain
+in their existing separate buffers.
+
+- 0 uses original record_kv and 8 row tables.
+- 1 uses 128 row code/table panels, prebound weight views and
+  layer order within each panel to reuse the output scratch.
+  Keep the 8 row projection kernels and 8 row ring writes.
+  This binding and panel order implements the common staging
+  prerequisite for independent changes to both consumers.
+- 2 adds panel projection alone to 1. 3 adds panel ring
+  writes alone to 1. 4 combines 2 and 3. Preserve 0 through
+  eight actual rows. Measure 1/0, 2/1, 3/1, 4/2, 4/3 and
+  the combined path against 0. No change to DFlash2 decode,
+  draft acceptance, expert exchange or the PP mixer.
+
+Temporarily retain a third worker for this comparison.
+v_oqf1bn supplies the full-context CLI reference and public
+protocol admission. 77dsnqjp is the measured PP and late TG
+reference. The dual set supplies link inputs only. Keep
+both references pending the new worker's applicable validation.
+After the comparison commit the outcome and retire either
+the extra candidate or the superseded mixer, after original
+recipe and dependency checks and before another build.
+The G25 and older provenance holds remain open.
+
+Before timing, require two independent full HTTP tasks with
+the original cache reuse and correct long answers. Check all
+four proposed implementations against an original rebuild on
+both live histories. Compare all five layers of both K and V,
+all 2064 tags and unmodified slots by bits, including poisoned
+selected cells and non-contiguous positions with 9, 16, 127,
+128 and 129 through 135 rows. Require finite selected reference
+cells and correct epoch. Verify original main exchange, PP
+and TG controls including the separate late FIFO with
+no fault. No clean rate from proof. Pin the new image and
+controller before execution. Stop at the first failure.
