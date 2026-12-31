@@ -234,7 +234,7 @@ def service(data, rows, task):
         )
 
 
-def trial(_, ids, overlay, *, task, probe):
+def trial(_, ids, overlay, *, task, probe, replay=None):
     check(overlay == public.live.packed.ORIGINAL, "row-v1")
 
     def request(proc, key, pid, model):
@@ -272,6 +272,7 @@ def trial(_, ids, overlay, *, task, probe):
         chunks = data[:boundary.end()], data[boundary.end():]
         carry = []
         traces = [[], []]
+        packets = []
         for i, (row, chunk) in enumerate(zip(rows, chunks, strict=True)):
             buf, counts, volume = demand.pack(chunk, profile, row, carry=carry, trace=traces[i])
             check(
@@ -280,10 +281,15 @@ def trial(_, ids, overlay, *, task, probe):
                 and (*counts[2:6], volume, *counts[7:]) == REFERENCE[task][i],
                 "exact route, main placement and traffic",
             )
-        return profile, traces
+            if replay:
+                packets.append(buf)
+        return profile, traces, packets
 
-    profile, traces = public.drive(probe.work, overlay, 16384, request, review, instrument=probe)
-    compare(task, profile, traces)
+    profile, traces, packets = public.drive(probe.work, overlay, 16384, request, review, instrument=probe)
+    if replay:
+        replay(task, profile, traces, packets)
+    else:
+        compare(task, profile, traces)
 
 
 def main():

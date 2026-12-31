@@ -27,7 +27,7 @@ def inputs():
     check(os.environ["STRATA_ROW_DUAL"] == os.environ["STRATA_ROW_OBSERVER"], "unexpected observer base")
 
 
-def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render=None):
+def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render=None, decode_units=()):
     check(not (sweep_header and prefill_view) or entry_render, "pair the sweep and its PP entry")
     check(not entry_render or sweep_header or prefill_view, "entry requires a paired PP source")
     inputs()
@@ -81,12 +81,25 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
         gen_src.write_text(entry_render())
         gen = work / "generate.o"
         (gen_flags,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(public.build.GEN))]
+    # A decode trial may substitute an existing host unit or precede
+    # the G25 archive with one exact kernel translation unit.
+    images = {}
+    for path, emit in decode_units:
+        check(path in (CORE / "expert_source.cpp", QSA.with_name("dflash2.dp.cpp"))
+              and path not in images and entry_render and prefill_view, "serial decode unit")
+        rendered = work / path.name
+        rendered.write_text(emit())
+        (recipe,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(path))]
+        images[path] = rendered, rendered.with_suffix(".o"), emit, recipe
     objects = [BASE / name for name in ("engine_host.o", "engine_device.o", "sweep.o")]
     if sweep_header:
         objects[2] = obj
-    for path in sources():
+    original = sources()
+    for path in original:
         objects.append(
-            pp_obj
+            images[path][1]
+            if path in images
+            else pp_obj
             if prefill_view and path == PREFILL
             else obj
             if not sweep_header and path == QSA
@@ -94,6 +107,8 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
             if path == public.build.GEN
             else BASE / (path.stem + ".o")
         )
+    objects.extend(images[path][1] for path in images if path not in original)
+    check(all(objects.count(v[1]) == 1 for v in images.values()), "serial decode objects")
     check(
         objects.count(obj) == objects.count(gen) == 1 and len(set(objects)) == len(objects),
         "single PP substitution",
@@ -101,7 +116,13 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
     check(not prefill_view or objects.count(pp_obj) == 1, "PP queue owner substitution")
     environment = env()
 
+    compiled = {}
+
     def check_source():
+        for path, (rendered, output, emit, _) in images.items():
+            check(rendered.read_text() == emit(), path.name)
+            if path in compiled:
+                check(digest(output) == compiled[path], output.name)
         check(
             src.read_text() == render() and (not sweep_header or header.read_text() == sweep_header()),
             "PP compile source",
@@ -110,6 +131,12 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
         check(not entry_render or gen_src.read_text() == entry_render(), "short trace generator")
 
     check_source()
+    for path, (rendered, output, _, recipe) in images.items():
+        print(command(recipe[:recipe.index("-MD")] +
+                      ["-iquote", path.parent, "-o", output, "-c", rendered],
+                      BUILD, environment, 900), flush=True)
+        compiled[path] = digest(output)
+        check_source()
     if entry_render:
         print(
             command(
