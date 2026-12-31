@@ -1,6 +1,7 @@
 """Exercise a verified PP scratch worker on an ordinary three-task Harbor session."""
 
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -133,7 +134,27 @@ def trial(_, ids, overlay, *, mask, identity):
     validate(mask)
 
 
+def compose():
+    # Harbor probes the package manager in the unmodified task image.
+    # Provider status text mixed into stdout corrupts that probe.
+    home = suite.row_coding.harbor.HOME
+    check(Path.cwd() == home and home.stat().st_mode & 0o077 == 0, "private working directory")
+    pins = {
+        "compose.conf": "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623",
+        "pc/bin/podman-compose": "59c2ef5bd7787275b71abf60758d6e7adad677d37ccba138ef12a700f172f3ee",
+        "pc/lib/python3.12/site-packages/podman_compose.py":
+            "10df1662477a673dc803c03e89c1bc1fba6c8c091e716fb6c7dd09c0081e1255",
+    }
+    for name, expected in pins.items():
+        check(hashlib.sha256((home/name).read_bytes()).hexdigest() == expected, name)
+    os.environ["CONTAINERS_CONF_OVERRIDE"] = str(home/"compose.conf")
+    version = subprocess.run(["podman", "compose", "version"], capture_output=True, check=True, timeout=30)
+    check(not version.stderr and version.stdout.splitlines() ==
+          [b"podman version 4.9.3", b"podman-compose version 1.6.0"], "quiet compose provider")
+
+
 def compare(paths, label, order, trial):
+    compose()
     names = [f"{sys.argv[1][:12]}-{label}-{i}-{m}" for i, m in enumerate(order, 1)]
     allowance = 300
     check([p.name for p in paths] == ["cancel-async-tasks", "log-summary-date-ranges", "regex-log"],
@@ -149,9 +170,11 @@ def compare(paths, label, order, trial):
     def compare_sessions(run):
         for name, mode in zip(names, order, strict=True):
             check(signal.getitimer(signal.ITIMER_REAL)[0] > allowance, "whole session allowance")
+            compose()
             print("coding start", name, flush=True)
             start = time.monotonic()
             run(public.live.packed.ORIGINAL, test=trial, mask=mode, identity=name)
+            compose()
             print("coding complete", name, time.monotonic()-start, flush=True)
     public.live.main(compare_sessions)
 

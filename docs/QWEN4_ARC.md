@@ -71216,3 +71216,25 @@ report both actual trajectories and costs, hold causality open
 and do not treat score alone or unequal completions as proof of
 improvement. Do not overrule any open PP/TG handoff gate with
 this screen. The 1M and STOP qualification remain independent.
+
+##### Pi provider check and unchanged repeat
+
+ab7951162875b3516ee9e24c6fca76945ee096ae, first control,
+cancel-async-tasks__QYwQkp3. Setup RuntimeError after
+18.46124 s, no agent execution, no API turns and no score.
+The task and compose.conf passed file identity but this
+new invocation omitted CONTAINERS_CONF_OVERRIDE. Podman
+4.9.3 selected system podman-compose 1.0.6. Its status output
+contaminated the package-manager response (apt-get followed
+by exit code text). The pre-existing job-scoped configuration
+selects quiet 1.6.0, as in the earlier working Pi trials.
+
+The controller and relays ended. Only the owned setup container
+028c658722d6, still sleeping after setup failed, was stopped.
+Retire that stopped container, its private unused network, and
+only the matching trial tree and console log (11 files, 33689
+bytes) after this record. No engine or client changes. Explicitly
+select the private compose.conf before a server starts. Check
+both provider files and the effective version and stderr around
+each group. Repeat the entire 0440 plan above with the same
+server settings, worker, order, workloads and acceptance rules.
