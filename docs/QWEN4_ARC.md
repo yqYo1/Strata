@@ -72006,3 +72006,33 @@ cells and correct epoch. Verify original main exchange, PP
 and TG controls including the separate late FIFO with
 no fault. No clean rate from proof. Pin the new image and
 controller before execution. Stop at the first failure.
+
+##### PP history worker admission
+
+596d01d51d57ea93a9b7896096cad0883fb72faa built j_gf9h_0
+from 14:26 to 14:41 UTC. The original five generated sources
+match 77dsnqjp by SHA256. No object equivalence assumed.
+Pin all 13 files in rebuild_proof.py, including the new host
+unit 83c6e5bd9eb431c53d6066fbbf1c001b4fdfbb1e7b67bc9d721a7e1cdda58f8f
+and strata 172702120 bytes
+5fe443110f53292a54463c6da94d23240764e306e5d0c027c32b3504dcc3db07.
+Recheck the committed recipe, source, generated file, object,
+library, executable and asset identities at the same service
+boundaries. Retain the existing per-worker pre/post checks in
+live.main and public.drive. Regenerate and compare the six
+sources before and after the series. Inside a single boundary
+compare all hashes directly with the build manifest to avoid
+repeating the entire parent build verification tree.
+
+Run rebuild_proof.py once for the planned live verification,
+summary then Japanese, each in a fresh worker. Use the last
+measured service settings, keeping PP mode 3 and TG late
+FIFO 1 fixed for both tasks. This is a proof of the new
+replay only. Reuse the upmix_rebuild command with
+STRATA_ROW_REBUILD_WORKER in place of STRATA_ROW_MIX_WORKER,
+the new script, commit, executable and deadlines (6000 s,
+external 6300 s). Require the original checks for both turns
+including PP shadow and TG history, the unchanged responses
+and circulation, and all 48 replay checks per worker including
+the live 2043 rows. Preserve only compact consistency, coverage,
+admission, clocks, work and hashes here. No timing claim.
