@@ -70661,3 +70661,42 @@ acceptance. Keep j8kckdgk for the imminent independent
 handoff comparison. No new default. v_oqf1bn and the
 o_bcso90 link inputs still back the service tests
 and the next PP experiment.
+
+##### Isolate TG FIFO and test the following cached PP again
+
+The first TG comparison has a phase hold on the next
+summary request. Preserve it. In the source, the victim
+view exists only inside serial TG. After the last verification
+the worker drains the commit, publishes any remaining local
+copies, zeros all used rows, waits and clears all pointers
+before computing decode_ms. Main cache promotions and live
+state are kept. The earlier proof compared ordered publication
+and actual bytes across requests. It does not guarantee that
+the next short PP has the same service time. There can be
+divergence in physical conditions even with the same choices.
+
+Run victim_handoff.py against the same sealed worker. Hold
+both rank stages original. Use 0 and 4 in adjacent pairs of
+independent servers. Each starts empty and repeats the same
+request once. Order A=0440 and B=4004. Summary A, Japanese B,
+summary B then summary B, Japanese A, summary A. This gives
+eight pairs on the unresolved workload and four on the other.
+Check the same complete responses, automatic reuse, rank mask,
+window counts and lease transfers. Record separate PP, client
+TTFT, refill, gap, TG including release, user and system CPU,
+switches and estimated external load. Keep all samples. Use
+alarm 18200 s and outer timeout 18600 s. Stop on the same
+identity, protocol, output, path, transfer or health error.
+
+Compare 4 minus 0 independently of the prior comparison.
+Require mean TG lower with at least 6/8 and 3/4 wins in each
+turn of summary and Japanese respectively. Also check the
+direction of both halves. For PP and TTFT retain the prior
+75% rule per group. A slower mean with at least 75% losses
+holds the candidate. To resolve the previous hold additionally
+require nonpositive median and mean difference on both cached
+summary PP and TTFT with at least half the pairs nonpositive.
+If inconclusive, keep TG evidence but hold the handoff and
+check whether the short-read work itself changed before any
+adoption. No pooling with the six-arm run. Separately priced
+coding, STOP, deep transitions and full context remain due.
