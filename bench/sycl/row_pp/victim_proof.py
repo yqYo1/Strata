@@ -140,7 +140,7 @@ class Stage(linear.Stage):
             "STRATA_QWEN4_RES_CHECK", "STRATA_QWEN4_DECODE_ROUTES", "STRATA_POOL_SPIN_US",
             "STRATA_DF2_NO_PROMPT_CTX", "STRATA_QWEN4_DECODE_EXCHANGE", "STRATA_ROW_GROUPED_SLOTS",
         }), "TG settings")
-        fitted.configure(args, child, 2, 5, False, expected=work())
+        fitted.configure(args, child, 2, 5, False, expected=self.protocol.work())
         child[FIFO] = str(self.lease)
         self.audit = self.proof
         if self.proof:
@@ -182,7 +182,7 @@ class Stage(linear.Stage):
                   "audit escaped into timing")
 
 
-def series(run, cases, proof):
+def series(run, cases, proof, *, policy=Stage):
     seen, reference = {}, {}
     blocks = linear.Blocks()
     for j, (task, code) in enumerate(cases, 1):
@@ -190,7 +190,7 @@ def series(run, cases, proof):
         print("factor", int(proof), j, task, code, flush=True)
         t = time.monotonic()
         run(public.live.packed.ORIGINAL, test=linear.trial, mode=code, task=task, seen=seen,
-            blocks=blocks, stage=lambda m: Stage(m, task, proof, reference))
+            blocks=blocks, stage=lambda m: policy(m, task, proof, reference))
         print("finished", int(proof), j, task, code, time.monotonic()-t, flush=True)
     check(len(seen) == 4 and len(blocks.witness) == 4 and blocks.count == len(cases)*4,
           "two full traces per task")

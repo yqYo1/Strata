@@ -71497,3 +71497,39 @@ its own inputs and consumers, before another candidate.
 The original G25 link and provenance holds are unchanged.
 No timing from this build step. Verify actual model outputs
 and exchange history before the matched timing comparison.
+
+##### Service proof for the fitted channel kernels
+
+Build 3cd77b7e189b6314357df03893c4a8921c1f442f in /tmp/strata-row-mixer-77dsnqjp,
+strata 172680320 bytes SHA256 33b3be09330acec0f3dfc93b9810d6e135d2a07654d9cbf6329853e2c491942e.
+Build exited 0. All eleven products checked, with identities
+in upmix_proof.py. Preserve the old victim worker and capacity
+path through validation. Reuse the checked service tests with
+worker and policy injected. Require publication histories
+matching 9fcc7f663375a8e3ee0b0f7fc8e65e40a058bcac for both tasks.
+
+Run upmix_proof.py once, on each code 0,1,2,3,4,7 in order,
+summary then Japanese each, 12 independent processes. Each
+does the 32769 input and then a repeat (32765 reused, 4 read).
+Context 1048576, NVFP4 KV, DFlash2, unchanged rank,
+automatic cache 2 and automatic swaps, old fitted GDN, QSA,
+PP midpoint and byte path. No extra total limit, thinking
+262144 and answer 131072. One wide 32765 layer segment,
+1200 complete calls, 80 on the original tail, no PP mixer
+on the short repeated input or TG. Test the linked control
+0, materialized 1, reordered materialized 2 and fused 3.
+Codes 4 and 7 enable the same 64-window TG FIFO as before
+on linked and fused respectively. Always check the existing
+preflight, budgets, row accounting, main placements, graph
+logs, publication payloads, lease use and release, output
+tokens and acceptance. Require the previous transcripts
+and all repeated traces to agree. For every active full
+call shadow the old path, save into 96 MiB plus 32772 bytes
+and poison the destinations, then check all FP32, BF16
+and FP16 words for finiteness and equality. The fused path
+omits the gated intermediate and must leave poison there.
+These references supplement the independent component trials.
+On failure preserve the first failing check and hold speed.
+No speed decision from audit. Controller 12500 s, outer
+12600 s. With all checks passing take a separate clean
+comparison before considering any model choice.
