@@ -74336,3 +74336,27 @@ Keep the previous implementation for both phases. Retire
 the attention comparison after checking its original build
 and preserving the performance rows. No new Pi or physical
 context results in this comparison.
+
+##### Retire the TG attention study
+
+Preserve shared and full-mode service milestones from the two
+completed sweeps in bench/performance-records.csv. Both the
+pre-registered blocked screen and adjacent confirmation keep
+their own pairings, first requests and four-token repeats.
+The interrupted clock screen remains ineligible.
+
+Release /tmp/strata-row-attention-x_4n4aw6 after the final
+unchanged receipt and ownership check. At bbe728347ab4eac45030a8eca4ad8c799a5ed8ca,
+the 69 distinct build inputs and recipe matched the originals
+at be549f5cd13a7b0d8df612b6263fb20a521a8d43.
+verify_proof.py from 76c08fc8c7727b2df4c7b46f63fef02f3914f3c2
+identified all seven products (178619725 B). Regenerated all
+source views and checked every recorded size and SHA-256
+including the exact final executable. verify_proof, verify_time
+and verify_pair are closed. No new reader or active job.
+Checked locks, accessible process handles and fuser. Five
+pre-existing desktop or session daemons had limited procfs
+access. Their identities and start times predate the worker.
+Keep the fitted j_gf9h_0 control, its named link inputs and
+public capacity and G25 fallbacks for short PP and continuity.
+Earlier provenance and upstream holds remain unchanged.
