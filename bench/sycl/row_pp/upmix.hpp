@@ -26,15 +26,15 @@ struct Chunk {
 // The transposed 2D load of pairs of BF16s gives a complete
 // 16-by-16 VNNI panel of W^T without a separate reorder pass.
 // Each work item owns all four channel scores for its output.
-template<int rows, bool fused>
+template<int rows, bool fused, int grf = 256>
 void project(sycl::queue &q, Chunk p) {
-    static_assert(rows == 8 || rows == 16 || rows == 32);
+    static_assert(rows == 16 && (grf == 128 || grf == 256));
     using Tile = es::simd<float, 128>;
     constexpr int strips = rows / 8, groups = tokens / rows * (width / 16);
     constexpr int pitch = inner * 2 - 1;
     constexpr int wide = dim * 4 - 1, f32 = width * 4 - 1, f16 = width * 2 - 1;
     auto props = sycl::ext::oneapi::experimental::properties{
-        sycl::ext::intel::experimental::grf_size<256>};
+        sycl::ext::intel::experimental::grf_size<grf>};
     q.submit([&](sycl::handler &h) {
         h.parallel_for(sycl::nd_range<1>(groups, 4), props,
                        [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
