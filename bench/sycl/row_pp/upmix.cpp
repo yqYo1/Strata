@@ -3,7 +3,7 @@
 // from matrix accumulation order.
 #include "strata/prefill/gemm.hpp"
 #include "strata/prefill/kernels.hpp"
-#include "upmix.hpp"
+#include "upmix_local.hpp"
 
 #include <algorithm>
 #include <array>
@@ -124,12 +124,12 @@ struct Trial {
                 g.get(), y.get(), b.get(), h.get()};
         switch (m) {
         case 0: op.bf16(p.low, p.up, p.gates, tokens, dim, inner); break;
-        case 1: project<8, false>(q, p); break;
-        case 2: project<8, true>(q, p); break;
+        case 1: local_project<8, false>(q, p); break;
+        case 2: local_project<8, true>(q, p); break;
         case 3: project<16, false>(q, p); break;
         case 4: project<16, true>(q, p); break;
-        case 5: project<32, false>(q, p); break;
-        case 6: project<32, true>(q, p); break;
+        case 5: project<16, false, 128>(q, p); break;
+        case 6: project<16, true, 128>(q, p); break;
         default: throw std::logic_error("mode");
         }
         if (m == 0 || m % 2)
