@@ -75499,3 +75499,28 @@ on the new worker, same order, limits and gates. Require the
 40 NVFP4 pilots to match the preceding successful pilots and
 inspect nonaligned final lengths on both formats. Never mix
 the partial packet with this comparison. No inference edit.
+
+##### Two-format diagnostic build and comparison
+
+front_kv_build.py db89a22be8f5636acf88e425871e8a1f8fecc383,
+/tmp/strata-row-frontkv-z2387tgo, Jan 1 07:33:04–07:48:29 UTC,
+exit 0. The complete 13-product receipt is in
+bench/sycl/row_pp/front_kv_proof.py. The four-label reader
+fixture passed. G25 and the dual and capacity inputs are
+unchanged. All five nongenerator rendered sources match
+d1l8bc8l, the generator diff is confined to STATE_HASH.
+All six object hashes changed on recompilation. Check the
+actual worker of 172710856 B against
+3048a90614d0037b6e4f61c1cf507771ac1b1af13991e1e2fe98b0a16634395f.
+No GPU qualification implied.
+
+Use front_labels.py with Q4_SHORT_KV_PAIR=1 and
+STRATA_ROW_KV_WORKER=/tmp/strata-row-frontkv-z2387tgo.
+Keep STRATA_ROW_FRONT on d1l8bc8l for source checks,
+never as an alternate worker in this comparison. Apply both
+previous plans unchanged, adding the four pilot digests in
+front_kv_proof.py before any INT8 run. Each binds scores,
+active state and schedule, six documents then four primers.
+The unused cell tags remain separately visible. Stop on any
+digest failure. The paired worker's retention ends after
+the comparison and the source and evidence audit.

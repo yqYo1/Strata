@@ -11,6 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import front_probe as proof
+import front_kv_proof as kv_proof
 from front_probe import LOCK, ROOT, check, live, replay, s, unit
 
 
@@ -29,6 +30,8 @@ FIRST = (
 
 def guard(full=False):
     proof.guard(full=full)
+    if os.environ.get("Q4_SHORT_KV_PAIR") == "1":
+        kv_proof.guard(full=full)
     for path in (Path(__file__).resolve(), HERE / "suffix_experts.py"):
         key = str(path.relative_to(ROOT))
         check(path.read_bytes() == unit.git(ROOT, "show", sys.argv[1] + ":" + key), key)
@@ -40,6 +43,8 @@ def run(_, unused, overlay, *, mode, docs, count=4, plain_kv=None):
     records, routes, primers = [], [], []
 
     check(plain_kv in (None, "nvfp4", "int8"), "KV control")
+    check(bool(plain_kv) == (os.environ.get("Q4_SHORT_KV_PAIR") == "1"), "worker selection")
+    worker = kv_proof.work() if plain_kv else proof.work()
     selection = 4 if plain_kv else 5
     kernels = []
 
@@ -53,7 +58,7 @@ def run(_, unused, overlay, *, mode, docs, count=4, plain_kv=None):
         print("KV admission", plain_kv, mode, count, len(docs), slots, gib.decode(), flush=True)
 
     def setup(args, child):
-        proof.setup(args, child, False)
+        proof.setup(args, child, False, expected=worker)
         check(child["STRATA_ROW_PP_BCS"] == "2", "initial weight copy mode")
         child["STRATA_ROW_PP_BCS"] = "0"
         if plain_kv:
@@ -89,7 +94,7 @@ def run(_, unused, overlay, *, mode, docs, count=4, plain_kv=None):
             routes.append([spans, int(report[0]), int(report[5])])
             print("measured", mode, len(records), *routes[-1], flush=True)
 
-    with s.connect(proof.work(), mode, configure=setup,
+    with s.connect(worker, mode, configure=setup,
                    admission=admission if plain_kv else None) as context:
         for c in docs:
             ids, start = c["ids"], c["resume"]
@@ -120,8 +125,11 @@ def main():
 
     def sessions(exercise):
         def collect(kv, mode, batch, count=4):
-            return exercise(live.packed.ORIGINAL, test=run, mode=mode, docs=batch,
+            data = exercise(live.packed.ORIGINAL, test=run, mode=mode, docs=batch,
                             count=count, plain_kv=kv)
+            if kv == "nvfp4" and batch is subset:
+                kv_proof.compare(mode, count, data[0], data[2])
+            return data
 
         # A longer forced continuation must not alter the first row.
         subset = [docs[i] for i in PILOT]
