@@ -62,7 +62,7 @@ def differences(x, y, kind):
     return bool(changed)
 
 
-def one(_, unused, overlay, *, docs, trace, count, upload=2, repeat=0):
+def one(_, unused, overlay, *, docs, trace, count, upload=2, repeat=0, planes=7, check_copy=False):
     guard()
     check(overlay == live.packed.ORIGINAL, "original row-v1")
     print("localize", count, int(trace), flush=True)
@@ -80,7 +80,7 @@ def one(_, unused, overlay, *, docs, trace, count, upload=2, repeat=0):
                 child["STRATA_LAYER_HASH_FILE"] = str(path)
 
         main, primers = [], []
-        with s.connect(proof.work(), 1, configure=setup) as ctx:
+        with s.connect(proof.work(), 1, configure=setup, planes=planes, check_copy=check_copy) as ctx:
             for idx in SUBSET + (22, 3) * repeat:
                 i = SUBSET.index(idx)
                 c = docs[idx]
@@ -93,7 +93,10 @@ def one(_, unused, overlay, *, docs, trace, count, upload=2, repeat=0):
                 routes, gdn = [], []
 
                 def inspect(frame, profile, reads):
-                    s.dispatch(frame, profile, reads, upload=upload)
+                    s.dispatch(frame, profile, reads, upload=upload, planes=planes)
+                    copies = re.findall(rb"^ROWCOPY checked=(\d+)$", frame, re.M)
+                    check(frame.count(b"ROWCOPY ") == len(copies) and
+                          list(map(int, copies)) == ([profile.total] if check_copy else []), "copy audit")
                     routes.extend(proof.inspect(frame, start, n, trace))
                     proof.audit_fields(frame)
                     (tags,) = re.findall(rb"^strata prefill: GDN_HASH ([a-f0-9 ]+)$", frame, re.M)

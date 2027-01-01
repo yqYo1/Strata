@@ -13,7 +13,7 @@ from front_first import ROOT, LOCK, check, live, replay, s, unit
 # u=2 overlaps Level Zero and compute, u=1 waits before
 # issuing the same transfer, u=0 uses the compute queue.
 FIRST = ((2, 0), (1, 1), (0, 0), (0, 1), (1, 0), (2, 1))
-ORDER = FIRST + FIRST[::-1]
+ORDER = tuple((u, t, 7, False) for u, t in FIRST + FIRST[::-1])
 HISTORICAL = "915e526e16be71b52223ff2f7be34be9f19f96668bbf89398baf0c06ad1cb3a7"
 
 
@@ -23,8 +23,8 @@ def guard():
     first.guard(True)
 
 
-def main():
-    guard()
+def main(order=ORDER, verify=guard):
+    verify()
     docs = replay.fixture()
 
     def runs(exercise):
@@ -34,12 +34,13 @@ def main():
         failed = 0
         reference = None
         n = 0
-        for i, (upload, trace) in enumerate(ORDER):
+        for i, (upload, trace, planes, audit) in enumerate(order):
             print("transfer", i, upload, trace, flush=True)
-            guard()
+            print("planes", planes, int(audit), flush=True)
+            verify()
             examples, seed = exercise(live.packed.ORIGINAL, test=first.one, docs=docs, trace=trace,
-                                      count=1, upload=upload, repeat=2)
-            guard()
+                                      count=1, upload=upload, repeat=2, planes=planes, check_copy=audit)
+            verify()
             check(len(seed) == 6, "primer coverage")
             if primers is None:
                 primers = seed
@@ -65,11 +66,11 @@ def main():
                           replay.outcome(baseline[0], 0), replay.outcome(row[0], 0), flush=True)
                 failed += int(mismatch or row != baseline)
         print("transfer contrasts", n, "not equal to first", failed, flush=True)
-        check(n == 120 and len(expected) == len(observed) == 6 and reference is not None, "coverage")
+        check(n == 10 * len(order) and len(expected) == len(observed) == 6 and reference is not None, "coverage")
         check(not failed, "differences between matched requests")
 
     live.main(runs)
-    guard()
+    verify()
     print("transfer screen complete", flush=True)
 
 

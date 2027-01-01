@@ -63,7 +63,7 @@ def verify(work):
         build.render()
 
 
-def dispatch(frame, profile, reads, *, upload=2):
+def dispatch(frame, profile, reads, *, upload=2, planes=7):
     check(upload in (0, 1, 2), "copy mode")
     actual = [
         (int(a), int(b), r.decode()) for a, b, r in re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$", frame, re.M)
@@ -96,7 +96,7 @@ def dispatch(frame, profile, reads, *, upload=2):
     )
     check(
         find(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$") == [(upload, 40, plan["sent"]) if upload else (0, 0, 0)]
-        and find(rb"^ROWPLANES (\d+) (\d+)$") == [(7, n * 8 * 40)],
+        and find(rb"^ROWPLANES (\d+) (\d+)$") == [(planes, n * 8 * 40)],
         "direct transfer and coverage",
     )
     check(
@@ -200,7 +200,8 @@ def step(context, ids, labels, resume, reads, *, validate=dispatch):
 
 
 @contextmanager
-def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=None, configure=None):
+def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=None, configure=None, planes=7,
+            check_copy=False):
     args, child = live.options(work, live.packed.ORIGINAL, False, True)
     check("STRATA_ROW_REPLAY_SENTINEL" not in child, "unexpected sentinel mode")
     for var in ("STRATA_ROW_PP_PACKED", "STRATA_ROW_PP_PACKED_CHECK"):
@@ -224,7 +225,9 @@ def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=No
         "STRATA_ROW_CHECK_COPY",
         "STRATA_QWEN4_DECODE_ROUTES",
     ):
-        if inspect_slots and key in ("STRATA_ROW_CHECK_COPY", "STRATA_ROW_CHECK_SLOTS"):
+        if (inspect_slots and key in ("STRATA_ROW_CHECK_COPY", "STRATA_ROW_CHECK_SLOTS")) or (
+            check_copy and key == "STRATA_ROW_CHECK_COPY"
+        ):
             check(child[key] == "1", "slot proof options")
         else:
             del child[key]
@@ -234,6 +237,8 @@ def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=No
         and child["STRATA_ROW_PLANES"] == "7",
         "diagnostic trace settings",
     )
+    check(planes in (0, 7, 8) and (planes == 7 or (mode == 1 and packed is None)), "planes")
+    child["STRATA_ROW_PLANES"] = str(planes)
     with (
         tempfile.TemporaryDirectory() as folder,
         os.fdopen(os.memfd_create("short-scores"), "w+b", buffering=0) as scores,
