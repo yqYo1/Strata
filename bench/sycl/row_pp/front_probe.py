@@ -107,6 +107,17 @@ def setup(args, child, trace):
         child["STRATA_ROW_PP_SEGMENT_TRACE"] = "1"
 
 
+def audit_fields(frame):
+    # The live-state gate and this diagnostic have different scopes.
+    (values,) = re.findall(rb"^strata serve: STATE_HASH L=\d+ (.+)$", frame, re.M)
+    entries = values.split()
+    bits = dict(item.split(b"=", 1) for item in entries)
+    active = (b"gdn", b"ple", b"tail", b"pooled", b"kv", b"ple_prev")
+    extra = (b"mtp", b"stale", b"dead", b"pooled_full")
+    check(len(entries) == len(bits) and set(bits) == set(active + extra), "state field set")
+    print("fields", *(bits[k].decode("ascii") for k in extra), flush=True)
+
+
 def inspect(frame, start, count, trace):
     short = count != 0
     rows = live.numbers(frame, rb"^ROWMIX" + rb" (\d+)" * 7 + rb"$")

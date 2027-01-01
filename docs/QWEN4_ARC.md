@@ -74472,3 +74472,192 @@ failure. A 5400 s controller bound and 5600 s outer limit.
 This screen does not time the proposed optimization, prove
 absence of intermittent errors or clear the full-model
 quality, service, physical-context or stability requirements.
+
+##### Fitted short PP repeat results
+
+Controller fbdb9b8b3c9cb5d04abe44f03a2efefbf1625ecc, original
+d1l8bc8l build at c11194dfcbab1f608934cbad7a0621d548884c9a.
+Both workers in each order completed. 56 requests including
+16 primers. Every 14-record set reproduced the planned
+e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f.
+The two outer sets also agreed at all 40 routing boundaries
+for all ten documents. In particular the 1027 and 2048 row
+incidents did not recur. This is a repeatability observation.
+It does not attribute either prior failure.
+
+All 40 main requests had two PP chunks, 160 mixer bypasses,
+20 QSA packed calls with SHIFT mask zero, mode 2 and 40
+layers of uploads. Span, retained slots, loan bytes, required
+bytes and requested upload bytes (2018 total slots).
+
+```
+1025 1355 1258858496 1258000128 17794234368
+1027 1355 1258858496 1258090240 17794234368
+1055 1354 1260797952 1259353600 17796173824
+1293 1349 1270233088 1270096128 17796173824
+1407 1346 1276051456 1275241472 17798113280
+1551 1343 1281869824 1281741056 17798113280
+1600 1341 1285748736 1283952640 17798113280
+1673 1340 1287688192 1287248128 17798113280
+1808 1337 1293506560 1293340928 17801992192
+2048 1331 1304619008 1304173568 17805608960
+```
+
+Document, primer flag, active-state and committed-logit SHA
+prefixes, whole route witness SHA (outer pair), number of
+distinct extended state digests across the four workers.
+
+```
+0 1 c74631e4c782d0a2 c36b922f329d411a - 1
+0 0 91c816469f9dbbf6 2225946bc69c5941 3b68abcc075ee1f3a939fe0bfe7cd5f0b1c69643b5cb076cd4dac7d21f10829e 2
+1 0 ac051a3b452afb14 42e33e41c9476d30 79b97f56dbfe9675f3abfc2d6bf3fa310894f6bf5031993445b73de486348e47 2
+2 0 ec5d48f1cdf436fd 1443c953b9c7d913 5e3ba5f21816a978840e891f080b13cc81183c0b25ab75785608f8c9d8d0ac4c 2
+3 1 c74631e4c782d0a2 c36b922f329d411a - 1
+3 0 45b6649612852e18 1c135292a60f1c9f d19f4d2bd8fdb94b58d45bb985d2874b9a66a0b39dcaaa37f2e29311c50eacd3 2
+4 0 a457118919249097 8e70cb48e53dd690 84ab5e3f05720058b9a7aca3f8e99860a263f5d510fb9ae571348dc86facc83f 2
+5 0 e3d51eb2f4f7df93 5d22d3cdd496b916 ab9aa409b7efbb9585afb9d39d970d0ac15e082188a5ed3f3da8c93b21c0e6ad 2
+6 1 c74631e4c782d0a2 c36b922f329d411a - 1
+6 0 545f0c1a02e14cde af3fc162f1c30e92 e03315412f1810d448b1175f9f6617ef8c3376a12a36a913a75831ea132e1bd8 1
+7 0 c7b7e8529583caa8 3bace9a73f64fa6b 48be8c1dc97b8a5eeddd9e10f850adf02b480d0e426c7f8c26114b2c05c2fe22 2
+8 0 75a0b52cf0260d6d b535060bc533fb11 e3fbff8d8abd6b487637e9bcb020561fe6afde56a5028e65495c14cae3aecb56 2
+9 1 c74631e4c782d0a2 c36b922f329d411a - 1
+9 0 3d5d9b2a4bc4b8be 89e5d110155d6aec 3237d18cea15d59d3ced69e214b5252b319be7c96fd79bd1a1c431ec71b8df5f 1
+```
+
+The extended state changed between orders for continuations
+0..5 and 7..8. It matched within each order independently of
+the observer. The active state, 30 layer signatures, window
+traces and exact scores did not change. The extended digest
+also includes mtp, stale, dead and pooled_full without
+separate values in this readout. Record these separately on
+subsequent checks. No inference from an opaque digest about
+which bytes changed or future dependence.
+
+Worker (zero based), document, primer, prompt length, reused,
+old variant (-1 unclassified), PP including refill wall and
+process us, then TG wall and process us. Full audit settings,
+forced labels and very short generation. No rate qualification.
+
+```
+0 0 1 12 0 -1 149981 696256 43927 241498
+0 0 0 1052 12 -1 4135891 4974488 185991 1095247
+0 1 0 1043 0 -1 4155332 4898705 174196 1030293
+0 2 0 1072 0 -1 4091759 4769369 107709 643434
+0 3 1 12 0 -1 119092 609915 22584 136492
+0 3 0 1323 12 -1 4222233 5074501 164118 955756
+0 4 0 1422 0 -1 4220081 4793722 154642 923736
+0 5 0 1567 0 -1 4170899 4888306 120239 718420
+0 6 1 12 0 -1 118482 614706 22423 135503
+0 6 0 1629 12 -1 4207462 4908912 112260 667963
+0 7 0 1691 0 -1 4293404 5396257 157668 868354
+0 8 0 1823 0 -1 4350403 4926421 154393 917056
+0 9 1 12 0 -1 114886 597990 22416 137023
+0 9 0 2076 12 1 4325228 4968727 149003 887609
+1 0 1 12 0 -1 158538 715008 44702 243606
+1 0 0 1052 12 -1 4110235 4823994 176584 1032783
+1 1 0 1043 0 -1 4059206 4801405 174628 1038232
+1 2 0 1072 0 -1 4121600 4735775 106167 631646
+1 3 1 12 0 -1 120966 623071 23114 142889
+1 3 0 1323 12 -1 4141965 4991712 161326 959881
+1 4 0 1422 0 -1 4157552 4780252 166938 989213
+1 5 0 1567 0 -1 4232240 4916551 126840 738486
+1 6 1 12 0 -1 117592 612331 24351 146147
+1 6 0 1629 12 -1 4224505 4910689 114221 677889
+1 7 0 1691 0 -1 4368093 5197888 166043 986714
+1 8 0 1823 0 -1 4323763 4958412 159667 946827
+1 9 1 12 0 -1 124403 646716 25009 146682
+1 9 0 2076 12 1 4407634 5091949 162255 964300
+2 9 1 12 0 -1 146552 683352 41763 237085
+2 9 0 2076 12 1 4390675 5116197 180715 1041182
+2 8 0 1823 0 -1 4314223 4967082 151491 900687
+2 7 0 1691 0 -1 4247779 5076987 159258 948071
+2 6 1 12 0 -1 109465 569807 21783 130296
+2 6 0 1629 12 -1 4236023 4969620 111972 668361
+2 5 0 1567 0 -1 4174941 4875013 125092 739835
+2 4 0 1422 0 -1 4119445 4771461 176821 1031559
+2 3 1 12 0 -1 118618 616864 23138 134083
+2 3 0 1323 12 -1 4853563 5749480 160334 956077
+2 2 0 1072 0 -1 4072668 4756752 109533 649289
+2 1 0 1043 0 -1 4081569 4831751 168984 1003330
+2 0 1 12 0 -1 108586 565958 21941 131900
+2 0 0 1052 12 -1 4042195 4701910 161691 960801
+3 9 1 12 0 -1 142867 674536 46552 243881
+3 9 0 2076 12 1 4359308 5176430 175835 1006040
+3 8 0 1823 0 -1 4214225 4877694 151550 905824
+3 7 0 1691 0 -1 4104138 4971909 156574 922111
+3 6 1 12 0 -1 116177 600706 22262 131846
+3 6 0 1629 12 -1 4496910 5609691 137556 726395
+3 5 0 1567 0 -1 4218089 4882996 121308 726136
+3 4 0 1422 0 -1 4252515 4938503 158401 930375
+3 3 1 12 0 -1 120401 632864 22502 131830
+3 3 0 1323 12 -1 4193976 5077808 156473 932431
+3 2 0 1072 0 -1 4208908 4855774 110111 655412
+3 1 0 1043 0 -1 4384981 5189880 170959 1009927
+3 0 1 12 0 -1 136919 661212 26284 148038
+3 0 0 1052 12 -1 4051435 4658919 156457 928239
+```
+
+The 40 main PP intervals ranged from 4042.195 to 4853.563 ms.
+Proceed to the following independent checks on the same
+build. Require a clean seam result before starting labels.
+No cross-arm timing comparison yet.
+
+##### Confirm short PP relayout and automatic restoration
+
+Use front_seam.py on the same front worker and forced-label
+settings. One fresh process with the lower threshold then one
+on the old threshold. Reuse the pinned seam_trial.py cases in
+order, pairing 1024 and 1025, 2048 and 2049, and 1551 and 1293
+both ways. Each pair tests a joint prompt, a change after
+the turn and a return to the first continuation. Expect the
+exact absolute boundary to be saved and mounted twice and
+identical committed logits, GDN and active-state signatures,
+labels, keys and window traces on each return. Require a
+detectable score change on the branch. Inspect both sides of
+1024 and 2048. Require agreement with the transfer plan and all
+slot keys, read back the actual expert bytes, check explicit
+retained and returned counts, layer order, MIX3 partial/full
+calls and the 2048 row SHIFT5 dispatch. Verify rejection of
+the synthetic two-slot transposition. No exchange or GPU
+route hashing in this check. Stop on the first unexplained
+difference, wrong path, observer, asset or process failure.
+4200 s internal, 4400 s outer. Timing is out of scope.
+
+##### Compare matched full-trunk conditional scores on both PP routes
+
+Use front_labels.py with the same frozen corpus, 1M worker,
+short PP settings, automatic prompt cache and diagnostic
+forced labels. For both lower and existing thresholds in
+that order, compare a fresh GEN 1 and GEN 4 on cases 0, 11,
+22, 3, 15, 9. Require equal first-row bytes and absolute
+label evidence. Then four workers 1, 0, 0, 1 in order, each
+with all 30 documents, 20 cold reads and ten reuse primers.
+Stop on asset, configuration, driver, execution or repeated
+output error. Same-arm comparisons require byte-exact
+committed scores, actual routes, window map, state, GDN layers
+and labels for both priming and continuation calls. Reject
+fallbacks and misaligned positions. Include observed reads,
+actual layer calls and subchunk in the checked teacher packet.
+No intentional cross-route byte equivalence assumption.
+
+Score the first matching pair against the full 40-layer
+BF16-source teacher and Q4_K_M GGUF with Engram enabled
+according to the original short-label plan. Both CPU references
+compute in FP32 with their own attention. Require all 248320
+finite scores per position and future-invariance probes. Use
+the same six aggregate limits versus both GGUF and verifier
+over all 120 labels. KL, KL95 and JS at most 1.05 times,
+label PPL at most 1.01 times, and teacher top-one and
+top-five agreement losses at most one point each. Report
+each domain, per-document maximum logit changes, high-margin
+reversals and joint 10000-sample stratified document bootstrap
+intervals. Keep domains and intervals as diagnostics and
+flag adverse results for follow-up. No fitting or population
+equivalence claim. 8 GiB available memory minimum at layer
+boundaries, 14400 s bound on scoring, 22400 s total and
+22700 s outer guard. No throughput or deployment claim.
+Print the four extra state fields for every seam and label
+request. Compare their stability and any change in the next
+accepted states. A difference in an active field within a
+repetition still stops the experiment. Keep the earlier
+four-worker results even in that case.

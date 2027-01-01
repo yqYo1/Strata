@@ -297,9 +297,12 @@ def repeat(old, new):
         check(a == b and u == v and x == y and kx == ky, ("non-repeatable", k, u, v, x, y))
 
 
-def score(wire, records):
+def score(wire, records, *, route_evidence=None):
     ledger = json.dumps(
-        [[m, i, keys] for m in (0, 1) for i, (_, _, _, keys) in enumerate(records[m])],
+        [
+            [m, i, keys] + ([] if route_evidence is None else [route_evidence[m][i]])
+            for m in (0, 1) for i, (_, _, _, keys) in enumerate(records[m])
+        ],
         separators=(",", ":"),
     ).encode()
     packet = (
@@ -318,6 +321,7 @@ def score(wire, records):
         OMP_NUM_THREADS="6",
         ROW_PACKET_SHA=BYTE(packet),
         ROW_INPUT_SHA=WIRE,
+        ROW_CHECK_PATHS=str(int(route_evidence is not None)),
     )
     print("score payload", env["ROW_PACKET_SHA"], flush=True)
     subprocess.run(
