@@ -74892,3 +74892,116 @@ observed disagreement. Stop on nonfinite scores, primer,
 configuration, alignment, driver, resource or execution error.
 6200 s internal and 6400 s outer bounds. No timing or route
 selection. A clean group by itself cannot establish a fix.
+
+##### PP divergence reproduced on the overlapping schedule
+
+front_transfer.py at f66fdf484ec13c2dafcb6813207737bc59791252,
+same d1l8bc8l, B570, 1261 MiB free at all 12 admissions.
+192 requests completed. The controller exited 1 at its
+final disagreement gate. No matching new kernel errors.
+All 72 primers matched. The ten main requests per process
+used documents 0 11 22 3 15 9 22 3 22 3. Each line gives
+worker, upload and trace digits, then one letter per result.
+Dictionary gives document, active-state, logit and (when
+observed) PP route SHA256 prefixes. Letter assignment uses
+the full active-state and score digests.
+
+```
+0 20 ABCDEFCDCD
+1 11 ABCDEFCDCD
+2 00 ABCDEFCDCD
+3 01 ABCDEFCDCD
+4 10 ABCDEFCDCD
+5 21 ABCDEFCGCD
+6 21 ABCDEFCHCD
+7 10 ABCDEFCDCD
+8 01 ABCDEFCDCD
+9 00 ABCDEFCDCD
+10 11 ABCDEFCDCD
+11 20 ABCDEFCDCD
+
+A 0 fb02ccc32b74162f e146fbb43b587f63 3b68abcc075ee1f3
+B 11 f624e61d2a90fa13 6abe593971555d6d 68f81f294358076b
+C 22 4d1f7e49b52cd307 38e880fcd33bef52 8f5ecb8054139e19
+D 3 947a0dfcadebca92 915e526e16be71b5 d19f4d2bd8fdb94b
+E 15 b5b9d312053b538d 4da76afadb4146c8 994096d7f40843d5
+F 9 8a868f988f5fc714 fc5f2a93f74d3abd 3237d18cea15d59d
+G 3 83205adcc464f09f e0a8c9e3964f4c7e ecd259d62eb0385c
+H 3 059d42bd5290caaa 61a03089aae9dcb6 c8bb4a8f6bf47c7f
+```
+
+Both discrepancies are the second visit to document 3,
+1293 rows at 12 with 17 additional verifier PP rows. In
+both workers the third visit returns D. Visits two and
+three each follow 22 and a primer. The stale KV suffix
+tag f69f5 is unchanged between these visits in both workers.
+Both G and H differ from D at 248319 of 248320 logit words.
+These diagnostics preserve the first differing boundary in
+each stream. Layer numbers start at zero.
+
+* G first changed PP GDN at 33 (5 changed tags) and route
+  at 33 (7 changed layers). In the first suffix verifier
+  window, activation first differs at 33 and IDs at 34.
+  Max absolute 0.428117752, RMS 0.086461084. Argmax 183878
+  (margin 0.02171516) changes to 96089 (0.06016731).
+* H first changed PP GDN at 12 (21 changed tags) and
+  route at 12 (28 changed layers). First verifier activation
+  and IDs both differ at 12. Max absolute 2.055328608,
+  RMS 0.345837830. Argmax remains 183878 (0.33842850).
+
+The frozen contrast observed 2 disagreements in 40 overlapping
+cases and zero each in 40 serialized and 40 in-order cases.
+All three sets share projection and state kernels. Observers
+include host work before the expert calls. Both events in this
+screen occurred with traces. The earlier untraced event
+rules out requiring those traces for this failure class.
+No conclusion about correctness from a vote, and no single
+fixed layer, confirmed stale weight or arithmetic cause.
+The first affected state can also reflect the preceding MoE.
+Keep the lower threshold held.
+
+Individual diagnostic PP including refill and TG, each as
+wall/process CPU microseconds. Same ten main requests per
+row as above. Timing includes observers, excludes post-GEN
+state hashing and is ineligible for speed selection.
+
+```
+0 4096882/4807264/33433/201681 4132084/5092615/30084/179820 4160306/5184838/34788/201815 4259974/5176993/33721/196942 4272576/5407594/29803/178522 4400298/5045444/33197/197213 4119587/5045852/33093/196862 4132448/5038277/32788/192968 4102805/5020814/31853/190961 4183275/5052688/34599/205822
+1 4473293/5299000/35671/214845 4430382/5595170/31965/190389 4517687/5784087/35834/208406 4584319/5669967/34940/209117 4735070/6179158/32758/197421 4850176/5732947/35511/209737 4449353/5649893/34867/208942 4555017/5609505/35118/208247 4459018/5655049/35912/209761 4506875/5545748/35525/209841
+2 4364103/5028903/33957/200174 4370681/5395258/30752/183903 4381656/5425134/34102/199511 4493147/5391584/33232/195286 4684023/5796439/30909/182772 4734221/5397365/33575/202262 4393148/5315256/34429/205576 4436290/5253182/31693/190841 4415187/5356037/33125/197047 4468755/5311799/32412/190620
+3 4468450/5345390/36011/214561 4420401/5678565/33860/199492 4477734/5732471/36381/220347 4518903/5554800/35019/208687 4711549/6157561/31061/185885 4834675/5703349/35721/214828 4441912/5703045/35782/208884 4732584/5802833/35247/209822 4437440/5664483/37226/219200 4550775/5556221/34974/208476
+4 4367878/5037643/35281/211076 4370823/5296413/29280/173830 4408761/5409468/33033/197538 4535161/5441393/33389/194864 4679971/5847541/28997/172618 4767516/5434441/36748/211509 4414183/5356321/33897/202951 4486559/5336405/31663/186534 4435901/5458676/35555/209118 4511766/5328739/32250/191504
+5 4156820/5062911/39424/231956 4145970/5300988/32587/194614 4173097/5490092/37173/216694 4173335/5215939/36042/212612 4287514/5868741/45092/256403 4325930/5161999/36944/217880 4134972/5326501/35523/209786 4212378/5279617/36539/214375 4179039/5339598/35240/214184 4182708/5225137/36095/214511
+6 4112690/4972049/38060/226566 4141973/5376817/33646/200767 4180819/5481897/35047/209011 4268427/5272159/35522/213456 4338366/5874935/33655/197776 4517744/5522916/40858/216413 4238046/5263024/35680/209732 4188267/5284210/35566/214673 4188767/5370892/36350/220345 4164850/5246761/36584/215895
+7 4381509/5054518/32892/197170 4411776/5376047/30727/178681 4401990/5466711/34757/208717 4541107/5335150/32799/194911 4648231/5854385/29181/172200 4804952/5447154/33811/200903 4381734/5298701/32354/196929 4463536/5290404/32352/191139 4413827/5317882/32515/191453 4460722/5293146/33353/197921
+8 4369060/5233957/36072/215455 4399612/5613969/32543/192218 4433740/5662590/52998/291489 4585273/5553764/35201/214197 4728706/6112598/32468/195463 4831822/5697545/37192/218237 4442598/5639285/35315/214058 4519221/5625821/35868/213101 4425575/5681871/36223/219323 4512944/5515136/36135/214777
+9 4363253/5037663/34609/206242 4371372/5268703/29399/179262 4400562/5469588/33584/201578 4510962/5324592/32445/195982 4636663/5804244/30451/184394 4761837/5477117/35076/206326 4415025/5329790/32910/197185 4445457/5292051/34905/203988 4399480/5361387/34385/201206 4497108/5272423/32318/191905
+10 4425577/5279130/35723/215006 4438802/5650853/33435/201761 4461104/5758621/35410/214357 4583325/5632239/34584/203833 4695947/6187205/32502/196773 4839397/5682796/35048/209576 4454018/5655811/36183/214028 4539576/5665346/35979/214948 4464379/5647588/35960/214236 4525792/5621918/36250/212863
+11 4090901/4767856/32816/192352 4117114/5037499/30261/184341 4097158/5140458/33754/199779 4166667/5004050/31965/190311 4252856/5426885/28508/167924 4319998/4942177/31805/191529 4127427/5092106/33169/197248 4167171/5042262/33241/195648 4109052/5017552/32835/196867 4088877/4912769/32094/191240
+```
+
+##### Isolate the two plane layouts and the direct reference
+
+Use front_planes.py with d1l8bc8l, 1M, the same ten GEN 1
+documents and six primers in the same order as front_transfer.
+All eight independent workers use the same BCS2 scheduling
+and route observers. Vary the plane mode and copy audit
+individually after checking the option defaults. Require the emitted
+plane and n*8*40 rows on each short segment. Run planes
+7, 0, 7 with copy check, 8, then reverse. The copy check
+alone reads every one of 40 times 256 expert records on the
+compute queue before use, comparing 19524485120 bytes to the
+file. Require ROWCOPY with that exact count only in these
+two workers. It changes synchronization and may hide a race.
+Plane 7 uses the fitted byte expansion.
+Plane 0 uses the older expansion. Plane 8 allocates an
+additional 64 MiB reference buffer and compares both full
+per-expert outputs to the direct integer product on device
+before using the fitted result. A discrepancy there must
+stop the test. The paths share inputs, queues and scratch.
+Agreement cannot exclude a common fault or prove timing
+independence. Report every score, GDN, route, verifier ID
+and layer discrepancy as in the transfer test. Same hardware,
+primer, configuration, finite, error and coverage checks.
+Compare 80 main observations. Diagnostic only, no advancement
+or deployment gate. 6200 s internal and 6400 s outer bounds.
