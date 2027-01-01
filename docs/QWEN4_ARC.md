@@ -75453,3 +75453,49 @@ SHA256 checked). Its next consumer is the real row-v1 expert
 replay under the same CPU attention for the weight versus
 execution comparison. Review and remove at that boundary or
 on abandoning that comparison. No raw GPU scores on disk.
+
+##### First INT8 label worker stopped in the state checker
+
+03f7a311cf170d3bf213918eaee351c1663e89c8 ran d1l8bc8l
+(200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157)
+on Jan 1 07:17:52–07:29:03 UTC. Exit 1, no score process
+or reference file. First four NVFP4 QSA 4 processes had
+1263 1228 1239 1252 MiB free, 5.63 GiB pinned. All 40
+requests reproduced the QSA 5 pilot states, auxiliary hashes,
+verification widths and scores above. Six PP segments in
+pilot order, 1025 1027 1055 1293 1551 2048 at TC1024 or
+verification. The transfer policy is still BCS 0. Diagnostic
+PP including refill wall/process microseconds for those
+six inputs per process, no timing decision or new speed trial.
+
+```
+layer 1 4554922/5120974 4388852/5295274 4419207/5319941 4485840/5352772 4693362/5793902 4775953/5403498
+layer 4 4348332/5020057 4358638/5353866 4469312/5507490 4493037/5310318 4780549/6110723 5485263/6168203
+verify 1 12881247/75798463 11692218/68693805 12635136/73472669 16543855/96169422 18344444/107596682 25482436/149995870
+verify 4 13136569/76724058 12099744/70817042 12200847/71605789 15995543/94252744 18126994/106676358 26248531/153346332
+```
+
+The first INT8 worker admitted the same 2018 slots, 1153 MiB
+free and 10.31 GiB pinned. Its 12-token primer got through
+all 30 GDN tags but failed with unexpected serial PP diagnostic
+layout. The generator explicitly requires NVFP4 before its
+per-plane check. No INT8 score or accuracy inference. No
+worker or lock left, kernel journal clear for GPU errors.
+
+Build front_kv_build.py using the same six rendered units,
+compiler, objects, lock and checks as c11194dfcbab1f608934cbad7a0621d548884c9a.
+Only generator state verification changes. Independently
+check the order, byte pitch and bounds of all four 1M
+host planes using the G25 layer.cpp allocation contract.
+Codes and scales per head occupy 128 and 16 B for NVFP4,
+256 and 8 B for INT8. Compare per-head host FNV to the
+batched SYCL reads for both live and unused trailing cells,
+including the partial pages. Maintain the original worker
+for control replay and the next physical weight comparison.
+Review the new build after this single diagnostic.
+
+Repeat the entire preceding QSA 4 comparison from scratch
+on the new worker, same order, limits and gates. Require the
+40 NVFP4 pilots to match the preceding successful pilots and
+inspect nonaligned final lengths on both formats. Never mix
+the partial packet with this comparison. No inference edit.
