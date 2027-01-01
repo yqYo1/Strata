@@ -34,7 +34,55 @@ def intervals(data, reference, candidate="layer"):
     return dict(zip(names, limits.tolist(), strict=True))
 
 
-def unpack(raw):
+def causal_cases(docs):
+    # Exclude the fourth label from the decoder input. Position n-1 predicts
+    # the first label, position n+2 predicts the last after three forced IDs.
+    cases = []
+    for c in docs:
+        n = len(c["ids"])
+        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and c["span"] < n <= 2304, "document")
+        tokens = torch.tensor(c["ids"] + c["labels"][:-1]).view(1, -1)
+        cases.append((tokens, tuple(range(n - 1, n + 3)), c["path"]))
+
+    # Test future-only mutations for each causal row, on both references.
+    # For the last row there is no further input, so compare two equally
+    # extended copies. A shape change itself can change reduction order.
+    probes = []
+    for idx in (1, 15, 29):
+        tokens, rows, name = cases[idx]
+        for j, row in enumerate(rows):
+            src, base = idx, tokens
+            if j == 3:
+                src = len(cases)
+                base = torch.cat([tokens, torch.tensor([[1729]])], dim=1)
+                cases.append((base, rows, name + "-sentinel"))
+            other = base.clone()
+            other[:, row + 1 :] = (base[:, row + 1 :] + 37) % 248000
+            verify(not torch.equal(base, other), "future perturbation missing")
+            probes.append((idx, j, src, len(cases)))
+            cases.append((other, rows, name + "-future-" + str(j)))
+    return cases, probes
+
+
+def score():
+    teacher.v = v
+    teacher.guard()
+    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py", "suffix_experts.py"):
+        import subprocess
+
+        path = HERE / name
+        verify(
+            subprocess.check_output(
+                ["git", "show", sys.argv[1] + ":" + str(path.relative_to(v.REPO))], cwd=v.REPO
+            )
+            == path.read_bytes(),
+            path,
+        )
+    raw = sys.stdin.buffer.read()
+    verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
+    if os.environ.get("ROW_CHECK_PATHS") == "1":
+        verify(os.environ["ROW_PACKET_SHA"] == "096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe",
+               "same native scores and launch evidence as the interrupted comparison")
     wire, index, blob = raw.split(b"\n", 2)
     verify(hashlib.sha256(wire).hexdigest() == os.environ["ROW_INPUT_SHA"], "fixture")
     docs = json.loads(wire)
@@ -73,89 +121,9 @@ def unpack(raw):
             verify(ledger[key] == expected, ("row alignment and dispatch", arm, i))
     native = torch.frombuffer(bytearray(blob), dtype=torch.float32).view(2, 30, 4, 248320)
     verify(torch.isfinite(native).all(), "native values")
-    return wire, docs, native
+    del raw, blob
 
-
-def fixed_reference(pairs):
-    # Private transient reference for the subsequent matched physical
-    # weight replay. Only the four evaluated positions are retained.
-    import tempfile
-
-    raw = torch.stack([torch.stack(pair) for pair in pairs[:30]])
-    verify(raw.dtype == torch.float32 and raw.shape == (30, 2, 4, 248320)
-           and torch.isfinite(raw).all(), "reference rows")
-    data = raw.contiguous().numpy().tobytes()
-    verify(len(data) == 238387200, "reference storage")
-    checksum = hashlib.sha256(data).hexdigest()
-    folder = Path(tempfile.mkdtemp(prefix="strata-short-reference-"))
-    path = folder / (checksum + ".f32")
-    with path.open("xb") as output:
-        verify(output.write(data) == len(data), "reference write")
-    path.chmod(0o400)
-    verify(v.digest(path) == checksum, "reference readback")
-    print("paired reference", sys.argv[1], os.environ["ROW_INPUT_SHA"], len(data), path, flush=True)
-
-
-def score():
-    teacher.v = v
-    teacher.guard()
-    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py", "suffix_experts.py"):
-        import subprocess
-
-        path = HERE / name
-        verify(
-            subprocess.check_output(
-                ["git", "show", sys.argv[1] + ":" + str(path.relative_to(v.REPO))], cwd=v.REPO
-            )
-            == path.read_bytes(),
-            path,
-        )
-    raw = sys.stdin.buffer.read()
-    crossed = "ROW_BYTE_SHA" in os.environ
-    if crossed:
-        size = int(os.environ["ROW_ANCHOR_LENGTH"])
-        verify(0 < size < len(raw), "anchor extent")
-        raw, extra = raw[:size], raw[size:]
-    verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
-    if os.environ.get("ROW_CHECK_PATHS") == "1":
-        verify(os.environ["ROW_PACKET_SHA"] == "096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe",
-               "same native scores and launch evidence as the interrupted comparison")
-    wire, docs, native = unpack(raw)
-    del raw
-    if crossed:
-        verify(os.environ["ROW_CHECK_PATHS"] == "1" and
-               hashlib.sha256(extra).hexdigest() == os.environ["ROW_BYTE_SHA"], "INT8 packet")
-        token_wire, _, byte = unpack(extra)
-        verify(token_wire == wire, "KV corpus mismatch")
-        native = torch.cat((native, byte), dim=0)
-        del extra, byte
-
-    # Exclude the fourth label from the decoder input. Position n-1 predicts
-    # the first label, position n+2 predicts the last after three forced IDs.
-    cases = []
-    for c in docs:
-        n = len(c["ids"])
-        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and c["span"] < n <= 2304, "document")
-        tokens = torch.tensor(c["ids"] + c["labels"][:-1]).view(1, -1)
-        cases.append((tokens, tuple(range(n - 1, n + 3)), c["path"]))
-
-    # Test future-only mutations for each causal row, on both references.
-    # For the last row there is no further input, so compare two equally
-    # extended copies. A shape change itself can change reduction order.
-    probes = []
-    for idx in (1, 15, 29):
-        tokens, rows, name = cases[idx]
-        for j, row in enumerate(rows):
-            src, base = idx, tokens
-            if j == 3:
-                src = len(cases)
-                base = torch.cat([tokens, torch.tensor([[1729]])], dim=1)
-                cases.append((base, rows, name + "-sentinel"))
-            other = base.clone()
-            other[:, row + 1 :] = (base[:, row + 1 :] + 37) % 248000
-            verify(not torch.equal(base, other), "future perturbation missing")
-            probes.append((idx, j, src, len(cases)))
-            cases.append((other, rows, name + "-future-" + str(j)))
+    cases, probes = causal_cases(docs)
 
     started = time.monotonic()
     complete = []
@@ -210,10 +178,7 @@ def score():
             print("future check", idx, j, arm, delta, flush=True)
             verify(torch.equal(a.view(torch.int32), b.view(torch.int32)), "reference causality")
 
-    names = ("bf16", "gguf", "verify", "layer")
-    if crossed:
-        names += ("byte_verify", "byte_layer")
-    results = {key: [] for key in names}
+    results = {key: [] for key in ("bf16", "gguf", "verify", "layer")}
     for i, c in enumerate(docs):
         truth = torch.tensor(c["labels"])
         bf, gguf = pairs[i]
@@ -221,9 +186,6 @@ def score():
             results[key].append(measures(bf, current, truth))
         first = bf.topk(2).values
         print("native max abs", i, (native[0, i] - native[1, i]).abs().max().item(), flush=True)
-        if crossed:
-            print("byte deltas", i, *[(native[a, i] - native[b, i]).abs().max().item()
-                                       for a, b in ((2, 3), (0, 2), (1, 3))], flush=True)
         margin = first[:, 0] - first[:, 1]
         print(
             "position",
@@ -253,23 +215,6 @@ def score():
                 verify(len(test) == 6 and table[ref]["count"] == 120, "gate coverage")
                 passed.extend(test.values())
                 print("paired intervals", ref, json.dumps(intervals(data, ref)), flush=True)
-        if crossed:
-            for a, b in (("verify", "byte_verify"), ("layer", "byte_layer"), ("gguf", "byte_verify"),
-                         ("gguf", "byte_layer"), ("byte_verify", "byte_layer")):
-                verdict = gates(table[a], table[b])
-                verify(len(verdict) == 6, "KV metric coverage")
-                print("KV quality", label, a, b, json.dumps(verdict), flush=True)
-                if label == "all":
-                    print("KV intervals", a, b, json.dumps(intervals(data, a, b)), flush=True)
-    if crossed:
-        # Reject a different failure hiding behind the same gate count.
-        for arm, expected in {"gguf": (0.10323690558080141, 8.09235285738312),
-                              "verify": (0.1340801254194818, 8.34135166727401),
-                              "layer": (0.12135479616666402, 8.398066520629946)}.items():
-            verify(abs(table[arm]["kl"] - expected[0]) < 1e-11 and
-                   abs(table[arm]["ppl"] - expected[1]) < 1e-10, ("control distribution", arm))
-        verify(all(gates(table["verify"], table["layer"]).values()) and
-               gates(table["gguf"], table["layer"])["top5"], "prior control decisions")
     print(
         "score complete",
         sum(passed),
@@ -278,12 +223,7 @@ def score():
         resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         flush=True,
     )
-    if crossed:
-        verify(len(passed) == 12 and sum(passed) == 7, "NVFP4 control")
-        fixed_reference(pairs)
-        print("diagnostic only, NVFP4 rejected, no KV adoption", flush=True)
-    else:
-        verify(len(passed) == 12 and all(passed), "do not advance short PP")
+    verify(len(passed) == 12 and all(passed), "do not advance short PP")
 
 
 if __name__ == "__main__":
