@@ -75268,3 +75268,188 @@ shape sensitivity. Stop on native, memory, source, packet,
 intermediate or final causality failure. Retain the previous
 six quality gates per reference, schedules and time limits.
 This is a correctness diagnostic only.
+
+##### Fixed expert shape resolves the CPU control, the short PP route stays on hold
+
+4d7eecbda0535ca2d79063babd53b689af7b35d2 on d1l8bc8l
+(200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157).
+Jan 1 04:58:13 through 07:09:09 UTC. BCS 0, same 1M context,
+cache 2, NVFP4, placement and forced continuations. Eight
+independent workers, initial free MiB 1227 1238 1247 1252
+1256 1260 1261 1261. All 200 requests matched the preceding
+run at the individual state, auxiliary fields, output, window
+and score hashes. All first-row and repeat controls passed.
+The packet including all observed routes and 240 raw rows
+reproduced 096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe.
+All workers closed with no new Xe fault or reset. Parent
+exited 1 at the intended quality rejection after scoring.
+
+The first variable-shape expert mismatch is at layer zero
+in both references. For the first 1043 rows the input to
+the expert, router IDs and probabilities match. Different
+FP32 output words in original order, token order, fixed 32
+in original order and fixed 32 in token order respectively
+
+    BF16 source 10777 8240 0 0
+    GGUF source 13845 13505 0 0
+
+Both original maxima were 2.9802322387695312e-8. In each
+reference 30 experts changed batch sizes. Holding expert 43,
+gate row 0 and output 0 fixed while appending only zeros
+reproduced a difference. The last column is the FP64 dot.
+
+    BF16 M2 M4  -0.44947904348373413 -0.4494789242744446 -0.44947902777426
+    GGUF M3 M5  -0.4477505683898926  -0.447750449180603  -0.44775048047337584
+
+The closer shape switches. This establishes one cause for
+a changed prefix and does not explain the separate same-shape
+native intermittent faults. 38 weight assets checked. 40
+layers, 3600 calls, 960 prefix checks and 24 final future
+controls including full 248320-wide rows passed bitwise.
+Reference wall 5710.009 s, process 26129.38 s from process
+start, peak 38849488 KiB, sample minimum available 77402140
+KiB. No retained raw logit files.
+
+These numbers measure the whole path. BF16 source and
+Unbound Q4_K_M run with FP32 CPU math, eager attention and
+their respective Engram lookups. The native rows include the
+physical row-v1 overlay, shared packed dense path, NVFP4 KV
+and a common verifier suffix. A matched expert-only comparison
+remains open. Top-1 and top-5
+use the BF16 source winner. NLL and PPL use actual labels.
+30 documents, 120 labels, 40 per domain.
+
+```
+domain arm KL KL95 JS PPL top1 top5 NLL
+all bf16 0.0000000 0.0000000 0.0000000 7.0397389 1.0000000 1.0000000 1.9515711
+all gguf 0.1032369 0.4788438 0.0223986 8.0923529 0.8750000 0.9916667 2.0909195
+all verify 0.1340801 0.5799870 0.0285277 8.3413517 0.8583333 0.9916667 2.1212253
+all layer 0.1213548 0.5427118 0.0260884 8.3980665 0.8500000 0.9916667 2.1280015
+ja bf16 0.0000000 0.0000000 0.0000000 13.4696623 1.0000000 1.0000000 2.6004399
+ja gguf 0.1658336 0.5468892 0.0361123 16.4836682 0.7750000 1.0000000 2.8023701
+ja verify 0.2265740 0.7167798 0.0475001 16.9228839 0.7500000 1.0000000 2.8286668
+ja layer 0.1787658 0.6748813 0.0373512 17.9341023 0.7750000 1.0000000 2.8867041
+en bf16 0.0000000 0.0000000 0.0000000 10.4243196 1.0000000 1.0000000 2.3441415
+en gguf 0.0763796 0.2494283 0.0175312 13.5402829 0.9000000 1.0000000 2.6056692
+en verify 0.0943833 0.3258961 0.0202909 14.5755521 0.8750000 1.0000000 2.6793456
+en layer 0.0673606 0.2091065 0.0146398 14.0917538 0.9000000 1.0000000 2.6455898
+py bf16 0.0000000 0.0000000 -0.0000000 2.4846501 1.0000000 1.0000000 0.9101318
+py gguf 0.0674975 0.4676602 0.0135523 2.3743396 0.9500000 0.9750000 0.8647193
+py verify 0.0812831 0.3430943 0.0177919 2.3529349 0.9500000 0.9750000 0.8556634
+py layer 0.1179380 0.7638497 0.0262741 2.3436526 0.8750000 0.9750000 0.8517107
+```
+
+The layer arm passed all six overall checks against native
+verify and only top-5 against GGUF (7 of 12). Misses by
+domain against GGUF then verify
+
+    ja KL KL95 PPL      | PPL
+    en PPL              | none
+    py KL KL95 JS top1  | KL KL95 JS top1
+
+Stratified paired 95% intervals with 10000 document draws
+in KL, KL95, JS, PPL ratio and top-1, top-5 difference order
+
+    gguf 0.95745..1.42912 0.76049..1.90548 0.92023..1.45089 0.93921..1.15016 -0.06667..0.01667 0.00000..0.00000
+    verify 0.72602..1.11705 0.68109..1.49151 0.73519..1.13429 0.92314..1.08883 -0.05833..0.05000 0.00000..0.00000
+
+Native winners changed at 17/120 positions, 12/102 for a
+teacher margin above 0.5. Teacher matches lost/gained by
+layer vs GGUF were 5/2 overall and 5/1 above 0.5, vs verify
+8/7 and 5/6. Intervals include equality and do not establish
+equivalence. No change in criteria, deployment or speed
+eligibility. Keep the earlier BCS 2 defect open.
+
+Main sample order 1 0 0 1, input and reuse as in the
+preceding packet. Each line contains document index, max
+absolute native logit difference, then four PP including
+refill and TG pairs of wall/process us. Diagnostic only.
+
+```
+0 4.2030926 4483638/5224077/247616/1205549 12773306/73232671/180348/1054654 12328925/72672588/183281/1060574 4312050/4965749/170158/1005100
+1 2.0314417 4273683/4964514/167864/997298 12394744/73129209/150015/882877 12202117/71904565/151958/906224 4301987/4988616/155897/923563
+2 3.0894387 4290255/4911154/109568/627349 12115351/71655227/105552/630768 12154951/71960329/113835/672174 4303653/4947155/102498/610309
+3 3.5512872 4459150/5320592/155380/920997 15686316/92029737/146349/872076 15535462/90777022/147953/878630 4538536/5362291/157615/935774
+4 2.0294735 4488829/5044868/162249/945917 16493949/97582284/149917/892688 17572310/102010362/157583/929596 4501356/5084243/157477/933627
+5 4.1132708 4523514/5140977/134179/777754 18569457/109727651/114097/678594 18903896/110324418/113038/671447 4460306/5075992/117270/692782
+6 1.5830355 4562033/5172546/108491/645811 19342347/114120100/110681/656770 19550047/115127344/106755/636650 4490227/5112608/107021/638982
+7 4.4496589 4839386/6154214/177518/1008715 19501985/115136630/155696/928741 19655597/116128453/152422/905265 4578380/5332584/153558/917402
+8 3.4341476 4610373/5165771/151017/875772 24409825/135060318/105916/631794 20823320/123165347/136406/762719 4580760/5147445/155485/922661
+9 2.3712721 5012325/6048793/344080/1470211 25408742/147353255/146870/875315 24370732/143799529/153329/912089 4763110/5437843/164589/973976
+10 3.1263351 4452586/5640277/269181/1350671 11329858/66372479/158883/924110 11031274/65112055/141209/846598 4319283/5068708/138364/828650
+11 1.9472694 4429573/5468501/108791/541440 11297580/66515040/102142/601849 11331981/66541642/99714/496873 4295490/5280883/101758/604447
+12 2.6502619 4321238/5281136/138470/825524 11019499/65024843/145026/863736 11022669/65188051/134460/800528 4317111/5289391/136634/817262
+13 2.6855237 4680965/6194559/128282/648203 14492617/85090025/107705/645131 16278427/90671595/115018/683285 4460030/5538609/109344/651977
+14 2.4672234 4607660/5814924/203699/1027401 15247751/90368387/146647/878235 15383136/91094483/146846/876172 4550135/5616399/153506/918125
+15 3.2108765 4806182/6573906/104009/520785 18363751/107179726/118553/688316 17324571/102330925/104598/620985 4604360/5680131/110226/652891
+16 7.9742012 4589926/5637593/81680/482181 18817475/110089274/97992/566315 18040740/106350549/108346/597967 4691732/5874043/80892/483847
+17 2.1218696 4706695/5961189/128403/760659 18414360/108743220/159669/955381 18460341/109117099/157084/934691 4700587/5931776/124864/743064
+18 3.3777142 4693474/5911880/116478/686549 20085396/118383760/105223/627498 19811843/117301323/112109/668032 4672956/5856426/107214/637255
+19 2.5203929 4820888/6151625/119486/697147 22956287/133322966/130948/743482 22124243/131019490/118670/708078 4832243/6059620/113525/674912
+20 4.3294492 4274616/5068975/99241/589030 11602953/68402374/109740/655602 11471514/67837533/106890/636704 4292822/5040573/98823/591717
+21 3.8443136 4304657/5288437/117912/701662 11876265/69725947/113434/680382 11696740/69149600/117165/690329 4340320/5296304/134455/777658
+22 2.1282511 4285119/5249570/116218/696513 11512136/68085520/125622/750701 11662660/68929936/115189/687260 4317255/5216150/110580/661435
+23 3.1459069 4542212/5618904/88980/528975 14834618/86237007/83927/499550 14500092/85706881/84735/501276 4447094/5452772/85565/507359
+24 2.7512062 4480653/5570376/120488/712307 16378221/95411532/131489/782734 16017533/94515666/120805/719586 4477915/5557878/129333/775011
+25 3.4701221 4576097/5619136/118350/701950 17891104/105632657/124430/740288 17899144/105824153/123946/737191 4546004/5662183/124997/746323
+26 1.9952517 4605235/5768945/109246/651983 19119157/111116958/102109/603719 18922662/111200204/105288/624546 4635645/5847567/111581/659772
+27 2.1917844 4664034/5879332/145620/867390 20342843/118446158/146026/869124 19724929/116648606/154413/920281 4699116/5965930/149061/890410
+28 5.6237888 4894512/6251840/126862/752983 21615723/127686490/83053/493663 21385856/126273352/83736/498127 4743293/6072004/121358/721698
+29 3.8448844 4913889/6111924/116184/690267 22949404/135887657/128790/770182 23074053/136524751/127688/758817 4814827/6080017/117986/704624
+```
+
+##### Separate the KV contribution to the two short PP gaps
+
+Use d1l8bc8l again without rebuilding. The two observed
+mean-KL excesses over the CPU GGUF model are 0.0308432
+and 0.0181179 respectively. The change to layer-major PP
+alone cannot account for both. Cross the PP plan with
+KV representation at the same 1M capacity using the earlier
+QSA control in 98ea4aec6ce53a639fd4f29aacfcd62721290ddd.
+No throughput or adoption trial. Keep row-v1, 2018 initial
+expert slots, 20480 resident cells, PLE, DFlash2 and existing
+cache, history and forcing behavior. Use BCS 0 throughout,
+fixed user controls and automatic expert swaps disabled only
+for the label check. QSA 4 keeps selection but uses the
+ordinary ESIMD attention compatible with both KV formats.
+Require no paired or shifted attention calls and the actual
+entry message for each layer-major worker. Verify startup
+5.625 or 10.3125 GiB pinned and the computed loan for each
+actual segment. Leave verifier-only admission unchanged.
+Different staging capacity and the resulting eligible slots
+are part of changing KV. No attempt to assign a change to K
+or V alone. All inputs use less than the resident KV budget.
+
+Run front_labels.py at the committed revision with
+Q4_SHORT_KV_PAIR=1 under the same lock and front/dual/capacity
+and overlay identities. Plan NVFP4 layer, NVFP4 verify,
+INT8 layer, INT8 verify. In each, separate pilot processes
+with one and four labels on 0 11 22 3 15 9. Then all 30
+documents in independent processes with the arm order
+0 2 3 1 1 3 2 0. Require first-row equality, dispatch,
+main repeats, pilot overlap, primer and state checks. Before
+teacher computation enforce the exact NVFP4 QSA 5 packet
+hash from the preceding comparison on the QSA 4 control.
+Recompute and check all 480 target rows' provenance and
+scores, run the fixed-shape references once including every
+causality check, and require previous aggregate control KL,
+PPL and all twelve decisions. Preserve the NVFP4 rejection.
+Stop on the first integrity, route, memory, journal,
+numerical repeat or reference failure. Bound to 30600 s
+(30900 outer, 14400 score process) with the same text limit
+and anonymous score pipes.
+
+Report all six gates and paired document intervals for each
+change and the combination with the previous tolerances.
+Reduction of both KL and JS with upper 95% ratio limits below
+one on a given path supports a KV effect there. Intervals
+overlapping one remain inconclusive. Do not select winners
+using prior failure domains. No path may advance here.
+A complete diagnostic retains only the matched 30 x 2 x 4
+CPU reference rows of 248320 FP32 values in one private
+temporary directory /tmp/strata-short-reference-* (238387200
+bytes, document then BF16/GGUF then position order, content
+SHA256 checked). Its next consumer is the real row-v1 expert
+replay under the same CPU attention for the weight versus
+execution comparison. Review and remove at that boundary or
+on abandoning that comparison. No raw GPU scores on disk.

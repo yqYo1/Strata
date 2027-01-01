@@ -2,6 +2,7 @@
 
 import fcntl
 import json
+import os
 import re
 import signal
 import sys
@@ -33,15 +34,35 @@ def guard(full=False):
         check(path.read_bytes() == unit.git(ROOT, "show", sys.argv[1] + ":" + key), key)
 
 
-def run(_, unused, overlay, *, mode, docs, count=4):
+def run(_, unused, overlay, *, mode, docs, count=4, plain_kv=None):
     guard()
     check(overlay == live.packed.ORIGINAL, "row-v1")
     records, routes, primers = [], [], []
+
+    check(plain_kv in (None, "nvfp4", "int8"), "KV control")
+    selection = 4 if plain_kv else 5
+    kernels = []
+
+    def admission(boot, profile):
+        slots = profile.slots(live.BUDGET)
+        check(slots == 2018 and live.numbers(
+            boot, rb"pre-filled (\d+) of (\d+) slots from the profile") == [(slots, slots)],
+            "complete initial residency")
+        (gib,) = re.findall(rb"the K/V in (\d+\.\d+) GiB of pinned RAM", boot)
+        check(abs(float(gib) - (10.3125 if plain_kv == "int8" else 5.625)) <= 0.0051, "host KV")
+        print("KV admission", plain_kv, mode, count, len(docs), slots, gib.decode(), flush=True)
 
     def setup(args, child):
         proof.setup(args, child, False)
         check(child["STRATA_ROW_PP_BCS"] == "2", "initial weight copy mode")
         child["STRATA_ROW_PP_BCS"] = "0"
+        if plain_kv:
+            check(child["STRATA_ESIMD_LV"] == "2" and not set(child).intersection({
+                "STRATA_ROW_PV", "STRATA_QWEN4_QSA_CHECK", "STRATA_KV_ROT",
+                "STRATA_PROMPT_ATTN_OLD", "STRATA_PROMPT_ATTN_ESIMD",
+            }), "unmatched attention overrides")
+            args[args.index("--kv") + 1] = plain_kv
+            child["STRATA_QWEN4_PREFILL_QSA"] = str(selection)
 
     def inspect(frame, profile, reads):
         s.dispatch(frame, profile, reads, upload=0)
@@ -51,15 +72,25 @@ def run(_, unused, overlay, *, mode, docs, count=4):
         check(spans == reads and frame.count(b"ROWREAD ") == len(reads), "all PP reads")
         layers = [(a, b) for a, b, kind in spans if kind == "layer"]
         start, n = (layers[0][0], layers[0][1] - layers[0][0]) if layers else (0, 0)
-        proof.inspect(frame, start, n, False)
+        proof.inspect(frame, start, n, False, paired_qk=selection == 5)
+        if plain_kv:
+            kernels.extend(re.findall(rb"^strata: prompt attention on the (\w+) DPAS \(ESIMD\)$",
+                                      frame, re.M))
+            if layers:
+                (boundary,) = live.numbers(
+                    frame, rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
+                check(boundary[1:3] == (2018, 2018), "admitted PP cache")
+                print("KV loan", len(records), *boundary, flush=True)
         qsa = live.numbers(frame, rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
-        check(qsa == ([(5, n, 10 * n, 10 * n)] if layers else []), ("QSA rows", qsa))
+        expected = [(selection, n, 10 * n, 10 * n if selection == 5 else 0)] if layers else []
+        check(qsa == expected and frame.count(b"Q4QSA ") == len(expected), ("QSA rows", qsa))
         if len(reads) == 2:
             (report,) = re.findall(s.PP, frame, re.M)
             routes.append([spans, int(report[0]), int(report[5])])
             print("measured", mode, len(records), *routes[-1], flush=True)
 
-    with s.connect(proof.work(), mode, configure=setup) as context:
+    with s.connect(proof.work(), mode, configure=setup,
+                   admission=admission if plain_kv else None) as context:
         for c in docs:
             ids, start = c["ids"], c["resume"]
             end = start + c["span"]
@@ -71,6 +102,8 @@ def run(_, unused, overlay, *, mode, docs, count=4):
             first = records[-1][3][0]
             print("prefix", mode, len(records) - 1, *first, flush=True)
     check(len(records) == len(routes) == len(docs), "route coverage")
+    if plain_kv:
+        check(kernels == ([plain_kv.encode()] if mode else []), ("ESIMD entry", kernels))
     guard()
     return records, routes, primers
 
@@ -81,45 +114,60 @@ def main():
     wire = json.dumps(docs, sort_keys=True, separators=(",", ":")).encode()
     check(s.BYTE(wire) == s.WIRE and all(len(c["ids"]) <= 2304 for c in docs), "corpus")
 
+    flag = os.environ.get("Q4_SHORT_KV_PAIR", "0")
+    check(flag in ("0", "1"), "comparison plan")
+    options = ("nvfp4", "int8") if flag == "1" else (None,)
+
     def sessions(exercise):
-        def collect(mode, batch, count=4):
-            return exercise(live.packed.ORIGINAL, test=run, mode=mode, docs=batch, count=count)
+        def collect(kv, mode, batch, count=4):
+            return exercise(live.packed.ORIGINAL, test=run, mode=mode, docs=batch,
+                            count=count, plain_kv=kv)
 
         # A longer forced continuation must not alter the first row.
         subset = [docs[i] for i in PILOT]
         pilots = {}
-        for mode in (1, 0):
-            one, routes, primers = collect(mode, subset, 1)
-            four, routes4, primers4 = collect(mode, subset)
+        arms = [(kv, mode) for kv in options for mode in (1, 0)]
+        for key in arms:
+            kv, mode = key
+            one, routes, primers = collect(kv, mode, subset, 1)
+            four, routes4, primers4 = collect(kv, mode, subset)
             check(routes == routes4, "first-row paths")
             s.repeat(primers, primers4)
             for i, a, b, expected in zip(PILOT, one, four, FIRST, strict=True):
-                check(a[0] == b[0][:s.STRIDE] and a[3] == b[3][:1], ("first-row identity", mode, i))
-                if mode:
+                check(a[0] == b[0][:s.STRIDE] and a[3] == b[3][:1], ("first-row identity", key, i))
+                if mode and kv != "int8":
                     check(a[3][0][3] == expected, ("copy schedule mismatch", i))
-            pilots[mode] = four
+            pilots[key] = four
         print("first row complete", flush=True)
         records, actual, prefix = {}, {}, {}
-        for mode in (1, 0, 0, 1):
-            observed, spans, primers = collect(mode, docs)
+        order = arms if len(arms) == 2 else [arms[i] for i in (0, 2, 3, 1)]
+        for key in order + order[::-1]:
+            kv, mode = key
+            observed, spans, primers = collect(kv, mode, docs)
             check(len(primers) == 10, "cache primers")
-            for i, head in zip(PILOT, pilots[mode], strict=True):
+            for i, head in zip(PILOT, pilots[key], strict=True):
                 row = observed[i]
                 if row[2] != head[2]:
-                    print("pilot schedule", mode, i, head[2], row[2], flush=True)
-                check(row[:2] == head[:2] and row[3] == head[3], ("main vs pilot", mode, i))
-            if mode in records:
-                check(spans == actual[mode], "different launch sequence")
-                s.repeat(records[mode], observed)
-                s.repeat(prefix[mode], primers)
+                    print("pilot schedule", key, i, head[2], row[2], flush=True)
+                check(row[:2] == head[:2] and row[3] == head[3], ("main vs pilot", key, i))
+            if key in records:
+                check(spans == actual[key], "different launch sequence")
+                s.repeat(records[key], observed)
+                s.repeat(prefix[key], primers)
             else:
-                records[mode], actual[mode], prefix[mode] = observed, spans, primers
+                records[key], actual[key], prefix[key] = observed, spans, primers
         guard()
-        s.score(wire, records, route_evidence=actual)
+
+        def pair(kv):
+            return tuple({m: table[kv, m] for m in (0, 1)} for table in (records, actual))
+
+        original, routes = pair(options[0])
+        byte = pair("int8") if flag == "1" else None
+        s.score(wire, original, route_evidence=routes, byte=byte)
 
     live.main(sessions)
     guard(True)
-    print("front labels complete", flush=True)
+    print("KV diagnosis complete" if flag == "1" else "front labels complete", flush=True)
 
 
 if __name__ == "__main__":
@@ -128,6 +176,6 @@ if __name__ == "__main__":
     signal.signal(signal.SIGALRM, expire)
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        signal.alarm(22400)
+        signal.alarm(30600 if os.environ.get("Q4_SHORT_KV_PAIR") == "1" else 22400)
         main()
         signal.alarm(0)
