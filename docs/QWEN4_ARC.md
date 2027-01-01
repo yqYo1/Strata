@@ -74774,3 +74774,121 @@ No presumption that either is correct. Finish all four for
 localization of numerical differences, stop on structure,
 driver, resource or execution error. 3000 s internal, 3200 s
 outer. No timing decision or silent restart of the failed gate.
+
+##### First logits differ before free generation
+
+front_first.py at a79073bbd799a83735b0dcdd1fe01cec4709fa02, same
+d1l8bc8l B570 build. All four workers at 1261 MiB and 40
+requests completed. The diagnostic then exited 1 at the
+planned comparison. No fresh matching kernel faults. Two
+of 24 contrasts failed, both with the same observation on
+document 3. The prefix digest was
+2a3cb2b8b2b41e70bed6c676efecbd4db14e37fd7469f27cb835d36e2adad227,
+position 1322, forced label 96089. The 1293 layer-major
+rows follow a 12-token primer, with 17 verifier PP rows.
+All leading TG windows were T=1. Worker 0 vs 1 and worker 0
+vs 3 differ in all 248320 logits. Max abs 1.9934988022,
+RMS 0.3839774186. Argmax 27279 (margin 0.04221535) vs
+183878 (0.02171516). This comparison is before forcing.
+The previous single-label digest also differs from both.
+The four-label digest repeats with and without observation,
+and agrees with both the stopped run and the earlier ten
+document screen. Do not use majority voting as an oracle.
+
+The first ten PP-exit GDN tags agree, then all 20 differ.
+Same affected layers as the earlier 1027-row observation.
+Tags below are the discrepant and repeated sequences,
+starting at layer 0 and excluding QSA layers.
+
+    644e fe8d 82de f1bb 7c3c e723 55ee 5f33 2e69 e65b 578c 7509 47ae 0353 89bb bdb9 f363 024a 191a 015f 6eb2 b69b a92a 7fb2 3da4 0b95 4b56 1375 1d5e 220d
+    644e fe8d 82de f1bb 7c3c e723 55ee 5f33 2e69 e65b 47bc 98c9 f55f d98e dbef 6348 25d1 6a46 69fe be07 6623 7792 c571 f7d8 601f 6ef1 b5be 6ebf 5d14 0d50
+
+The two traced workers agreed at all PP routing boundaries
+and on verifier IDs through the first TG row. Neither captured
+the different active state. Miss scratch has holes and changed
+at 20 and 9 locations in two comparisons without a logit
+difference. It is not a target-state witness. The PP tag
+change precedes the verifier suffix. It is consistent with
+the layer 12 expert product or layer 13 input path changing,
+without identifying which. This is not a tolerable rounding
+difference. The prefill route remains unqualified.
+
+Workers 0,1,2,3 used 1,4,4,1 labels, tracing off,off,on,on.
+Document, SHA prefixes of active state, first row, full
+score rows and agreement with the interrupted pair at
+the same length. The 16 primers reproduced c74631e4c782d0a2
+and c36b922f329d411a.
+
+```
+0 0 fb02ccc32b74162f e146fbb43b587f63 e146fbb43b587f63 1
+0 11 f624e61d2a90fa13 6abe593971555d6d 6abe593971555d6d 1
+0 22 4d1f7e49b52cd307 38e880fcd33bef52 38e880fcd33bef52 1
+0 3 576f33c577e55426 a83e0a3c42333c4e a83e0a3c42333c4e 0
+0 15 b5b9d312053b538d 4da76afadb4146c8 4da76afadb4146c8 1
+0 9 8a868f988f5fc714 fc5f2a93f74d3abd fc5f2a93f74d3abd 1
+1 0 91c816469f9dbbf6 e146fbb43b587f63 2225946bc69c5941 1
+1 11 c18cf1c6bc0aac3c 6abe593971555d6d ff946ec599fa385a 1
+1 22 7f71e1c7783fd60b 38e880fcd33bef52 bd1dc65e476f0716 1
+1 3 45b6649612852e18 915e526e16be71b5 1c135292a60f1c9f 1
+1 15 8d72d009a0737d1a 4da76afadb4146c8 de0f395d00f6e5b6 1
+1 9 3d5d9b2a4bc4b8be fc5f2a93f74d3abd 89e5d110155d6aec 1
+2 0 91c816469f9dbbf6 e146fbb43b587f63 2225946bc69c5941 1
+2 11 c18cf1c6bc0aac3c 6abe593971555d6d ff946ec599fa385a 1
+2 22 7f71e1c7783fd60b 38e880fcd33bef52 bd1dc65e476f0716 1
+2 3 45b6649612852e18 915e526e16be71b5 1c135292a60f1c9f 1
+2 15 8d72d009a0737d1a 4da76afadb4146c8 de0f395d00f6e5b6 1
+2 9 3d5d9b2a4bc4b8be fc5f2a93f74d3abd 89e5d110155d6aec 1
+3 0 fb02ccc32b74162f e146fbb43b587f63 e146fbb43b587f63 1
+3 11 f624e61d2a90fa13 6abe593971555d6d 6abe593971555d6d 1
+3 22 4d1f7e49b52cd307 38e880fcd33bef52 38e880fcd33bef52 1
+3 3 947a0dfcadebca92 915e526e16be71b5 915e526e16be71b5 0
+3 15 b5b9d312053b538d 4da76afadb4146c8 4da76afadb4146c8 1
+3 9 8a868f988f5fc714 fc5f2a93f74d3abd fc5f2a93f74d3abd 1
+```
+
+Individual diagnostic PP including refill wall/process then
+TG wall/process us. Each worker in request order
+primer, 0, 11, 22, primer, 3, primer, 15, primer, 9.
+
+```
+0 142847/667858/40649/238934 4132387/4740896/33476/196754 4071472/5028325/28964/173749 4097445/5130399/34255/200386 112411/581668/22568/137073 4176472/4998218/33110/197073 112384/583718/21913/130190 4259373/5232568/29491/174135 113808/584257/22353/133641 4285385/4975856/33461/197930
+1 147330/680713/43102/236771 4133353/4848371/172515/1026497 4098675/5045382/103173/611475 4119388/5209408/115586/687820 111534/584693/22366/131691 4151897/5029866/157839/942684 104968/560471/23250/135051 4228089/5404197/106951/637342 114760/563749/23042/137037 4352617/5174071/150776/893128
+2 174799/843021/43788/255171 4244010/5084451/193240/1145797 4200037/5415630/114641/685102 4293638/5682447/122979/731327 141731/764730/25188/149356 4265077/5360565/171298/1015533 141332/747602/24199/143823 4378491/5805365/122262/725796 136326/735054/24375/143448 4404392/5280372/170372/1013493
+3 173097/856819/43931/249331 4151761/4988045/35911/214456 4155380/5375107/33012/197392 4159100/5496692/37704/225583 140509/748658/25056/148367 4265733/5346463/35763/213740 144200/774373/25100/149815 4266358/5739591/31435/187760 140948/736562/24640/149115 4314226/5169266/34787/210047
+```
+
+##### Separate overlapped transfer, serial transfer and same-queue copies
+
+Use front_transfer.py with the same 1M build and lower
+threshold. No kernel or launch changes outside the existing
+PP weight transfer switches and observers. Same prompt cache
+and forced-label controls. Each independent process runs
+the previous six documents with one label and appends two
+22/3 pairs in the same session. Expect ten main requests
+and six primers per process. The first four reproduce the
+history leading into the previous discrepancy.
+
+BCS2 submits on an explicit Level Zero copy queue after the
+last compute reader event. The next layer waits for the
+publisher thread. BCS1 waits the compute queue then issues
+the same copies. BCS0 copies the same logical spans on the
+in-order compute queue. Require the same PP arena admission,
+direct-byte totals for both copy queue arms, zero direct
+publications for the compute queue and the same overall
+weights, dimensions, loans, 40 layers and planes 7 for all.
+No changes to runtime safety or driver direct submission.
+
+Ordered (upload mode, trace) pairs 20 11 00 01 10 21 then
+reverse. Trace enables the previous pair of observers. Keep
+the 2 MiB layer-file bound and remove after each worker.
+Check each primary result against the first at that index,
+report differences in PP GDN tags and logits. Within traces,
+compare PP routes and verifier IDs with the first trace.
+Require the prior repeated first row on document 3 to have
+been exercised, as a coverage check only. Retain all outcomes,
+including mismatching earlier digests. Complete structural
+matches for localization even if scores differ, fail on
+observed disagreement. Stop on nonfinite scores, primer,
+configuration, alignment, driver, resource or execution error.
+6200 s internal and 6400 s outer bounds. No timing or route
+selection. A clean group by itself cannot establish a fix.
