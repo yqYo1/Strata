@@ -94,8 +94,8 @@ def guard(full=False):
         fitted.shift.verify_dispatch(work())
 
 
-def setup(args, child, trace):
-    fitted.configure(args, child, 2, 5, False, expected=work())
+def setup(args, child, trace, *, expected=None):
+    fitted.configure(args, child, 2, 5, False, expected=work() if expected is None else expected)
     check(not any(k.startswith(("STRATA_ROW_PP_SUFFIX", "STRATA_ROW_PP_MIX",
           "STRATA_ROW_PP_SEGMENT", "STRATA_ROW_TG_", "STRATA_ROW_PP_HISTORY",
           "STRATA_ROW_PP_WINDOW_CLOCK", "STRATA_ROW_TG_QSA", "STRATA_FOLLOW"))
