@@ -86,7 +86,8 @@ def evaluate():
     verify((i, row, src, dst) == (1, 2, 1, 32), "causal witness indices")
     end0 = cases[src][1][row] + 1
     trace = PairTrace(end0)
-    original = {k: batches[k][0][2].clone() for k in (src, dst)}
+    witness = (src, dst)
+    original = {k: batches[k][0][2].clone() for k in witness}
     counts = [0, 0]
     for idx in range(40):
         with torch.device("meta"):
@@ -100,7 +101,8 @@ def evaluate():
         if idx <= 2:
             experts.variant = "a8"
             experts.trace = trace
-            for k in (src, dst):
+            verify(tuple(original) == witness == (1, 32), "witness lifetime")
+            for k in witness:
                 if layer.ple is not None:
                     lookup = layer.ple.ple_embedding.ngram_embedding = Lookup(w)
                     lookup.arm = "gguf"
@@ -109,7 +111,7 @@ def evaluate():
             experts.trace = None
             verify(experts.counts.pop("a8") == 2 and trace.a is None, "legacy visits")
             experts.verified.clear()
-            a, b = (bits(original[k][:, :end0]) for k in (src, dst))
+            a, b = (bits(original[k][:, :end0]) for k in witness)
             same = torch.equal(a, b)
             print("legacy hidden", idx, int((a != b).sum()), trace.isolated, flush=True)
             verify(same == (not trace.changed) and (same or idx == 2), "legacy state mismatch")
