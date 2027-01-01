@@ -37,7 +37,7 @@ def intervals(data, reference):
 def score():
     teacher.v = v
     teacher.guard()
-    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py"):
+    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py", "suffix_experts.py"):
         import subprocess
 
         path = HERE / name
@@ -50,6 +50,9 @@ def score():
         )
     raw = sys.stdin.buffer.read()
     verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
+    if os.environ.get("ROW_CHECK_PATHS") == "1":
+        verify(os.environ["ROW_PACKET_SHA"] == "096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe",
+               "same native scores and launch evidence as the interrupted comparison")
     wire, index, blob = raw.split(b"\n", 2)
     verify(hashlib.sha256(wire).hexdigest() == os.environ["ROW_INPUT_SHA"], "fixture")
     docs = json.loads(wire)
@@ -147,7 +150,18 @@ def score():
 
     progress("start")
     stamps, cfg = teacher.references()
-    pairs = teacher.predict(Observed(), cfg, cases, compare_prefix=False)
+    verify(v.digest(Path(teacher.hf.create_compression_mask.__code__.co_filename)) ==
+           "895d12a9c84700b7b1b9c85808630e412f3b4cd30421cd67d5c44d2dc591604a", "mask source")
+    from suffix_experts import PrefixAudit
+
+    audit = PrefixAudit(cases, probes)
+    previous = teacher.Routed
+    try:
+        teacher.Routed = audit.bind()
+        pairs = teacher.predict(Observed(), cfg, cases, compare_prefix=False)
+    finally:
+        teacher.Routed = previous
+    audit.finish()
     progress("done")
     verify(complete == list(range(40)), "decoder coverage")
     teacher.finish(stamps)
