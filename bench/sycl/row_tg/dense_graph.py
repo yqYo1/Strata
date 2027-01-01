@@ -87,6 +87,11 @@ def analyze(output):
     check((label, n) == ("timer", "8192") and int(total) > 0, "timer")
     check(next(lines) == "shapes 250 160 1492910080 599040 391680 665600", "shapes")
     floor = 1 << 63
+    word, *items = next(lines).split()
+    words, differing, vs_w, vs_x, ambiguous = map(int, items)
+    check(word == "contract" and words == 16384 and 0 <= ambiguous <= differing and
+          0 < min(differing, vs_w, vs_x) <= max(differing, vs_w, vs_x) <= words, "rounding evidence")
+    check((differing, vs_w, vs_x, ambiguous) == (9248, 10122, 10159, 688), "diagnostic counts")
     for t in (2, 3, 4):
         arms = list(range(-1, 8))
         if t == 2:

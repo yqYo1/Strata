@@ -63,7 +63,13 @@ static void issue(sycl::queue &q, const uint8_t *w, const uint8_t *x, float *out
                         xe::simd<int32_t, 16> part = product.template select<16, 1>(r * 16);
                         xe::simd<float, 16> dot = part;
                         xe::simd<float, 16> term = scale * dot;
-                        if constexpr (Mask & 1) {
+                        if constexpr (Mask == 16) {
+                            // Diagnostic reproducer for the fully unmasked update.
+                            sum[r] = sum[r] + term;
+                        } else if constexpr (Mask & 1) {
+                            // Keep the original FP32 product boundary. Only the
+                            // second mask on the running sum is redundant.
+                            term.merge(0.f, !valid);
                             sum[r] = sum[r] + term;
                         } else {
                             term.merge(0.f, !valid);

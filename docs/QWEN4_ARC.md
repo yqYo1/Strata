@@ -76524,3 +76524,38 @@ applicable one-bit removal to advance. Select the lowest
 pooled median among eligible arms (lower mask on ties) or keep
 the linked dispatch. Freeze any service test separately
 after actual shape and phase checks. No rollout here.
+
+##### The first unmasked TG accumulation diverged
+
+56464e7e0f3121fb6d2968ba0ac01445b1860d1c used object
+6d3bfd8cad89b75f075a7d4edd97e88c7a14f6359fa04e2093d090dff6c7fd4f
+and component 105536720 bytes
+536d6c74daba69ce9e78750f49613c747f94532b7da9953440a9f882f7166831.
+Link and inventory succeeded. Initial T2 alternating input,
+matrix 0, token 0, column 1, mode 1. The linked and
+regenerated controls gave 4210ce53, the first fully
+unmasked result 4210ce52. Stop before any timed samples.
+Temporary directory removed. Independent scalar conversion
+of the 64 integer products gives a double sum of
+36.201487077516504. A rounded product then add reproduces
+the first bit pattern. Both a fused multiply-add and the
+two alternative scale associations give the second.
+The single mismatch cannot distinguish these mechanisms.
+
+Repeat the entire comparison with the same recipe, order
+and thresholds. As in the earlier TG head investigation,
+preserve the dynamic product mask as a rounding boundary.
+Bit 1 now only removes the second mask on the accumulator
+update, where every output tile is full. Add a separate
+diagnostic using the original fully unmasked update on
+the first T2 matrix before any timing. Require all 16384
+values to match the scalar fused multiply-add, the linked
+results to match separate product and add, and reconstruct
+the original two values. Independent scalar predictions
+are 9248 fused differences to separate, 10122 and 10159
+to applying the weight or activation scale to the dot
+first and 688 disagreements with separate where both of
+those alternative orders agree with the fused answer.
+This establishes a distinguishing test on this matrix.
+No attribution based on program text alone. Keep the
+exact equality requirement on all timed operators.
