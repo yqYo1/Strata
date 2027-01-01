@@ -78,7 +78,14 @@ def score():
                         hashlib.sha256(row).hexdigest(),
                     ]
                 )
-            verify(ledger[key] == [arm, i, marks], ("row alignment", arm, i))
+            expected = [arm, i, marks]
+            if os.environ.get("ROW_CHECK_PATHS") == "1":
+                start = doc["resume"]
+                end = start + doc["span"]
+                paths = [[start, end, "layer" if arm else "verify"],
+                         [end, len(doc["ids"]) - 1, "verify"]]
+                expected.append([paths, arm, 1024 if arm else 0])
+            verify(ledger[key] == expected, ("row alignment and dispatch", arm, i))
     native = torch.frombuffer(bytearray(blob), dtype=torch.float32).view(2, 30, 4, 248320)
     verify(torch.isfinite(native).all(), "native values")
     del raw, blob
@@ -88,7 +95,7 @@ def score():
     cases = []
     for c in docs:
         n = len(c["ids"])
-        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and n > c["span"], "document")
+        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and c["span"] < n <= 2304, "document")
         tokens = torch.tensor(c["ids"] + c["labels"][:-1]).view(1, -1)
         cases.append((tokens, tuple(range(n - 1, n + 3)), c["path"]))
 
@@ -159,6 +166,7 @@ def score():
         for key, current in zip(results, (bf, gguf, *native[:, i]), strict=True):
             results[key].append(measures(bf, current, truth))
         first = bf.topk(2).values
+        print("native max abs", i, (native[0, i] - native[1, i]).abs().max().item(), flush=True)
         margin = first[:, 0] - first[:, 1]
         print(
             "position",
@@ -179,6 +187,8 @@ def score():
     ):
         table = {key: summarize(observed[index]) for key, observed in data.items()}
         print("quality", label, json.dumps(table), flush=True)
+        verify(all(x["count"] == (120 if label == "all" else 40)
+                   for x in table.values()), "quality coverage")
         for ref in ("gguf", "verify"):
             test = gates(table[ref], table["layer"])
             print("gates", label, ref, json.dumps(test), flush=True)
