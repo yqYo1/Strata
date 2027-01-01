@@ -3,6 +3,7 @@
 #include "dense_tg.hpp"
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -115,7 +116,7 @@ struct Matrix {
             }
         w.upload(host);
     }
-    float oracle(int t, int c, int pattern, U32 in) const {
+    float oracle(int t, int c, int pattern, U32 in, int order = 0) const {
 #pragma clang fp contract(off)
         // Rebuild a scalar answer without reading the packed images.
         float sums[8]{};
@@ -124,9 +125,14 @@ struct Matrix {
             int dot = 0;
             for (int s = 0; s < 32; ++s)
                 dot += weight(wid, s) * activation(aid, s, pattern);
-            const float factor = scale(wid) * scale(aid);
-            const float product = factor * float(dot);
-            sums[b % 8] = sums[b % 8] + product;
+            const float w = scale(wid), a = scale(aid), factor = w * a;
+            if (order == 1) {
+                sums[b % 8] = std::fma(factor, float(dot), sums[b % 8]);
+            } else {
+                const float product = order == 2 ? (w * float(dot)) * a :
+                                      order == 3 ? (a * float(dot)) * w : factor * float(dot);
+                sums[b % 8] = sums[b % 8] + product;
+            }
         }
         for (int stride = 4; stride; stride /= 2)
             for (int i = 0; i < stride; ++i)
@@ -237,6 +243,41 @@ struct Trial {
         if constexpr (Mask < 7 || (Mask >= 12 && Mask < 15))
             add<Mask + 1>();
     }
+    void contraction() {
+        using namespace row_tg::dense;
+        const Matrix &m = *model.matrices.front();
+        const Input &in = *model.inputs.front();
+        require(m.n == 8192 && m.k == 2048 && rows == 2, "diagnostic shape");
+        const size_t count = rows * m.n;
+        q.memset(model.y.data, 0xff, model.y.size * 4);
+        issue<16, 64, 0>(q, m.w.data, in.a.data, model.y.data + m.offset, m.n, rows);
+        q.memcpy(result.data(), model.y.data, model.y.size * 4).wait_and_throw();
+        int differing = 0, vs_w = 0, vs_x = 0, ambiguous = 0;
+        for (int j = 0; j < int(model.y.size); ++j) {
+            const int idx = j - m.offset;
+            if (idx < 0 || size_t(idx) >= count) {
+                require(result[j] == 0xffffffffu, "diagnostic guard");
+                continue;
+            }
+            const int row = idx / m.n, c = idx % m.n;
+            const U32 old = std::bit_cast<U32>(m.oracle(row, c, 1, in.seed));
+            const U32 mad = std::bit_cast<U32>(m.oracle(row, c, 1, in.seed, 1));
+            const U32 wfirst = std::bit_cast<U32>(m.oracle(row, c, 1, in.seed, 2));
+            const U32 xfirst = std::bit_cast<U32>(m.oracle(row, c, 1, in.seed, 3));
+            if (old != truth[j] || mad != result[j])
+                std::fprintf(stderr, "contract mismatch %d %d %08x %08x %08x %08x\n",
+                             row, c, truth[j], old, result[j], mad);
+            require(old == truth[j] && mad == result[j], "contraction hypothesis");
+            differing += old != mad;
+            vs_w += mad != wfirst;
+            vs_x += mad != xfirst;
+            ambiguous += mad == wfirst && mad == xfirst && mad != old;
+        }
+        require(truth[m.offset + 1] == 0x4210ce53u && result[m.offset + 1] == 0x4210ce52u &&
+                    differing && vs_w && vs_x, "contraction evidence");
+        std::printf("contract %zu %d %d %d %d\n", count, differing, vs_w, vs_x, ambiguous);
+        std::fflush(stdout);
+    }
     void validate(int pattern) {
         size_t oracle = 0;
         for (auto &in : model.inputs)
@@ -278,6 +319,8 @@ struct Trial {
                 }
             }
             gap(model.y.size);
+            if (rows == 2 && pattern == 1 && !arm)
+                contraction();
         }
         std::printf("equal %d %d %zu %d %zu\n", rows, pattern, graphs.size(), rows * Out, oracle);
         std::fflush(stdout);
