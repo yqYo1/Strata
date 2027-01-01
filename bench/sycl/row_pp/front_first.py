@@ -62,7 +62,7 @@ def differences(x, y, kind):
     return bool(changed)
 
 
-def one(_, unused, overlay, *, docs, trace, count):
+def one(_, unused, overlay, *, docs, trace, count, upload=2, repeat=0):
     guard()
     check(overlay == live.packed.ORIGINAL, "original row-v1")
     print("localize", count, int(trace), flush=True)
@@ -71,6 +71,9 @@ def one(_, unused, overlay, *, docs, trace, count):
 
         def setup(args, child):
             proof.setup(args, child, trace)
+            check(child["STRATA_ROW_PP_BCS"] == "2" and upload in (0, 1, 2) and repeat in (0, 2),
+                  "short PP transfer")
+            child["STRATA_ROW_PP_BCS"] = str(upload)
             check("STRATA_LAYER_HASH_FILE" not in child and child["STRATA_STATE_HASH_GDN"] == "1"
                   and child["STRATA_DOORBELL_CHECK"] == "1", "diagnostics")
             if trace:
@@ -78,7 +81,8 @@ def one(_, unused, overlay, *, docs, trace, count):
 
         main, primers = [], []
         with s.connect(proof.work(), 1, configure=setup) as ctx:
-            for i, idx in enumerate(SUBSET):
+            for idx in SUBSET + (22, 3) * repeat:
+                i = SUBSET.index(idx)
                 c = docs[idx]
                 ids, start = c["ids"], c["resume"]
                 n = c["span"]
@@ -89,7 +93,7 @@ def one(_, unused, overlay, *, docs, trace, count):
                 routes, gdn = [], []
 
                 def inspect(frame, profile, reads):
-                    s.dispatch(frame, profile, reads)
+                    s.dispatch(frame, profile, reads, upload=upload)
                     routes.extend(proof.inspect(frame, start, n, trace))
                     proof.audit_fields(frame)
                     (tags,) = re.findall(rb"^strata prefill: GDN_HASH ([a-f0-9 ]+)$", frame, re.M)

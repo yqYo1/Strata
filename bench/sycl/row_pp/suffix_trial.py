@@ -63,7 +63,8 @@ def verify(work):
         build.render()
 
 
-def dispatch(frame, profile, reads):
+def dispatch(frame, profile, reads, *, upload=2):
+    check(upload in (0, 1, 2), "copy mode")
     actual = [
         (int(a), int(b), r.decode()) for a, b, r in re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$", frame, re.M)
     ]
@@ -94,7 +95,7 @@ def dispatch(frame, profile, reads):
         traffic,
     )
     check(
-        find(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$") == [(2, 40, plan["sent"])]
+        find(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$") == [(upload, 40, plan["sent"]) if upload else (0, 0, 0)]
         and find(rb"^ROWPLANES (\d+) (\d+)$") == [(7, n * 8 * 40)],
         "direct transfer and coverage",
     )
