@@ -28,8 +28,9 @@ FIRST = (
 
 def guard(full=False):
     proof.guard(full=full)
-    path = str(Path(__file__).resolve().relative_to(ROOT))
-    check(Path(__file__).read_bytes() == unit.git(ROOT, "show", sys.argv[1] + ":" + path), path)
+    for path in (Path(__file__).resolve(), HERE / "suffix_experts.py"):
+        key = str(path.relative_to(ROOT))
+        check(path.read_bytes() == unit.git(ROOT, "show", sys.argv[1] + ":" + key), key)
 
 
 def run(_, unused, overlay, *, mode, docs, count=4):
