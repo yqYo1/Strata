@@ -75994,3 +75994,51 @@ TG comparison with the same fitted PP. Keep G25 and the
 previously named provenance holds pending their own
 recovery. The short strategy, 1M qualification of the
 fitted path and outstanding Niko imports remain open.
+
+##### Fuse the Q8_1 activation at the narrow TG producer
+
+The accepted row input omission in the 40-layer G25 service
+study above left two other native quantizations per layer.
+The fitted serial path still reads mixed FP32 to prepare both
+GDN/QSA and the shared FFN. At width T removing both reads
+saves 655360*T logical bytes and 80 dispatches per window.
+A perfectly streamed 2.5 MiB read at T4 would be about 11 us
+at the previously observed 234.8 GB/s, with L2 hits possible.
+Test the dispatch and dependency cost. Neither physical DRAM
+traffic nor saturation follows from these counts. The old
+row input removal saved only about 68 ms over 1109 summary
+windows. A graph split can cost more than that on first use.
+
+Main authored this experiment from this fork's own G25
+SYCL GR, native Q8_1, shared expert and verifier, with the
+phase isolation from be549f5cd1. The early static GR audit
+identified the two consumer sites. No external implementation.
+Use verify_build.py to substitute only generate, verify and
+fused_gr on the j_gf9h_0 inputs. Keep the latter for control
+and the other five rebuilt units. Hold one new generation
+through comparison, then review its seven products. Do not
+change the global QFUSE switch, one-token commit, routed
+expert activation, head, PLE, draft, PP, FIFO or placement.
+
+One setting per diagnostic process. Unset is shared, 0 is
+split with original operators, 1 and 2 replace the first
+and second native activation respectively, 3 replaces both.
+Only serial TG widths 1..4 use the second graph. Each subgroup
+owns a full block. Keep the mixed output and quantize the
+same value with the original XOR trees and finite conversion.
+Reject unsupported dispatch or incomplete capture. The audit
+poisons the two buffers differently and compares all 2304*T
+bytes against a separate native quantization before each
+selected consumer. Verify every lane on every narrow replay.
+Capture counts alone do not validate execution.
+
+Pin products and proof before launch. Seven short GENs on
+original then 3 including full raw logit comparison. Independent
+32769-ID + 128-token workers followed by four short prompts,
+original then unset, 0, 1, 2, 3. Require all four widths and
+both PP and TG graph families, exact original state, GDN, IDs,
+routes, replay and slot checks. Stop at the first fault. Add
+unobserved repeats separately before any timing claim. Freeze
+the matched HTTP comparison before timing. Split against shared,
+each activation against split, both against each alone and
+the combined service against shared. No binary promotion here.
