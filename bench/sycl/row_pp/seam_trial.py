@@ -134,9 +134,10 @@ def validate(data, profile, reads):
     print("seam", reads, "loans", boundaries, "submitted", work, "account", want, flush=True)
 
 
-def proof(_, ids, overlay, *, work, mode, items):
-    trial.verify(work)
-    with trial.connect(work, mode, inspect_slots=True) as context:
+def proof(_, ids, overlay, *, work, mode, items, verify_worker=trial.verify, configure=None,
+          check_frame=validate):
+    verify_worker(work)
+    with trial.connect(work, mode, inspect_slots=True, configure=configure) as context:
 
         def part(a, b):
             return (a, b, "layer" if b - a > (1024 if mode else 2048) else "verify")
@@ -147,14 +148,14 @@ def proof(_, ids, overlay, *, work, mode, items):
             def issue(x, resume):
                 slices = [] if resume else [part(0, a)]
                 slices.append(part(a, a + b))
-                return trial.step(context, x, FORCE, resume, slices, validate=validate)
+                return trial.step(context, x, FORCE, resume, slices, validate=check_frame)
 
             anchor = issue(joint, 0)
             other = issue(branch, a)
             check(anchor[0] != other[0], "branch must reach the target")
             restored = issue(joint, a)
             trial.repeat([anchor], [restored])
-    trial.verify(work)
+    verify_worker(work)
 
 
 def main():
