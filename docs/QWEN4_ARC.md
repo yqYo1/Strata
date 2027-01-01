@@ -76465,3 +76465,62 @@ and monitor files (39515 bytes), the only tools tied
 to that comparison. Their exact contents remain at
 e11a93b43f2685ed93ba285d7be3101add014f8c. No other active reader
 references them. The fitted service remains intact.
+
+##### Narrow serial TG dense projections on the full weight stream
+
+The fitted verifier's host-free estimate still exceeds the
+15.27 ms/window required at 2.29 committed tokens/window.
+The 32K profiling window above saw about 139..141 GB/s of
+GPU memory traffic and long EU idle and stall intervals.
+Those averages do not identify a saturated resource in the
+dense part. Check this part separately. The Unbound index
+contains 251 per-layer Q8_0 matrices. Exclude the separate
+L1 PLE dispatch. At T2..4 the GDN, QSA and shared FFN shapes
+cover 250 SoA matrices, 1492910080 weight bytes per traversal.
+That is 3.93 ms at 380 GB/s or 6.36 ms at the earlier
+234.8 GB/s streaming result before reuse, tails and scheduling.
+These are byte equivalents, not measured kernel times.
+A T2 dispatch runs the T4 DPAS with two inactive rows.
+The other repeated work includes per-accumulator column
+masks and 16-way scatter for always complete 16-row tiles.
+
+Main authored this isolated TG test using this fork's
+02-qwen4-decode-vram-usm.patch on the checked G25 Niko
+SYCL native_mmvq, weight_permute and shared_expert paths,
+and this fork's existing draft_projection timing and G25
+admission. The operator under test is the B60 SoA extension.
+Use dense_graph.py to build and link the committed fixture
+against the pinned G25 objects and native flags. Keep only
+the temporary object and executable through its own run.
+No PP, model weights, verifier, server or launch changes.
+
+Compare the actual linked B60 multi-SoA dispatch (-1) and
+a new no-change control (0). No lookup cost in replay.
+Test every subset of unmasked accumulation (1), block
+output store (2) and static T with RC4 (4). At T2 include
+RC2 (8) on each fixed-width parent, with the same lane
+mapping and smaller SLM pitch. Exact per-block product,
+stride-8 FP32 sum and binary reduction order throughout.
+Use disjoint synthetic weights in verifier issue order, 160
+distinct input images with the corresponding shared pointers,
+independent outputs, and 40 layers. No concurrent host work,
+intervening kernels, draft, expert transfer or head.
+This measures the traversal, not a generation speedup.
+
+One launch, widths 2, 3, 4. Require full FP32 bit equality,
+guards and inactive rows unchanged, every invocation checked
+against independent scalar sums for nine columns per row.
+Before timing test alternating extremes with zero blocks and
+then varying codes, after timing recheck varying codes.
+Two cycles of forward and reversed cyclic orders, each arm
+in each position once per direction per cycle. One warm
+replay, four timed with process CPU and final wait. Stop
+on fault, incomplete coverage, parity failure, batch below
+2 ms or clock cost at least 0.1 percent of shortest batch.
+Keep paired samples in row order. Within each width require
+a lower median, positive median paired saving and strict
+majority of wins in both directions versus -1, 0 and every
+applicable one-bit removal to advance. Select the lowest
+pooled median among eligible arms (lower mask on ties) or keep
+the linked dispatch. Freeze any service test separately
+after actual shape and phase checks. No rollout here.
