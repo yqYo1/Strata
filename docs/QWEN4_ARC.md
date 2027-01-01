@@ -75647,3 +75647,83 @@ for the matched physical replay. Verify the filename digest
 again before use. Retire z2387tgo after retrieving its
 complete source and checking active consumers. Keep the
 validated control and capacity and dual inputs intact.
+
+##### Close the paired state-checker build
+
+After 4dc1cdf689c1a2169746423613e7dc193f9d691b preserved the observations,
+checked the 48 build inputs against db89a22be8 twice and
+retrieved the receipt from 8e76082987. Regenerated all six
+sources, verified sizes and SHA256 of all thirteen products,
+checked both consumer scripts, the independent d1l8bc8l
+control and open file, process and mapping ownership under
+the serial lock. Removed the private z2387tgo directory
+(182161114 B) at 11:16 UTC. The control score path retains
+the fixed-M reference and the per-head checks. Remove only
+the two-format specialization and its temporary switches.
+Recover it from the measured commits. No default change.
+
+##### Attribute routed weight and activation effects under one dense CPU path
+
+Goal here is to tell whether the shipped row bytes are a
+credible source of a whole-model quality gap. This does not
+time or select an engine. Test on exactly the frozen
+short documents and causal rows, using the pinned FP32
+BF16-source and GGUF reference file above. Run
+front_physical.py with the same Python, repo, one-job lock,
+asset and input guards and link prerequisites as front_labels.
+Check the reference file, manifest, all three physical overlay
+assets and the same 38 teacher assets before use. Recheck
+source, fixture and stamps at closure. Allow 28800 seconds for
+the offline process, 29400 controller, 29700 outer limit, 64
+MiB of text. Stop on any integrity or causality failure, loss
+of the 8 GiB available reserve at layer boundaries, missing
+coverage, nonfinite value or guard failure.
+
+Before loading the checkpoint, check K=512 and 2048, zero
+rows, extreme signed dots, expert grouping across empty
+groups and all columns of four rows against a dense
+Sylvester oracle. No per-block reference can qualify
+model quality.
+
+In one pass with six CPU threads, hold the actual GGUF
+embedding, Engram lookup, dense operators, F32 eager
+attention, compression mask, GDN, shared expert, output
+mixer and vocabulary matrix fixed. All arms keep their
+own hidden states and routing decisions and accumulate
+experts in ascending ID order. Run all 40 layers and the
+same 30 primary and 15 control sequences. Check the common
+hidden prefix for all 12 altered-future pairs at each layer
+in each arm and final logits at all affected positions.
+Require every original GGUF score to match the frozen rows
+bitwise before interpreting results.
+
+1. GGUF control with fixed 32-row expert projections.
+2. Physical row-v1 weights restored into the original
+   coordinates, same 32-row FP32 projections and SiLU.
+   Read every signed code, tag, sign and unit directly from
+   the current overlay. Check the independent strip decoder.
+   Invert the signed Hadamard transform by an exact INT32
+   butterfly, then FP64 normalization and one FP32 round.
+   Confirm two analytic columns of every reconstructed
+   matrix. This estimates the effect of stored weights.
+3. The same physical weights with the actual FP32 rotation,
+   A8 rounding, integer dot and ordered scale multiplications,
+   retaining framework SiLU. The change includes placement
+   of rotation and scale rounding. Check grouped projections
+   against existing per-expert evaluation and INT64 dots on
+   each layer and each role.
+4. Same plus the fork's ordered SiLU and tail treatment.
+   Keep this whole-path comparison separate from native GPU
+   and CPU placement checks. CPU reference taps here do not
+   imply the SYCL runtime has this FP32 dense path.
+
+For each pair of adjacent steps, and steps 3 and 4 versus
+GGUF, retain the six previous checks, 10000 document
+bootstrap intervals and each domain. Compare all 120 labels.
+Report individual document means for KL. Use the prior
+thresholds without retuning. Distinguish separated ratio
+intervals from uncertain direction and preserve failures.
+No inference on held-out deployment quality, no extension
+to production clocks, no using this diagnostic to waive
+a native failure. Retire the transient matched reference
+after review of the replay or at an earlier explicit stop.
