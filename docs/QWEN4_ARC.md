@@ -75958,3 +75958,39 @@ Keep the short layer route gated. No native dispatch, KV
 precision, PP, TG or deployment qualification follows.
 Release the transient reference and short replay build
 after the remaining ownership and provenance checks.
+
+##### Close the short replay and release its reference
+
+At d7b819cba0c0f5efec51c3436917338184c6eb1a after publication of
+the results, the reference and short worker had no remaining
+jobs. Under the measurement lock checked the one-file
+directory, permissions, producer, matching source, live
+handles and SHA-256. An initial comparison of the entire
+stat structure stopped before removal as reading the file
+changed atime. Repeated with device, inode, mode, owner,
+link count, size, nanosecond mtime and ctime plus the
+independent digest. Removed only the 238387200 B F32 file
+and empty _9c0ugsn directory. Its score and producer
+records remain in the two comparison sections.
+
+Recovered all 47 distinct short build inputs including
+the recipe at c11194dfcbab1f608934cbad7a0621d548884c9a.
+The original manifest at fbdb9b8b3c9cb5d04abe44f03a2efefbf1625ecc
+and final controller agree. Checked the rendered sources
+and all 13 final products including 172710856 B strata,
+200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157.
+Checked the live script dependencies, locks, process
+ownership and fuser. As before, the five limited-access
+session daemons predate the worker. Repeated under lock,
+removed the 182158885 B set and empty d1l8bc8l directory
+and checked j_gf9h_0 survived.
+
+Retire the eleven closed short policy and physical replay
+files. Keep the fixed-M and packed reader corrections.
+The original comparisons remain recoverable from their
+measured revisions. Keep j_gf9h_0, its dual object set
+o_bcso90 and v_oqf1bn dispatch fixture for an independent
+TG comparison with the same fitted PP. Keep G25 and the
+previously named provenance holds pending their own
+recovery. The short strategy, 1M qualification of the
+fitted path and outstanding Niko imports remain open.
