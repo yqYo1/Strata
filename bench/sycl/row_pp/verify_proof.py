@@ -1,4 +1,4 @@
-"""Compare prefill and generation captures on the original and isolated QSA workers."""
+"""Compare prefill and generation captures on the original and isolated Q8_1 producers."""
 
 import fcntl
 import hashlib
@@ -18,38 +18,38 @@ from pp_cold import live
 import pp_cold as cold
 from row_pp.residency import ColdProfile
 
-REVISION = "be549f5cd13a7b0d8df612b6263fb20a521a8d43"
+REVISION = "69485afbf47cd24e9d103d50a35883d50fe3771d"
 PRODUCTS = {
+    "fused_gr.dp.cpp": [
+        224380,
+        "db5de9bafa62b09343339eb83ed0ef847aa5022f7a824163ca02382d5a114a7f"
+    ],
+    "fused_gr.dp.o": [
+        2933712,
+        "38b1d0587c8a76478b214ef4df1c1a1e83b4146da5fc246900fdfcf2b2ec5d2a"
+    ],
     "generate.cpp": [
-        1038022,
-        "a9f1f1767654e450d0847c3fec744d1f765aee8f6e70aa61491acffe7906133a"
+        1038117,
+        "ef63381c3a45bfdceb22223b2ea022e942319e6dd18a4fb5c58821166d53e615"
     ],
     "generate.o": [
-        2452712,
-        "525270e0375fa0eaad17550303b39df127ddc12289d38332f2680cd9a02c1466"
-    ],
-    "qsa_decode_attn.dp.cpp": [
-        21013,
-        "f3c494e03c8824bf30becb1e24444c06c24a51a0d286f562954bf5bad3e43695"
-    ],
-    "qsa_decode_attn.dp.o": [
-        325704,
-        "3ffea64dd10c77ea895ac71e7bb4c472dbf0593ef5dfd67638285423d14d0d15"
+        2459232,
+        "f26ab5a7b970a923b5a49e1e9eca59d4c0f4f7963a0f00c0de2218e67fd3035c"
     ],
     "strata": [
-        173550080,
-        "86c8ce4b8e5dfd1eb63ce76b7fa877f436dfc6e1ba95b40987f508bb7b422605"
+        173037880,
+        "2c3e6ff49310c0fa282c573d2262dfbf8f24882c551bc2671196861c4b8a7d16"
     ],
     "verify.cpp": [
-        279874,
-        "14da25a3e1a264740b6ba81efb533c5ec2e4e4d274f764bbe723973bcc67692a"
+        282068,
+        "5f1162ce55d68269c58ee91b447219b0147baf30e20cb2f7ee98ef2337c07d68"
     ],
     "verify.o": [
-        952320,
-        "6a2b518b9ddaeec9f6cbbb16abe29aa0c4ee9d7dd390d7e82c582f50a3cc8f5e"
+        970304,
+        "4065bb08a04c490dc223e69ce78343151b751db0bf7f35f5f8bc7c14d81b63a4"
     ]
 }
-OPTION = "STRATA_ROW_TG_QSA"
+OPTION = "STRATA_ROW_TG_GR"
 FILES = tuple(str(Path(p).resolve().relative_to(ROOT)) for p in
               (__file__, cold.__file__, room.__file__, turns.__file__))
 # -2 is the separate executable that the new worker was linked against.
@@ -57,7 +57,7 @@ OLD = -2
 
 
 def work():
-    return Path(os.environ["STRATA_ROW_ATTENTION"]).resolve(strict=True)
+    return Path(os.environ["STRATA_ROW_GR_WORKER"]).resolve(strict=True)
 
 
 def guard(full=False):
@@ -68,10 +68,10 @@ def guard(full=False):
     check(work() != control.work(), "distinct workers")
 
 
-def configure(mode, target):
+def configure(mode, target, audit):
     args, child = cold.arguments(target, True)
     control.proof.base.fitted.configure(args, child, 2, 5, False, expected=target)
-    check(mode in range(OLD, 10) and not any(k.startswith((OPTION, "STRATA_ROW_PP_MIX",
+    check(mode in range(OLD, 4) and not any(k.startswith((OPTION, "STRATA_ROW_PP_MIX",
           "STRATA_ROW_TG_", "STRATA_ROW_PP_HISTORY", "STRATA_SYCL_QSA_CHUNK_DOWN",
           "STRATA_SYCL_QSA_VALUE8_K8_VEC", "STRATA_VERIFY_EAGER", "STRATA_VERIFY_STEPPED", "STRATA_FOLLOW")) for k in child),
           "serial options")
@@ -80,7 +80,12 @@ def configure(mode, target):
                  STRATA_ROW_CHECK_SLOTS="1")
     if mode >= 0:
         child[OPTION] = str(mode)
-    check(args[0] == target / "strata" and
+    if audit:
+        check(mode > 0, "audit policy")
+        child[OPTION + "_CHECK"] = "1"
+    check("STRATA_ROW_SKIP_Q8" in child and child["STRATA_SH_STREAM"] == "0" and
+          "STRATA_QFUSE" not in child and "STRATA_VERIFY_QDEDUP" not in child and
+          args[0] == target / "strata" and
           child["UR_ENABLE_LAYERS"] == "UR_LAYER_PARAMETER_VALIDATION" and
           child["STRATA_ROW_WORDS"] == "2" and child["STRATA_TRACE"] == "1" and
           child["EnableDirectSubmission"] == "0" and child["UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD"] == "1",
@@ -88,14 +93,19 @@ def configure(mode, target):
     return args, child
 
 
-def capture(data, mode, base, tg):
-    rows = live.numbers(data, rb"^ROWTGQSA (\d+) (\d+) (-?\d+) (\d+)$")
-    ordinary = [int(n) for n in re.findall(rb"^ROWBASEQSA (\d+)$", data, re.M)]
-    expected = [(t, mode, mode-2 if mode < 2 else (mode-2) & (6 if t == 1 else 7), 10)
-                for t in sorted(tg)] if mode >= 0 else []
-    print("capture", mode, ordinary, rows, flush=True)
-    check(data.count(b"ROWTGQSA ") == len(rows) and sorted(rows) == expected and
-          data.count(b"ROWBASEQSA ") == len(ordinary) and
+def capture(data, mode, base, tg, replay=()):
+    rows = live.numbers(data, rb"^ROWTGGR (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
+    ordinary = [int(n) for n in re.findall(rb"^ROWBASEGR (\d+)$", data, re.M)]
+    counts = (40 if mode & 1 else 0, 40 if mode & 2 else 0)
+    expected = [(t, mode, *counts, *counts) for t in sorted(tg)] if mode >= 0 else []
+    audited = live.numbers(data, rb"^ROWGRCHECK (\d+) (\d+) (\d+)$")
+    visits = [(t, mode, i + 1) for i, t in enumerate(replay)]
+    check(b"ROWGRFAULT" not in data and data.count(b"ROWGRCHECK ") == len(audited) and
+          audited == visits and (not visits or mode > 0), "TG quantization execution coverage")
+    print("capture", mode, ordinary, rows, "audited", len(audited),
+          sum(t for t, _, _ in audited) * sum(counts) * 2304, flush=True)
+    check(data.count(b"ROWTGGR ") == len(rows) and sorted(rows) == expected and
+          data.count(b"ROWBASEGR ") == len(ordinary) and
           sorted(ordinary) == (sorted(base) if mode >= 0 else []),
           "generation and prompt capture ownership")
 
@@ -104,10 +114,11 @@ def digest(value):
     return hashlib.sha256(repr(value).encode()).hexdigest()
 
 
-def small(session, ids, fd, mode):
+def small(session, ids, fd, mode, audit):
     # Every short request has a different first ID. Verify first-use and
     # previously captured widths on either side of a longer generation.
     observations, frames, base, tg = [], [], set(), set()
+    active = []
     for i, (width, limit) in enumerate(((1, 1), (3, 1), (2, 1), (4, 1), (4, 8), (3, 1), (1, 1))):
         tokens = [50017+i, *ids[-width:]]
         os.lseek(fd, 0, os.SEEK_SET)
@@ -119,7 +130,8 @@ def small(session, ids, fd, mode):
               and b"ROWOWNERS " not in frame, ("short PP route", steps, width))
         base.add(width)
         base.update(t for t in steps[1:] if t > 4)
-        tg.update(t for t in steps[1:] if t <= 4)
+        active.extend(t for t in steps[1:] if t <= 4)
+        tg.update(active)
         scores = os.pread(fd, sum(steps[1:])*248320*4, 0)
         check(os.fstat(fd).st_size == len(scores) == sum(steps[1:])*248320*4, "score extent")
         routes = re.findall(rb"^Q4 routes (.*)$", frame, re.M)
@@ -127,7 +139,7 @@ def small(session, ids, fd, mode):
         print("short", mode, i, steps, obs[-1], digest(obs), flush=True)
         observations.append(obs)
         frames.append(frame)
-    capture(b"".join(frames), mode, base, tg)
+    capture(b"".join(frames), mode, base, tg, active if audit else ())
     return observations
 
 
@@ -150,6 +162,23 @@ class ColdExchange:
         return victim_records(self.session.frame())
 
 
+def check_gr_reader():
+    base = b"ROWBASEGR 2\n"
+    split = b"ROWTGGR 2 2 0 40 0 40\n"
+    visits = b"ROWGRCHECK 2 2 1\nROWGRCHECK 2 2 2\n"
+    capture(base + split + visits, 2, {2}, {2}, [2, 2])
+    capture(base + split, 2, {2}, {2})
+    for invalid in (base + split, base + split + visits * 2, split + visits,
+                    base + split.replace(b"0 40", b"40 0") + visits,
+                    base + split + visits.replace(b"2 2 2", b"2 2 1"),
+                    base + split + visits + b"ROWGRFAULT\n"):
+        try:
+            capture(invalid, 2, {2}, {2}, [2, 2])
+        except RuntimeError:
+            continue
+        raise RuntimeError("invalid GR trace accepted")
+
+
 def check_reader():
     batch = b"Q4 swaps 1\nROWVICTIM 12\nQ4 swap 5 32 7 41 1939456\n"
     total = b"ROWVICTIMS 1 50 0 0 0 0 0 0 0 0 0 0\n"
@@ -165,7 +194,7 @@ def check_reader():
         raise RuntimeError("invalid exchange trace accepted")
 
 
-def full(session, profile, mode):
+def full(session, profile, mode, audit):
     wire = cold.request()
     state, frame, _ = cold.cold(ColdExchange(session), wire, profile, True, (32764,))
     control.proof.base.fitted.coverage(frame, 2, 5, False, 32764)
@@ -185,18 +214,19 @@ def full(session, profile, mode):
               "post-decode prompt graph")
         frames.append(step)
         after.append((target, re.findall(rb"^Q4 routes (.*)$", step, re.M)))
-    capture(b"".join(frames), mode, {1, 2, 3, 4, *steps}, {1, 2, 3, 4})
+    active = [t for t in steps[1:] if t <= 4] + [1]*4
+    capture(b"".join(frames), mode, {1, 2, 3, 4, *steps}, {1, 2, 3, 4}, active if audit else ())
     print("model", mode, digest(state), digest(after), flush=True)
     return state, after
 
 
-def probe(_, ids, overlay, *, mode, short):
+def probe(_, ids, overlay, *, mode, short, audit):
     guard()
     check(overlay == live.packed.ORIGINAL and len(ids) == 4101, "input assets")
     target = control.work() if mode == OLD else work()
-    args, child = configure(mode, target)
+    args, child = configure(mode, target, audit)
     profile = ColdProfile(live.PROFILE)
-    print("model proof", mode, short, target, flush=True)
+    print("model proof", mode, short, audit, target, flush=True)
     with os.fdopen(os.memfd_create("tg-verify"), "w+b") as buf:
         fds = (buf.fileno(),) if short else ()
         if short:
@@ -204,7 +234,8 @@ def probe(_, ids, overlay, *, mode, short):
         with live.worker(args, child, fds) as (session, startup):
             pp_link.public.boot(startup, profile)
             try:
-                result = small(session, ids, buf.fileno(), mode) if short else full(session, profile, mode)
+                result = (small(session, ids, buf.fileno(), mode, audit) if short
+                          else full(session, profile, mode, audit))
             except BaseException:
                 data = os.pread(session.log.fileno(), 4096, max(0, session.log.tell()-4096))
                 print("worker tail", data.decode(errors="replace")[-640:], flush=True)
@@ -214,14 +245,15 @@ def probe(_, ids, overlay, *, mode, short):
 
 
 def compare(run):
-    for short, order in ((True, (OLD, 9)), (False, (OLD, -1, 0, 1, 2, 3, 4, 6, 9))):
+    for short, order in ((True, (OLD, 3)), (False, (OLD, -1, 0, 1, 2, 3))):
         original = None
-        for mode in order:
-            observed = run(live.packed.ORIGINAL, test=probe, mode=mode, short=short)
+        phases = [(m, m > 0) for m in order] + [(m, False) for m in reversed(order) if m > 0]
+        for mode, audit in phases:
+            observed = run(live.packed.ORIGINAL, test=probe, mode=mode, short=short, audit=audit)
             if original is None:
                 original = observed
-            check(observed == original, ("serial differential", short, mode))
-            print("verified", short, mode, digest(observed), flush=True)
+            check(observed == original, ("serial differential", short, mode, audit))
+            print("verified", short, mode, audit, digest(observed), flush=True)
 
 
 if __name__ == "__main__":
@@ -234,6 +266,7 @@ if __name__ == "__main__":
         signal.signal(signal.SIGALRM, expire)
         signal.alarm(7800)
         check_reader()
+        check_gr_reader()
         guard(full=True)
         live.main(compare)
         guard(full=True)
