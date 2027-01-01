@@ -75005,3 +75005,84 @@ and layer discrepancy as in the transfer test. Same hardware,
 primer, configuration, finite, error and coverage checks.
 Compare 80 main observations. Diagnostic only, no advancement
 or deployment gate. 6200 s internal and 6400 s outer bounds.
+
+##### Weight readback and integer-product observations
+
+front_planes.py at 9740b54aca6520c6616584ab29b4581cd4e41384, same
+d1l8bc8l on B570. Exit 0 after all eight processes and 128
+requests with no new matching driver errors. No disagreement
+in 80 main contrasts or in the 48 primers. Same A through F
+active states, logits and PP route signatures as in the
+transfer dictionary. No first verifier activation or ID
+differences. Worker, plane digit and copy-check bit, free
+MiB at startup, and the ten main results follow.
+
+```
+0 70 1261 ABCDEFCDCD
+1 00 1261 ABCDEFCDCD
+2 71 1261 ABCDEFCDCD
+3 80 1227 ABCDEFCDCD
+4 80 1227 ABCDEFCDCD
+5 71 1227 ABCDEFCDCD
+6 00 1227 ABCDEFCDCD
+7 70 1227 ABCDEFCDCD
+```
+
+Each readback run checked 19524485120 bytes per main request
+from the independent file mapping, 390489702400 bytes
+in total. Both plane 8 workers covered 12695 layer-major
+rows each. Across both, each of the two expanded products
+was checked against the direct product for 16639590400
+FP32 output words before combination. No mismatches, including
+the three visits to document 3. Startup free memory changed
+at worker 3 and stayed lower after leaving plane 8. This is
+a whole-device reading, before allocating the PP scratch.
+
+Both unmodified overlap controls were clean too. The two
+failures from the prior comparison remain unexplained. Neither
+readback (which waits before use) nor the extra projections
+(which change scratch contents and timing) witnessed a
+corrupt request. Keep the overlapping short path on hold.
+Next isolate the last-page question, then restrict the short
+path to one in-order queue and keep overlap for long PP.
+Validate separately before any numerical or speed qualification.
+
+Individual instrumented wall/process CPU pairs in microseconds
+for PP including refill, then TG. Same document order. Do
+not compare these as clean speed samples.
+
+```
+0 4131992/5031125/44529/251411 4166347/5249352/31874/190970 4134124/5387792/36206/215615 4168686/5216252/34968/209188 4302681/5775017/32747/190600 4327010/5151341/35458/214660 4125323/5299793/34868/208516 4149192/5188801/36384/215362 4160855/5362832/34896/204533 4158674/5189730/36647/213395
+1 4133448/5028778/37721/222563 4159505/5316967/33582/202115 4196045/5484752/38015/225539 4204757/5256291/34959/209466 4293496/5750773/33180/194774 4375801/5219069/36528/215825 4239553/5347200/34989/208846 4214182/5248881/35275/208833 4204843/5385157/35907/214276 4190481/5226116/34614/209149
+2 65170300/42516140/37290/221302 11805045/12947758/33862/200848 12030019/13037305/35767/179313 11989421/13024911/37170/225928 12054671/13468363/32639/189572 12021225/12794949/35305/209830 11924795/13056138/34687/197120 11832129/12838471/34777/207219 11916940/13031686/35562/214687 12003481/13005135/34804/208687
+3 4739294/5586109/35754/214792 4700885/5868415/31859/186439 4777172/6042030/37475/225780 4865142/5921523/41741/224119 4998537/6374321/31362/185699 5136725/6010453/40739/222382 4757791/5971978/36040/214243 4859456/5861667/35017/209653 4748951/5906579/34804/202423 4850028/5917375/35351/214393
+4 4733135/5607116/36366/214507 4768927/5868898/32390/190802 4843875/6053569/35872/214222 4909201/5884897/35217/213044 4999532/6405007/32361/191220 5182437/6007326/35791/210282 4776265/5913468/35529/214242 4829741/5881282/35707/208384 4999342/6368940/101798/435478 4878426/5939484/36472/213300
+5 12036051/12799869/35990/214957 12022837/13148113/32155/196652 12058701/13287424/37323/220881 12096349/13122272/35235/209220 12172570/13591919/32853/196296 12187361/13003254/37098/219793 12069523/13287920/37390/221568 12087374/13064090/36131/215452 11899555/13117761/35727/208911 11911254/12902188/34602/203595
+6 4222822/5052785/36609/221015 4185788/5385437/32791/191173 4230527/5520470/36510/220129 4257252/5321963/36066/214011 4305985/5822223/33861/195276 4368364/5203760/36447/219195 4168727/5412262/36881/215622 4186448/5275221/36691/219082 4146372/5316667/34813/207175 4190193/5266333/36831/220221
+7 4133585/5022530/36292/220875 4157853/5364961/35351/207911 4148466/5416943/34975/209139 4258236/5327789/35845/215391 4248426/5699434/32713/195290 4368858/5223135/37367/225863 4125904/5319392/34614/204343 4122915/5158762/35395/212343 4169501/5348103/35825/214463 4176540/5195809/34989/208857
+```
+
+##### Check the partly filled KV page before and after reuse
+
+Use front_page.py and the same lower-threshold d1l8bc8l
+forced-label diagnostic. Compare the first ten documents and
+four primers in original and reverse order, independent
+workers. Require the prior 14-record digest in both. The
+extended digest changed on documents 0 through 5, 7 and 8.
+Their final KV pages have one, two or three trailing cells.
+Only stale (the unwritten suffix of the last host KV page)
+is an expected difference. Document 6 is page-aligned,
+document 9 is longest. Check all four auxiliary fields
+individually, and the six live fields with GDN tags.
+
+Immediately after each main request supply the last forced ID
+and use successive GEN 1 until that page is complete and the
+first cell of the next page has been consumed. Require exact
+prefix reuse, no extra PP, equal committed scores, active
+state, labels, windows and full digest at the aligned extent.
+These follow-ups change the request history. Require the
+original differing document set as a coverage check. Stop on
+the first active, size, execution, unexplained field or guard
+difference. 3600 s internal, 3800 s outer. This isolates the
+auxiliary-field question from both the prior active-state
+incidents and the numerical comparison. No timing gate.
