@@ -91,7 +91,9 @@ def analyze(output):
     words, differing, vs_w, vs_x, ambiguous = map(int, items)
     check(word == "contract" and words == 16384 and 0 <= ambiguous <= differing and
           0 < min(differing, vs_w, vs_x) <= max(differing, vs_w, vs_x) <= words, "rounding evidence")
-    check((differing, vs_w, vs_x, ambiguous) == (9248, 10122, 10159, 688), "diagnostic counts")
+    # The independent register order was separate, fused, activation first, weight first.
+    check(differing == 9248 and ambiguous == 688, "separate and ambiguous counts")
+    check(vs_x == 10122 and vs_w == 10159, "activation and weight association counts")
     for t in (2, 3, 4):
         arms = list(range(-1, 8))
         if t == 2:

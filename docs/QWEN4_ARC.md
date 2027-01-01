@@ -76559,3 +76559,26 @@ those alternative orders agree with the fused answer.
 This establishes a distinguishing test on this matrix.
 No attribution based on program text alone. Keep the
 exact equality requirement on all timed operators.
+
+##### Correct the independent scale labels before selection
+
+At 1134a6d86756c50abc1b39cdb1de326979f89e81 object
+c806b967e85a9d2a850e06f7afafd804380893d5f397045ea6adcdae28a1739a
+produced component 105581144 bytes
+86dbc9d6b040563912f6cc76fad5d093acc1a738837a6ff29c5718db63efd6bc.
+The first matrix matched separate and explicit fused
+evaluation in all 16384 cells, with 9248 differences.
+The two other associations distinguish most differences.
+The new kernels passed all nine equality markers.
+The controller rejected the diagnostic counts before
+speed analysis. No selection from these 1324 batches.
+Temporary products retired. The earlier plan reversed
+two labels. Independent scalar register 2 rounded
+activation times dot before multiplying by weight, so it
+belongs to vs_x (10122). Register 3 rounded weight times
+dot before multiplying by activation, vs_w (10159).
+Rerunning the independent scalar reconstruction by name
+confirms both, including 688 ambiguous. The C++ output
+order was vs_w then vs_x throughout. Correct the controller
+labels and rerun from scratch. Same engine, build flags,
+workloads, order, coverage, counts and decision rules.
