@@ -76457,3 +76457,11 @@ G25 link and launch prerequisites, through that comparison.
 The original fusion hold and all numerical and service
 qualification holds stand. Index the shared and combined
 producer service milestones separately from this monitor.
+
+At ab9264d2d9163e54c7e9fc89a84384b8f4282c6b the second input and
+owner check matched. Removed the seven products and the
+private directory. Retire the six tracked TG producer
+and monitor files (39515 bytes), the only tools tied
+to that comparison. Their exact contents remain at
+e11a93b43f2685ed93ba285d7be3101add014f8c. No other active reader
+references them. The fitted service remains intact.
