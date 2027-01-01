@@ -74661,3 +74661,116 @@ request. Compare their stability and any change in the next
 accepted states. A difference in an active field within a
 repetition still stops the experiment. Keep the earlier
 four-worker results even in that case.
+
+##### Short PP ownership and checkpoint results
+
+Controller e209ed459ee716f4aaaf7a7fffb4ff6498f86bd8, same d1l8bc8l, 1261 MiB
+reported free in both processes. All 36 requests completed.
+Both thresholds processed 35960 PP rows each, excluding the
+last input ID consumed by TG. All 12 initial writes and 24
+turn mounts were at the requested position. Each mutation
+changed the committed logit bytes. All 12 returns reproduced
+the initial labels, committed logit bytes, verifier windows,
+six active fields with 30 GDN tags and full state digest.
+No swaps. The transposed two-slot return was rejected for
+every request with a loan. Readback covered the original
+19524485120 expert bytes per sweep.
+
+Lower threshold, then original. 20 and 4 sweeps over 16 and 4
+requests respectively. BCS2 requested 356188551168 and
+71410089984 bytes. 13243 vs 3136 slots returned including
+2140 vs 0 returned inside PP for relayout. A 1551 then
+1293 segment could reuse the larger loan. Its reverse
+returned 669 slots inside PP. The two crossings between 2048
+and 2049 returned 687 and 784. All 1024-chunk passes used
+the partial mixer and packed attention even when n was
+2048. Only the full 2048-row chunk at n=2049 used SHIFT5.
+
+Mode, segment lengths, total sweeps, changed auxiliary
+fields on return (dash for none), initial active-state and
+score SHA prefixes, then joint / branch / return samples.
+Each sample is total returned slots, internally returned
+slots, PP incl. refill wall and process us, TG wall and
+process us. Timings include observers, worker startup effects
+and file readbacks. No speed comparison.
+
+```
+1 1024 1025 3 - 68201b03147c 98a54be35e14 663/0/72222423/104120776/174253/971253 663/0/12820334/12737681/154394/911441 663/0/13352942/12873756/171598/969075
+1 1025 1024 1 - 33c2148c5552 cc4c146926d2 663/0/23009871/72618856/157418/936868 0/0/10281660/60768346/152226/906091 0/0/10044042/59573394/154051/919152
+1 2048 2049 4 - 7d3365824205 604f81537a4c 1471/687/26055398/25860329/150911/894045 784/0/13086661/12933701/152862/898068 784/0/13001896/12912632/149005/884126
+1 2049 2048 4 - 3c102cd35d06 5e0975841e41 1471/784/25947060/25712048/149842/889172 687/0/13061401/12926427/147161/871615 687/0/13060361/12959895/149033/881561
+1 1551 1293 4 - 4ece5a9bc37a db35b4bc4b23 675/0/24188912/23926471/161508/953669 669/0/12940314/12864849/151652/898779 669/0/12844111/12758106/151573/894006
+1 1293 1551 4 - 23f40c2ae443 c03feb3d48b0 1344/669/25731561/25572495/157185/928529 675/0/13008635/12903068/148658/878292 675/0/12934072/12848331/147614/877895
+0 1024 1025 0 - 450623baf6b7 bd10e5a4e07e 0/0/20465236/120885358/163543/963304 0/0/10219249/60654018/152397/904757 0/0/10130366/60095460/143722/856108
+0 1025 1024 0 - 57481eae437a f1ba4b231510 0/0/20177168/119407162/155053/921391 0/0/10021977/59413764/150967/900696 0/0/10023755/59412811/149514/890942
+0 2048 2049 3 - ab51b84a562f 62cc8cb77898 784/0/33221482/131785591/155564/913277 784/0/13067468/12924076/146828/867793 784/0/13108931/12945160/157996/927339
+0 2049 2048 1 - ccfb0b4e3c7b a68abcc2bf01 784/0/33290646/133727020/153155/907182 0/0/20531565/121669440/153774/913457 0/0/20672327/122390802/147604/881363
+0 1551 1293 0 - c837bb42570a 397104f273e6 0/0/27921512/165671369/152803/910447 0/0/12952693/76524912/155780/922290 0/0/13057486/77088620/148956/885747
+0 1293 1551 0 - e3887faa7e68 f4c7b90f4f19 0/0/28016248/165942550/155114/920054 0/0/15113252/89795099/148315/881986 0/0/15603045/92101318/153799/910500
+```
+
+##### First conditional comparison stopped before scoring
+
+front_labels.py at e209ed459ee716f4aaaf7a7fffb4ff6498f86bd8 on
+d1l8bc8l, status 1 after two lower-threshold workers, each
+1261 MiB free at startup. Both completed six main requests
+and four twelve-token primers. PP paths agreed. All four
+primers repeated. The equality of first-row bytes and the
+associated prefix/position/target/row digest failed on at
+least one main pair. The original controller identifies
+neither the index nor the failed half of the check. The
+raw score rows went away with the processes. No corresponding
+driver error in the kernel journal. No original threshold,
+cohort, teacher result, performance gate or adoption credit.
+The four-label runs for documents 0, 3 and 9 match their
+prior active-state and score digests. A single-label digest
+cannot be compared to the four-row concatenation.
+
+Requested main count, document (p for primer), prompt length,
+reused, active-state and whole score SHA prefixes, PP including
+refill wall/process and TG wall/process us. Diagnostic only.
+
+```
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 146854/688747/41892/233475
+1 0 1052 12 fb02ccc32b74162f e146fbb43b587f63 4138321/4749982/33446/202409
+1 11 1047 0 f624e61d2a90fa13 6abe593971555d6d 4115769/4977227/29820/179685
+1 22 1076 0 4d1f7e49b52cd307 38e880fcd33bef52 4131355/5098624/33238/196667
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 110102/578388/21817/131637
+1 3 1323 12 8c2b239e303f54d8 9f4e67d84e26d227 4172411/4957646/32670/197392
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 108867/569096/21672/131616
+1 15 1587 12 b5b9d312053b538d 4da76afadb4146c8 4257568/5376894/29884/178023
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 108710/570463/21721/130701
+1 9 2076 12 8a868f988f5fc714 fc5f2a93f74d3abd 4296994/4970726/32367/192025
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 140134/662060/39446/229600
+4 0 1052 12 91c816469f9dbbf6 2225946bc69c5941 4074056/4817504/174510/1037231
+4 11 1047 0 c18cf1c6bc0aac3c ff946ec599fa385a 4121180/5082795/107048/639583
+4 22 1076 0 7f71e1c7783fd60b bd1dc65e476f0716 4088537/5089118/112256/666864
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 116669/601689/23682/142545
+4 3 1323 12 45b6649612852e18 1c135292a60f1c9f 4158226/4982424/153190/906547
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 114308/594975/22728/136593
+4 15 1587 12 8d72d009a0737d1a de0f395d00f6e5b6 4245602/5394129/108970/651947
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 112398/583362/22120/131272
+4 9 2076 12 3d5d9b2a4bc4b8be 89e5d110155d6aec 4330473/5003793/155158/920539
+```
+
+##### Localize the conditional disagreement
+
+Use front_first.py, same d1l8bc8l, settings and exact order
+0,11,22,3,15,9. Lower threshold only. Independent workers
+GEN 1, 4 without extra tracing, then 4, 1 with 40 PP route
+fingerprints per document and a temporary verifier layer file
+under 2 MiB per process, discarded on exit. Print absolute
+first-row prefix and score digests separately from all rows.
+Compare PP-exit GDN tags (16 bits, not unique), all alignment
+fields and first logits in both directions. For both traced
+workers compare PP routes and verifier ID hashes through the
+first T=1. Activation and miss scratch include potentially
+unwritten bytes, diagnostic only. Require identical same-count
+scores, windows, active state and all primer records. Report
+the first changed observable per region, unequal words, first
+index, maximum, RMS and argmax margins if logits differ.
+Compare with both stored sides of the failed pair as locators.
+No presumption that either is correct. Finish all four for
+localization of numerical differences, stop on structure,
+driver, resource or execution error. 3000 s internal, 3200 s
+outer. No timing decision or silent restart of the failed gate.
