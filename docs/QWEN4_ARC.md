@@ -76345,3 +76345,115 @@ the monitor for quantitative attribution. Report individual
 samples and any failed gates. Compare control pairs in both
 orders for consistent direction. Retain the original service
 decision. No speed record or kernel attribution from this run.
+
+##### Two controls on the same B570
+
+Controller e11a93b43f2685ed93ba285d7be3101add014f8c, January 1
+19:07..19:38 UTC. Eight cold 1M summary workers in the
+declared order. Image -2 used j_gf9h_0
+5fe443110f53292a54463c6da94d23240764e306e5d0c027c32b3504dcc3db07.
+-1 used z3t54rgh from the TG producer result above with
+its specialization off. Identical 2018 slots, prefix and
+limits, 32769 read with no reuse, 2075 generated with 60
+thought and 1170/1917 accepted. Same answer and thought
+digests, two checkpoints, 906 windows and FIFO counters
+including 5936285696 requested bytes. Clock cost at most
+0.000114 percent of the shorter phase. No kernel fault.
+
+Run, image, observation, PP and TG ms, PP and TG tok/s,
+TTFT and client wall s, PP/refill/gap/TG clocks in the
+same units as above, clock ns, scheduler ticks at 100 Hz
+(engine/other estimate/busy/total), free MiB, release us.
+
+    1 -2 0 14582.8 36316.9 2247.1 57.14 14.662382 50.942698 14582787/8774936/5790768/346/1215920 3/1/1/0/0 94/47/47/0/0 36316890/213945251/1555492/2054/27804 16110 23008/9706/32714/61649 1261 1788
+    2 -1 0 14633.7 36920.5 2239.28 56.2 14.743609 51.599615 14633666/9056666/5747877/329/1224749 3/1/1/0/0 94/4097/0/0/0 36920459/217593835/1546988/2209/27517 13968 23397/9858/33255/62323 1261 1774
+    3 -1 1 14448.3 38311.3 2268.02 54.16 14.559088 52.805459 14448265/9118075/5485147/326/1281480 3/1/1/0/0 121/62/60/0/0 38311343/224868961/1513279/2311/28739 15499 24102/10778/34880/63836 1261 1778
+    4 -2 1 14644.2 36412.4 2237.68 56.99 14.727554 51.101783 14644244/8898306/5748672/342/1238789 2/1/1/0/0 86/43/43/0/0 36412429/214309197/1443475/2180/27945 14878 23042/10165/33207/61491 1261 1777
+    5 -2 1 14125.1 38057.7 2319.91 54.52 14.253982 52.274334 14125142/8586897/5501978/306/1336981 3/2/2/0/0 94/46/48/0/0 38057712/224040245/1423923/2167/27522 16050 23959/10247/34206/63030 1261 1776
+    6 -1 1 14207.3 37383 2306.49 55.51 14.290949 51.635801 14207262/8699868/5572956/342/1311437 3/2/1/0/0 119/59/60/0/0 37382979/219871368/1654411/2085/27107 14196 23583/9510/33093/62257 1261 1779
+    7 -1 0 14277.8 36701.3 2295.1 56.54 14.357626 51.024385 14277849/8420400/5836298/321/1286611 3/1/1/0/0 103/52/52/0/0 36701348/215334319/1608435/2104/27685 16101 23122/9680/32802/61505 1261 1775
+    8 -2 0 14461.2 37214.1 2265.99 55.76 14.54666 51.716988 14461190/8731587/5723428/329/1268213 2/1/1/0/0 85/43/43/0/0 37214099/218646040/1629757/2133/27976 13115 23475/10261/33736/62289 1261 1783
+
+Image and phase, unobserved max/min, observed time ratio,
+gate. Paired changes in ms (-1 minus -2) follow in order.
+Both phases changed sign and each split 2/4 by image.
+All four observer checks passed. The paired orders give no
+consistent advantage to either image.
+
+    -2 PP 1.008409 0.990542 1
+    -2 TG 1.024705 1.012771 1
+    -1 PP 1.024927 0.991149 1
+    -1 TG 1.005973 1.028151 1
+    PP 50.9 -195.9 82.2 -183.4
+    TG 603.6 1898.9 -674.7 -512.8
+
+With the same unprivileged monitor 120 samples took
+121.327/121.251/121.297/121.316 s after the three-sample lag check
+(1.3395/0.9176 s). First spans client submit to nonempty
+output, including transition and first TG. Done spans
+the remainder. Keep only full interior periods. Device
+clocks held 2750/9500 MHz graphics/memory throughout
+these periods and no throttle reason was set. All EU
+triplets summed to 100 within one percentage point.
+Run, phase, interior count, median GPU, compute, copy,
+memory bandwidth utilization, per-tick read plus write
+min/median/max kB/s, EU active/stall/idle, watts, GPU C
+and PCIe RX/TX kB/s. Utilizations are percent. Each
+column uses the median independently except as marked.
+
+    3 first 11 98.89 98.89 33.91 42.73 135800893 158554613 176935093 30 46 20 135.25 61 1535503 154036
+    3 done 35 97.08 97.08 0 32.76 76686348 121573607 158250432 9 44 47 84.02 58 252415 48844
+    4 first 11 98.61 98.61 33.5 41.44 134288082 153795875 182972657 30 45 15 137.43 65 1509971 148503
+    4 done 34 97.445 97.445 0 35.415 70226414 131411310 162428002 9.5 47.5 42 86.805 59 272035 51670
+    5 first 12 99 99 34.015 44.39 120048537 164722791 188900084 30 53.5 14 139.235 64.5 1538163 151956
+    5 done 35 97.11 97.11 0 32.78 77983042 121645135 164325293 9 47 46 84.22 58 262669 50952
+    6 first 11 99.01 99.01 32.84 43.33 134347995 160784640 180607041 29 46 21 142.41 64 1522229 156967
+    6 done 34 97.03 97.03 0 34.585 79293519 128342706 157789578 9.5 44 47.5 85.295 58 262186 49933
+
+The following CPU evidence covers each full client interval. Wall,
+process CPU, six live threads, remaining CPU, request thread
+and five workers in CPU s. Next are system busy core
+equivalents on logical CPUs 0..5 and 6..11, engine minor
+and major faults, larger boundary sample cost ns, system
+CPU some, IO some/full, memory some/full stall us, swap
+in/out pages and major faults. System counts include
+unrelated work. Per-thread runqueue delay unavailable.
+
+    3 first 14.561 14.93 10.703 4.227 10.083 0.125 0.125 0.123 0.123 0.124 2 0.975 63645 0 2111127 2602659/155668/135383/10192/10149/572/19/333
+    3 done 38.246 226.07 225.486 0.584 37.06 37.717 37.654 37.567 37.883 37.605 5.951 1.951 5116 0 2111127 1803917/971350/665843/1550/1371/786/0/5003
+    4 first 14.729 14.88 10.626 4.254 10.237 0.078 0.077 0.078 0.078 0.077 2.125 1.088 67465 1 1787898 2329458/537998/474230/24839/24539/484/107/336
+    4 done 36.374 215.53 215.044 0.486 35.368 35.84 35.656 36.104 36.107 35.97 5.961 1.785 5142 0 1810030 1474733/326660/206854/1946/109/980/0/1197
+    5 first 14.256 14.33 10.216 4.114 9.828 0.078 0.078 0.076 0.077 0.078 1.995 1.005 65437 1 1899589 2429744/170523/146473/33432/33235/89/234/474
+    5 done 38.02 225.24 224.725 0.515 36.747 37.471 37.726 37.507 37.634 37.641 5.957 1.827 3902 0 2085598 1530482/497698/356714/44/36/401/0/373
+    6 first 14.293 14.52 10.501 4.019 10.066 0.087 0.087 0.087 0.087 0.087 1.9 0.79 67455 0 1750959 2497134/268032/241112/16336/16095/22/33/50
+    6 done 37.345 221.3 220.759 0.541 36.15 36.93 36.759 36.93 36.94 37.05 5.942 1.786 5135 0 1750959 1389950/246421/182968/1307/1014/419/0/462
+
+The request thread on CPU 0 saw 666753/645413/694548/681764
+involuntary switches before first output. The PP process
+used 0.997..1.012 cores vs 5.909..5.935 on TG including polling.
+The worker times confirm participation after first output.
+System-wide page faults did not translate to sustained
+major faults in the engine. The other-load estimate over
+both phases was 1.842..2.041 cores. Timing and device
+counters include unisolated interference. Neither a clock
+drop nor maxed-out whole-device bandwidth was observed.
+The lower aggregate rates compared with the earlier
+pressure screen also appear on the unchanged image.
+Do not infer kernel arithmetic saturation or a causal OS
+effect. The next independent check is the TG dense
+projection service time on a known byte stream.
+
+The consumers of /tmp/strata-row-producer-z3t54rgh
+are closed. The manifest at daa7941c5d4f763b1211e0bfbf2826930ac07ad1
+and 66 inputs at 69485afbf47cd24e9d103d50a35883d50fe3771d
+reproduced its generated sources and recipe. Only the four
+closed proof, time, pair and meter readers reference that
+build. No live owner. After publishing, repeat the checks
+and retire its seven products (180945693 bytes) and these
+tools with verify_build.py and verify_gr.hpp. Recover from
+the above revisions if needed. Keep the fitted j_gf9h_0
+service for further TG contrasts, its v_oqf1bn, o_bcso90 and
+G25 link and launch prerequisites, through that comparison.
+The original fusion hold and all numerical and service
+qualification holds stand. Index the shared and combined
+producer service milestones separately from this monitor.
