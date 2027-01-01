@@ -75775,3 +75775,21 @@ checks, orders, metrics and timeouts, including the full
 The bc5ad199222c849b3a1c479f57b7ebd58e204fb5791167be68c8bc4458387330
 reference and d1l8bc8l guard have this immediate consumer.
 Review both for retirement at closure.
+
+##### Pin both witness inputs through all three layers
+
+b40b00e0c649413be968ad812b1860402e901274 stopped January 1 at
+12:14 UTC before the second layer witness. The ordinary
+12-pair loop reused the names src and dst and left 43 and
+44 in scope. These keys were absent in the two-case states.
+The layer-0 witness had 3146 of 8360 prefix assignments move
+within 8368 rows. All examined fields and hidden state agreed.
+This does not address the original layer-2 failure. Stage 0
+finished at 1058.466 wall and 1688.440 process seconds with
+82812312 KiB available and 22866864 KiB peak RSS. Exit 1,
+no labels qualified.
+
+Use an independent immutable (1, 32) witness tuple and
+assert its identity and dictionary order at each layer.
+Repeat the comparison and stopping rules unchanged. Keep
+the pinned reference and d1l8bc8l only through this replay.
