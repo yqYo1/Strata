@@ -75793,3 +75793,168 @@ Use an independent immutable (1, 32) witness tuple and
 assert its identity and dictionary order at each layer.
 Repeat the comparison and stopping rules unchanged. Keep
 the pinned reference and d1l8bc8l only through this replay.
+
+##### A causal replay of physical expert weights and arithmetic
+
+1a623def5c176802659b419bd3b022a92a727c26, January 1
+12:15:44 to 15:49:16 UTC. Exit 0. The isolated old
+pipeline moved 3146, 5567, 3214 of the 8360 prefix
+assignments at layers 0, 1, 2 respectively. Expert
+input, routing, Gate and Up matched through layer 2.
+The first differing old SiLU outputs recur with identical
+copies of one complete row in an otherwise zero tensor.
+Each line gives the layer, token-major entry and column,
+two expert-major positions, common input, two exact
+FP32 outputs also seen together in the synthetic test,
+FP64 reference and fixed FP32 result at both positions.
+
+```text
+1 7027 337 1394 1393 -0.2342626303434372 -0.103473961353302 -0.1034739762544632 -0.10347397154876203 -0.1034739762544632
+2 7281 509 4181 4183 -0.7604126930236816 -0.24223454296588898 -0.24223452806472778 -0.24223453744117093 -0.24223454296588898
+```
+
+The closer of the two values changes sides. Neither position
+is a general oracle. Layer 1 had four different SiLU values
+and three products. All Down scales, integer inputs, results
+and hidden state matched. Layer 2 had two SiLU and two product
+differences, one Down step (0.0021079969592392445 versus
+0.002107997192069888), zero input code changes, 2044 Down
+output, 647 summed expert output and 530 hidden differences.
+The largest difference before Down was 1.49011612e-8 in
+the two products. This directly establishes a position
+dependence in this CPU SiLU call. The specific vector or
+scalar implementation inside PyTorch remains unknown.
+
+With fixed positions all 7200 primary and control calls,
+1920 prefix and 48 final checks passed. All four GGUF
+rows per document exactly match the paired reference
+bc5ad199222c849b3a1c479f57b7ebd58e204fb5791167be68c8bc4458387330.
+The checks covered 38 source assets, all 30720 physical
+expert matrices and all 40 layers. Maximum absolute ordered
+gate 49.6470184 at layer 39, so no tail treatment triggered.
+The three variants each use 22614987264 B of trunk weights
+(5.163592 bpw vs 5.188491 for the GGUF control), excluding
+Engram. The same Engram lookups were active throughout.
+Offline through final readback 12652.745 s wall, 53474.821 s
+process including setup, minimum sampled available 80367348
+KiB, peak RSS 50768028 KiB. No kernel reset or OOM
+report, controller and CPU process gone, lock released.
+
+Domain, arm, KL, KL95, JS, PPL, teacher argmax agreement,
+teacher argmax in top five and true-label NLL. Domains each
+have 40 labels in ten documents. BF16 denotes the teacher
+source computed in FP32. Weight uses inverse-rotated physical
+weights. A8 adds the rotation, integer activation and
+ordered scales. Ordered also changes SiLU.
+
+```text
+all bf16 0.0000000 0.0000000 0.0000000 7.0397389 1.0000000 1.0000000 1.9515711
+all gguf 0.1032369 0.4788438 0.0223986 8.0923529 0.8750000 0.9916667 2.0909195
+all weight 0.1087578 0.4009646 0.0227441 8.3467436 0.8916667 0.9916667 2.1218715
+all a8 0.1057992 0.4585318 0.0228305 8.1939122 0.8916667 0.9916667 2.1033915
+all ordered 0.1199889 0.4692711 0.0244404 8.4366322 0.8916667 0.9916667 2.1325832
+ja bf16 0.0000000 0.0000000 0.0000000 13.4696623 1.0000000 1.0000000 2.6004399
+ja gguf 0.1658336 0.5468892 0.0361123 16.4836682 0.7750000 1.0000000 2.8023701
+ja weight 0.1555481 0.5155009 0.0321890 16.5881398 0.8500000 1.0000000 2.8086880
+ja a8 0.1526339 0.5264182 0.0316121 18.5733844 0.8500000 1.0000000 2.9217296
+ja ordered 0.2014987 0.6841497 0.0404045 19.8746379 0.8250000 1.0000000 2.9894444
+en bf16 0.0000000 0.0000000 0.0000000 10.4243196 1.0000000 1.0000000 2.3441415
+en gguf 0.0763796 0.2494283 0.0175312 13.5402829 0.9000000 1.0000000 2.6056692
+en weight 0.0857533 0.3264219 0.0182837 14.7616221 0.8750000 1.0000000 2.6920307
+en a8 0.0646698 0.2018251 0.0145681 13.0681909 0.9000000 1.0000000 2.5701811
+en ordered 0.0658567 0.2274107 0.0146394 13.4142695 0.9000000 1.0000000 2.5963190
+py bf16 0.0000000 0.0000000 -0.0000000 2.4846501 1.0000000 1.0000000 0.9101318
+py gguf 0.0674975 0.4676602 0.0135523 2.3743396 0.9500000 0.9750000 0.8647193
+py weight 0.0849720 0.3383197 0.0177595 2.3747585 0.9500000 0.9750000 0.8648957
+py a8 0.1000939 0.5640515 0.0223115 2.2665609 0.9250000 0.9750000 0.8182637
+py ordered 0.0926115 0.3049676 0.0182773 2.2523771 0.9500000 0.9750000 0.8119861
+```
+
+Missed point checks by base/candidate, all, ja, en, py.
+All use the same 1.05/1.01 and one point limits.
+
+```text
+gguf/weight kl,ppl pass kl,kl95,ppl,top1 kl,js
+gguf/a8 ppl ppl pass kl,kl95,js,top1
+gguf/ordered kl,js,ppl kl,kl95,js,ppl pass kl,js
+weight/a8 kl95 ppl pass kl,kl95,js,top1
+a8/ordered kl,js,ppl kl,kl95,js,ppl,top1 kl95,ppl pass
+```
+
+Paired 95% document intervals, 10000 draws preserving
+domains and all four labels. Candidate over base for
+KL, KL95, JS, PPL and candidate minus base for top1, top5.
+
+```text
+gguf/weight 0.872275..1.257186 0.651695..1.329937 0.829873..1.211310 0.920668..1.161087 -0.025000..0.058333 0.000000..0.000000
+gguf/a8 0.811358..1.277362 0.564112..1.655439 0.777973..1.311675 0.898622..1.143095 -0.041667..0.075000 0.000000..0.000000
+gguf/ordered 0.932412..1.457848 0.625184..1.580283 0.874834..1.363680 0.927535..1.189668 -0.033333..0.058333 0.000000..0.000000
+weight/a8 0.809850..1.179564 0.642682..1.645776 0.830202..1.212822 0.927723..1.036095 -0.041667..0.041667 0.000000..0.000000
+a8/ordered 0.900193..1.388584 0.694596..1.955558 0.837137..1.328742 0.969579..1.096752 -0.033333..0.033333 0.000000..0.000000
+```
+
+For all 120 positions then the 102 with teacher top-two
+margin above 0.5 nat, each triple counts changed argmax,
+lost and gained teacher matches.
+
+```text
+gguf/weight 11/3/5 5/2/2
+gguf/a8 14/5/7 7/4/3
+gguf/ordered 12/3/5 5/2/2
+weight/a8 8/3/3 3/2/1
+weight/ordered 6/2/2 0/0/0
+a8/ordered 8/3/3 3/1/2
+```
+
+Mean KL by document in the frozen order, GGUF, weight,
+A8 and ordered. Boundaries at 10 and 20.
+
+```text
+0 0.11704804 0.06466857 0.08296790 0.08772676
+1 0.25594984 0.26875350 0.20695962 0.20336401
+2 0.19203354 0.17544879 0.10810087 0.14537029
+3 0.19666923 0.20105458 0.15828339 0.24198148
+4 0.05834157 0.06041381 0.06611906 0.07884454
+5 0.11476525 0.17592571 0.25971647 0.29213417
+6 0.07437506 0.08430569 0.09521687 0.09715693
+7 0.35488783 0.20932612 0.20920343 0.31975496
+8 0.09945066 0.12453547 0.09072761 0.27665130
+9 0.19481456 0.19104898 0.24904397 0.27200239
+10 0.05914730 0.11644142 0.06611108 0.05672380
+11 0.04357739 0.05152500 0.02703435 0.04782284
+12 0.07610412 0.10572437 0.08560169 0.08754995
+13 0.00556883 0.00447665 0.01180897 0.00586376
+14 0.08164412 0.06331831 0.07682687 0.05024217
+15 0.05925699 0.11366141 0.09478987 0.09856889
+16 0.00000455 0.00000657 0.00000644 0.00000726
+17 0.11318734 0.19054168 0.10966292 0.09978258
+18 0.14952301 0.17111767 0.13861756 0.14387820
+19 0.17578284 0.04071985 0.03623834 0.06812752
+20 0.04331862 0.04499817 0.06072169 0.03477003
+21 0.22749242 0.35534900 0.32929170 0.50639331
+22 0.00713289 0.04584790 0.03295954 0.03581057
+23 0.00000461 0.00000305 0.00000292 0.00000335
+24 0.00254395 0.04365288 0.02312877 0.03755328
+25 0.19669295 0.16636437 0.42221051 0.13216710
+26 0.00003199 0.00035755 0.00035752 0.00042931
+27 0.18142939 0.10817046 0.11576333 0.12844084
+28 0.01228169 0.08418470 0.01541612 0.05033842
+29 0.00404662 0.00079226 0.00108738 0.00020841
+```
+
+Physical weights alone miss KL and PPL. Adding the grouped
+A8 arithmetic brings both closer to GGUF in the aggregate,
+while missing PPL by the fixed rule. Ordered improves top1
+by two labels over GGUF but misses KL, JS and PPL. The
+Japanese PPL and the Python KL deserve separate attention.
+All five sets of intervals include the null. Even the
+single largest KL increase (document 21) contributes
+0.0092967 of the overall
+0.0167520 ordered minus GGUF gap. Keep every document.
+The four positions per document are correlated and these
+are development cases. Do not infer a universal degradation
+or select an arithmetic policy with these point values.
+Keep the short layer route gated. No native dispatch, KV
+precision, PP, TG or deployment qualification follows.
+Release the transient reference and short replay build
+after the remaining ownership and provenance checks.
