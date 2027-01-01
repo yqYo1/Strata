@@ -16,7 +16,7 @@ import verify_full as v
 from verify_full import verify
 
 
-def intervals(data, reference):
+def intervals(data, reference, candidate="layer"):
     # One shared resampling plan. The four labels in a document travel together.
     rng = torch.Generator().manual_seed(224814)
     selected = torch.cat([torch.randint(10, (10000, 10), generator=rng) + 10 * i for i in range(3)], 1)
@@ -26,7 +26,7 @@ def intervals(data, reference):
         kl, js, top1, top5, nll = rows.mean(1).T
         return torch.stack([kl, rows[:, :, 0].quantile(0.95, dim=1), js, nll.exp(), top1, top5])
 
-    baseline, layer = metrics(reference), metrics("layer")
+    baseline, layer = metrics(reference), metrics(candidate)
     verify(torch.all(baseline[:4] > 0), "undefined ratio")
     comparison = torch.cat([layer[:4] / baseline[:4], layer[4:] - baseline[4:]])
     names = ("kl_ratio", "kl95_ratio", "js_ratio", "ppl_ratio", "top1_gap", "top5_gap")
@@ -34,25 +34,7 @@ def intervals(data, reference):
     return dict(zip(names, limits.tolist(), strict=True))
 
 
-def score():
-    teacher.v = v
-    teacher.guard()
-    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py", "suffix_experts.py"):
-        import subprocess
-
-        path = HERE / name
-        verify(
-            subprocess.check_output(
-                ["git", "show", sys.argv[1] + ":" + str(path.relative_to(v.REPO))], cwd=v.REPO
-            )
-            == path.read_bytes(),
-            path,
-        )
-    raw = sys.stdin.buffer.read()
-    verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
-    if os.environ.get("ROW_CHECK_PATHS") == "1":
-        verify(os.environ["ROW_PACKET_SHA"] == "096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe",
-               "same native scores and launch evidence as the interrupted comparison")
+def unpack(raw):
     wire, index, blob = raw.split(b"\n", 2)
     verify(hashlib.sha256(wire).hexdigest() == os.environ["ROW_INPUT_SHA"], "fixture")
     docs = json.loads(wire)
@@ -91,7 +73,62 @@ def score():
             verify(ledger[key] == expected, ("row alignment and dispatch", arm, i))
     native = torch.frombuffer(bytearray(blob), dtype=torch.float32).view(2, 30, 4, 248320)
     verify(torch.isfinite(native).all(), "native values")
-    del raw, blob
+    return wire, docs, native
+
+
+def fixed_reference(pairs):
+    # Private transient reference for the subsequent matched physical
+    # weight replay. Only the four evaluated positions are retained.
+    import tempfile
+
+    raw = torch.stack([torch.stack(pair) for pair in pairs[:30]])
+    verify(raw.dtype == torch.float32 and raw.shape == (30, 2, 4, 248320)
+           and torch.isfinite(raw).all(), "reference rows")
+    data = raw.contiguous().numpy().tobytes()
+    verify(len(data) == 238387200, "reference storage")
+    checksum = hashlib.sha256(data).hexdigest()
+    folder = Path(tempfile.mkdtemp(prefix="strata-short-reference-"))
+    path = folder / (checksum + ".f32")
+    with path.open("xb") as output:
+        verify(output.write(data) == len(data), "reference write")
+    path.chmod(0o400)
+    verify(v.digest(path) == checksum, "reference readback")
+    print("paired reference", sys.argv[1], os.environ["ROW_INPUT_SHA"], len(data), path, flush=True)
+
+
+def score():
+    teacher.v = v
+    teacher.guard()
+    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py", "suffix_experts.py"):
+        import subprocess
+
+        path = HERE / name
+        verify(
+            subprocess.check_output(
+                ["git", "show", sys.argv[1] + ":" + str(path.relative_to(v.REPO))], cwd=v.REPO
+            )
+            == path.read_bytes(),
+            path,
+        )
+    raw = sys.stdin.buffer.read()
+    crossed = "ROW_BYTE_SHA" in os.environ
+    if crossed:
+        size = int(os.environ["ROW_ANCHOR_LENGTH"])
+        verify(0 < size < len(raw), "anchor extent")
+        raw, extra = raw[:size], raw[size:]
+    verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
+    if os.environ.get("ROW_CHECK_PATHS") == "1":
+        verify(os.environ["ROW_PACKET_SHA"] == "096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe",
+               "same native scores and launch evidence as the interrupted comparison")
+    wire, docs, native = unpack(raw)
+    del raw
+    if crossed:
+        verify(os.environ["ROW_CHECK_PATHS"] == "1" and
+               hashlib.sha256(extra).hexdigest() == os.environ["ROW_BYTE_SHA"], "INT8 packet")
+        token_wire, _, byte = unpack(extra)
+        verify(token_wire == wire, "KV corpus mismatch")
+        native = torch.cat((native, byte), dim=0)
+        del extra, byte
 
     # Exclude the fourth label from the decoder input. Position n-1 predicts
     # the first label, position n+2 predicts the last after three forced IDs.
@@ -173,7 +210,10 @@ def score():
             print("future check", idx, j, arm, delta, flush=True)
             verify(torch.equal(a.view(torch.int32), b.view(torch.int32)), "reference causality")
 
-    results = {key: [] for key in ("bf16", "gguf", "verify", "layer")}
+    names = ("bf16", "gguf", "verify", "layer")
+    if crossed:
+        names += ("byte_verify", "byte_layer")
+    results = {key: [] for key in names}
     for i, c in enumerate(docs):
         truth = torch.tensor(c["labels"])
         bf, gguf = pairs[i]
@@ -181,6 +221,9 @@ def score():
             results[key].append(measures(bf, current, truth))
         first = bf.topk(2).values
         print("native max abs", i, (native[0, i] - native[1, i]).abs().max().item(), flush=True)
+        if crossed:
+            print("byte deltas", i, *[(native[a, i] - native[b, i]).abs().max().item()
+                                       for a, b in ((2, 3), (0, 2), (1, 3))], flush=True)
         margin = first[:, 0] - first[:, 1]
         print(
             "position",
@@ -210,6 +253,23 @@ def score():
                 verify(len(test) == 6 and table[ref]["count"] == 120, "gate coverage")
                 passed.extend(test.values())
                 print("paired intervals", ref, json.dumps(intervals(data, ref)), flush=True)
+        if crossed:
+            for a, b in (("verify", "byte_verify"), ("layer", "byte_layer"), ("gguf", "byte_verify"),
+                         ("gguf", "byte_layer"), ("byte_verify", "byte_layer")):
+                verdict = gates(table[a], table[b])
+                verify(len(verdict) == 6, "KV metric coverage")
+                print("KV quality", label, a, b, json.dumps(verdict), flush=True)
+                if label == "all":
+                    print("KV intervals", a, b, json.dumps(intervals(data, a, b)), flush=True)
+    if crossed:
+        # Reject a different failure hiding behind the same gate count.
+        for arm, expected in {"gguf": (0.10323690558080141, 8.09235285738312),
+                              "verify": (0.1340801254194818, 8.34135166727401),
+                              "layer": (0.12135479616666402, 8.398066520629946)}.items():
+            verify(abs(table[arm]["kl"] - expected[0]) < 1e-11 and
+                   abs(table[arm]["ppl"] - expected[1]) < 1e-10, ("control distribution", arm))
+        verify(all(gates(table["verify"], table["layer"]).values()) and
+               gates(table["gguf"], table["layer"])["top5"], "prior control decisions")
     print(
         "score complete",
         sum(passed),
@@ -218,7 +278,12 @@ def score():
         resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         flush=True,
     )
-    verify(len(passed) == 12 and all(passed), "do not advance short PP")
+    if crossed:
+        verify(len(passed) == 12 and sum(passed) == 7, "NVFP4 control")
+        fixed_reference(pairs)
+        print("diagnostic only, NVFP4 rejected, no KV adoption", flush=True)
+    else:
+        verify(len(passed) == 12 and all(passed), "do not advance short PP")
 
 
 if __name__ == "__main__":

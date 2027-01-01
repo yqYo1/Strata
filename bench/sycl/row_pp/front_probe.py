@@ -118,13 +118,13 @@ def audit_fields(frame):
     print("fields", *(bits[k].decode("ascii") for k in extra), flush=True)
 
 
-def inspect(frame, start, count, trace):
+def inspect(frame, start, count, trace, *, paired_qk=True):
     short = count != 0
     rows = live.numbers(frame, rb"^ROWMIX" + rb" (\d+)" * 7 + rb"$")
     check(rows == ([(0, 0, start, count, 0, 160, 0)] if short else []) and
           frame.count(b"ROWMIX ") == len(rows), ("partial mixer", rows))
     expected = [(5, 0, 0, layer, start + d, min(count - d, 1024))
-                for layer in range(3, 40, 4) for d in range(0, count, 1024)]
+                for layer in range(3, 40, 4) for d in range(0, count, 1024)] if paired_qk else []
     got = live.numbers(frame, rb"^ROWBYTES" + rb" (\d+)" * 6 + rb"$")
     check(got == expected and frame.count(b"ROWBYTES ") == len(got),
           ("short packed QSA", expected, got))

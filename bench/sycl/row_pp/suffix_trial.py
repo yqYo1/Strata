@@ -201,7 +201,7 @@ def step(context, ids, labels, resume, reads, *, validate=dispatch):
 
 @contextmanager
 def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=None, configure=None, planes=7,
-            check_copy=False):
+            check_copy=False, admission=None):
     args, child = live.options(work, live.packed.ORIGINAL, False, True)
     check("STRATA_ROW_REPLAY_SENTINEL" not in child, "unexpected sentinel mode")
     for var in ("STRATA_ROW_PP_PACKED", "STRATA_ROW_PP_PACKED_CHECK"):
@@ -251,6 +251,8 @@ def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=No
         )
         profile = live.ColdProfile(live.PROFILE, mixed=False)
         with live.worker(args, child, (scores.fileno(),)) as (session, boot):
+            if admission is not None:
+                admission(boot, profile)
             yield session, scores, follow, profile
 
 
@@ -303,7 +305,7 @@ def repeat(old, new):
         check(a == b and u == v and x == y and kx == ky, ("non-repeatable", k, u, v, x, y))
 
 
-def score(wire, records, *, route_evidence=None):
+def make_packet(wire, records, route_evidence):
     ledger = json.dumps(
         [
             [m, i, keys] + ([] if route_evidence is None else [route_evidence[m][i]])
@@ -315,6 +317,11 @@ def score(wire, records, *, route_evidence=None):
         wire + b"\n" + ledger + b"\n" + b"".join(scores for m in (0, 1) for scores, _, _, _ in records[m])
     )
     check(len(packet) == len(wire) + len(ledger) + 2 + 2 * 120 * STRIDE, "teacher packet")
+    return packet
+
+
+def score(wire, records, *, route_evidence=None, byte=None):
+    packet = make_packet(wire, records, route_evidence)
     python = Path.home() / ".local/share/strata-sycl/quality-venv/bin/python"
     check(digest(python) == "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410", "python")
     env = dict(
@@ -330,6 +337,12 @@ def score(wire, records, *, route_evidence=None):
         ROW_CHECK_PATHS=str(int(route_evidence is not None)),
     )
     print("score payload", env["ROW_PACKET_SHA"], flush=True)
+    if byte is not None:
+        check(route_evidence is not None and byte[1] == route_evidence, "matched KV paths")
+        extra = make_packet(wire, *byte)
+        env.update(ROW_ANCHOR_LENGTH=str(len(packet)), ROW_BYTE_SHA=BYTE(extra))
+        print("int8 payload", env["ROW_BYTE_SHA"], flush=True)
+        packet += extra
     subprocess.run(
         [python, "-IB", HERE / "suffix_score.py", sys.argv[1]],
         env=env,
