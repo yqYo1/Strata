@@ -75086,3 +75086,75 @@ the first active, size, execution, unexplained field or guard
 difference. 3600 s internal, 3800 s outer. This isolates the
 auxiliary-field question from both the prior active-state
 incidents and the numerical comparison. No timing gate.
+
+##### The unwritten KV suffix changed without changing a live result
+
+front_page.py at ce5cefca721c68d414a7eefccf2aef1c300c121b, same d1l8bc8l.
+Exit 0, both workers admitted with 1261 MiB. No matching
+new driver errors. The 14 original records in each order
+again gave e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f.
+Per worker the ten documents and four primers were joined
+by 26 one-cell continuations with full prior-state reuse.
+All 40 matched across order for every committed score word,
+live fields and GDN tags, windows and label keys.
+
+Among those 40 pairs, all 14 at four-cell boundaries had
+the same full digest and empty suffix tag 14650fb0739d0383.
+The only changing field was stale, in 24 of 26 other pairs,
+including eight of ten document endpoints. Even the first
+new page may have different unwritten cells. This explains
+the order-only hash difference for the exercised prompts,
+not the earlier disagreement in live PP state and scores.
+Keep comparing the live fields, alignments and future reads.
+
+Document, endpoint L, additional cells, changed suffix (s)
+or all equal (.) starting at L, final live and score SHA
+prefixes and original-request diagnostic timings in each
+order (PP including refill and TG wall/process us). No
+speed comparison.
+
+```
+0 1055 2 s.s e2b9e1e74d14cbb0 cf1d1720865b3294 4104664/4863137/172257/1014680 3988430/4630385/156103/929521
+1 1046 3 ss.s ad8ecc0ab540b37d 81ce8e6ff26e1293 4070248/4770742/164227/983923 4077781/4723531/170402/1014826
+2 1075 2 s.s c8437fc4e7a2a698 16d244cab127a14f 4036979/4774622/108957/649671 4056947/4752227/108834/641377
+3 1326 3 ss.s 9e50d209f37abe85 7846c606afd3f731 4168695/4996256/158314/943303 4120639/4897353/151295/901726
+4 1425 4 sss.s 174af67b03a67328 1230e6674913f392 4109822/4735196/159180/949201 4152849/4750496/155957/929228
+5 1570 3 ss.s 7c1b125e0a74d90f 9f7e874299313183 4174307/4894416/124430/741251 4158426/4792048/136251/785764
+6 1632 1 .s bc1aeaa455495e02 bf3f39fe4f5a6ca7 4229899/4938964/120804/716261 4207995/4856668/110844/660530
+7 1694 3 ss.s 8251d8d84f820100 e6cde3034ff4c457 4232552/5082104/160444/952640 4233159/5068140/158834/945627
+8 1826 3 ss.s 8b2feb730be8a5f0 429038fad326036c 4316004/4864304/152428/906957 4281185/4906783/149460/892742
+9 2079 2 ... 22faf83943964d7b 128a42d3f54f48ce 4331536/4931405/148794/887698 4454812/5209812/165783/986975
+```
+
+##### Screen the in-order copy alternative on short segments
+
+Try the existing single in-order compute queue for PP weight
+copies. This removes the cross-queue publication and slab
+reuse boundaries in the affected path. Use d1l8bc8l and
+front_labels.py on a cohort containing only short segments.
+Set BCS=0 in all diagnostic workers before startup. Require
+zero direct uploads, all planned bytes on the direct host
+spans, the same layer-major workload, and the original
+verifier-only control. No forced per-task user setting, long
+route change or qualification of this choice for long PP.
+There is no idle-queue speed criterion. Compare every
+committed logit rather than obtaining successful repetitions
+only after discarding failures. Same stop and score
+thresholds as the overlapping plan, whose failure stands.
+
+Use the same six pilot documents and order for GEN 1/4
+as at e209ed459ee716f4aaaf7a7fffb4ff6498f86bd8. Record all
+first-row alignment keys and require exact first rows,
+including agreement with A through F on the layer path. For
+both modes compare all four rows, active state and label
+keys of each pilot case also seen later in a different
+order. Report any schedule changes across different histories.
+Require identical schedules within same-order repeats.
+Full 1 0 0 1, 30 cases and paired 120 labels, dual full
+40-layer reference, six aggregate gates per reference,
+domain and uncertainty diagnostics, no tuning on this
+corpus. All remaining controls, memory limits, guards and
+timeouts remain those of the previous plan. A mismatch
+stops before scoring. A pass would justify a localized
+segment policy trial with long PP unchanged, outside
+this diagnostic. Do not infer transfer causality.
