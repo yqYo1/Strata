@@ -76768,3 +76768,64 @@ No service selection on this build step. Require all live
 widths, 40-layer dispatch, output, handoff, route and state
 evidence on the committed binary before clean service tests.
 Neither worker is approved for general use by this result.
+
+##### TG projection proof and HTTP trials
+
+Build fa0713b3a9c9e481c78e7950894ec89417d80ebe in f35kt_he.
+strata 172976672 B SHA-256
+027156d1590bf753c70dad0ade26812bde1ca9c51fb5c528ba84834881699a67.
+Seven products pinned in dense_proof.py. Keep
+j_gf9h_0 as the independent fitted reference. The target is
+reduced dense service on the critical path under normal host
+work, no changed model math. Use dense_proof.py first under
+the ownership lock and a 7800 second alarm. Test the capture
+reader with missing, corrupted and duplicated traces.
+On the short prompt sequence of 7 GENs run OLD, audited 7,
+unaudited 7. Include re-entry to prompt verification after
+a wider TG, matching the original raw FP32 logits on all
+scored TG rows, IDs, state, GDN, routes and width sequence.
+For cold 32769 and GEN128 plus post-TG short PP widths
+3,1,2,4 run OLD, -1, 0, audited 1..8, clean 8..1.
+Require the frozen handoff, routes, 50 TG windows, all
+T2..4, exact state including GDN, exact tokens, slot checks,
+zero new UR, numerical or protocol failures. On every positive
+audit check all 128 stripes of each of the 250 outputs per
+affected window against separately poisoned original output
+and exactly one mark per visit. Check the dynamic/static
+operator actually selected and PP vs TG graph membership.
+Stop on first fault and never infer speed from these runs.
+
+Only after a full pass run dense_pair.py with a 36000 second
+alarm. Same HTTP entrypoint and fitted settings for every
+task. Original row-v1, 1M, resident 20480 NVFP4, DFlash2 8
+with 0.4 and automatic exchange and FIFO, PP history 0,
+BCS2, GDN2, QSA5, SHIFT5, TC2048, W32765, MID2, MIX3.
+Automatic prompt cache 2. Limits 262144 thought and 131072
+answer within context. Each fresh worker must finish both
+requests, first reading 32769 then reusing 32765. No shadow
+operators, poison, profiler or routing trace. Require expected
+IDs, counts, acceptance, graph coverage, lease totals and
+no error or stall. Apply strict per-turn clock cost below
+0.1 percent of both PP and TG. Keep client TTFT, wall time,
+native phase and process CPU clocks, handoff and scheduler
+pressure. Stop on invalid sample, timeout, fault or missing
+postflight without replacements.
+
+A = -1 0 8 1 2 4 3 5 6 7. B = 7 0 5 2 8 -1 4 6 1 3.
+Summary A, Japanese reverse A, Japanese A, summary reverse A,
+Japanese B, summary reverse B, summary B, Japanese reverse B.
+Four independent processes per mode per task, eight requests.
+Compare 0 vs -1 for split overhead, 8 vs 0 and -1 for dynamic
+replacement. Compare 1..7 vs 8 and each immediate subset
+(empty maps to 8) to attribute each static width, and against
+0 and -1 for split and shared incumbents. Include all seven
+for the interactions. Require faster mean TG time across both
+turns per task and at least six of eight paired TG wins on
+each task for a contrast. Separately hold a contrast if PP,
+TG or TTFT increases in mean and at least three of four
+pairs for any task and turn. Report smaller adverse differences
+as well. A candidate needs every listed direct contrast for
+that candidate to advance. A split or handoff loss needs
+an independent dispatch fix. Compare against 2500 PP and
+150 TG separately. No adoption here. Require the Pi group,
+RESTORE, physical depth and compatibility before rollout.
