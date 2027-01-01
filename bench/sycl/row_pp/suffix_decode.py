@@ -98,6 +98,75 @@ def validate_projections():
     print("projection endpoints passed", flush=True)
 
 
+def fixed_silu(gate, order):
+    # A future assignment changes the position of earlier tokens in a
+    # flat expert-major array. Put each token/choice in its own fixed
+    # position before calling the same 32-row SiLU as the weight control.
+    rows, cols = gate.shape
+    check(cols == 512 and order.shape == (rows,), "SiLU shape")
+    normalized = gate.new_zeros(((rows + 31) // 32 * 32, cols))
+    normalized[order] = gate
+    for first in range(0, len(normalized), 32):
+        normalized[first:first+32] = F.silu(normalized[first:first+32])
+    return normalized[order]
+
+
+class PairTrace:
+    """Keep the original A8 pipeline live for just one matched prefix."""
+
+    def __init__(self, length):
+        self.length = length
+        self.a = None
+        self.changed = False
+        self.isolated = 0
+
+    def record(self, layer, order, x, ids, routing, gate, up, activated, middle, down, y, out):
+        from suffix_experts import bits
+
+        n = self.length * 8
+        rank = order.argsort()[:n]
+        fields = dict(x=x[:self.length], ids=ids[:self.length], route=routing[:self.length],
+                      gate=gate[rank], up=up[rank], silu=activated[rank], middle=middle[rank],
+                      step=torch.from_numpy(down[1])[rank], a=torch.from_numpy(down[0])[rank],
+                      y=y[rank], out=out[:self.length])
+        if self.a is None:
+            self.a, self.rank = fields, rank
+            return
+        different = {}
+        for key, b in fields.items():
+            a = self.a[key]
+            mask = bits(a) != bits(b)
+            count = int(mask.sum())
+            if count:
+                i, j = mask.nonzero()[0].tolist()
+                m = float((a.float() - b.float()).abs().max())
+                different[key] = (count, m, i, j, a[i, j].item(), b[i, j].item())
+        print("legacy fields", layer, len(gate), n, int((rank != self.rank).sum()),
+              different, flush=True)
+        check(not set(different).intersection(("x", "ids", "route", "gate", "up")),
+              "prefix diverged before SiLU")
+        if "silu" in different:
+            # Test for a position dependence with identical complete input
+            # rows, identical neighbours (zeros), and one activation call.
+            _, _, i, j, left, right = different["silu"]
+            p, q = int(self.rank[i]), int(rank[i])
+            sample = fields["gate"][i]
+            synthetic = torch.zeros_like(gate)
+            synthetic[p] = synthetic[q] = sample
+            raw = F.silu(synthetic)
+            normal = fixed_silu(synthetic, torch.arange(len(gate)))
+            truth = F.silu(sample.double())[j].item()
+            actual = (raw[p, j].item(), raw[q, j].item())
+            same = torch.equal(bits(normal[p]), bits(normal[q]))
+            print("legacy isolate", layer, i, j, p, q, sample[j].item(), left, right,
+                  *actual, truth, normal[p, j].item(), int(same), flush=True)
+            check(same and p != q and actual == (left, right), "SiLU witness")
+            self.isolated += 1
+        check(not different or "silu" in different, "unexplained legacy difference")
+        self.changed = "out" in different
+        self.a = self.rank = None
+
+
 class Physical(FixedRows):
     """Only the experts vary. All arms use the original GGUF dense weights."""
 
@@ -131,6 +200,7 @@ class Physical(FixedRows):
             self.codes[part], self.units[part] = codes, units
         self.verified = set()
         self.counts = {}
+        self.trace = None
 
     def linear(self, part, e, x):
         if self.variant == "gguf":
@@ -170,7 +240,11 @@ class Physical(FixedRows):
         a, steps = prepare(x.contiguous().numpy(), self.bank.signs[2048])
         shared = a[tokens.numpy()], steps[tokens.numpy()]
         gate, up = (self.project_integer(p, shared, offsets, owners) for p in ("gate", "up"))
-        middle = self.bank.handoff(gate, up) if self.variant == "ordered" else F.silu(gate)*up
+        if self.variant == "ordered":
+            middle = self.bank.handoff(gate, up)
+        else:
+            activated = F.silu(gate) if self.trace is not None else fixed_silu(gate, order)
+            middle = activated * up
         down = prepare(middle.contiguous().numpy(), self.bank.signs[512])
         y = self.project_integer("down", down, offsets, owners)
         if self.counts[self.variant] == 1:
@@ -181,6 +255,9 @@ class Physical(FixedRows):
             if end > start:
                 r, cols = tokens[start:end], slots[start:end]
                 out.index_add_(0, r, y[start:end] * routing[r, cols, None])
+        if self.trace is not None:
+            self.trace.record(self.index, order, x, indices, routing, gate, up, activated,
+                              middle, down, y, out)
         return out
 
     def compare_scalar(self, x, tokens, offsets, gate, up, middle, y):

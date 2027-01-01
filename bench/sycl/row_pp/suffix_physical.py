@@ -80,6 +80,13 @@ def evaluate():
         (_, gg), kwargs = teacher.inputs(w, cfg, ids)
         batches.append(([gg.clone() for _ in ARMS], kwargs))
 
+    # Reproduce the failed pair with the old A8 path independently
+    # of the four fixed controls, including all routing decisions.
+    i, row, src, dst = probes[2]
+    verify((i, row, src, dst) == (1, 2, 1, 32), "causal witness indices")
+    end0 = cases[src][1][row] + 1
+    trace = PairTrace(end0)
+    original = {k: batches[k][0][2].clone() for k in (src, dst)}
     counts = [0, 0]
     for idx in range(40):
         with torch.device("meta"):
@@ -90,6 +97,25 @@ def evaluate():
         layer.eval()
         _, params = w.dense(idx)
         layer.load_state_dict(params, strict=True, assign=True)
+        if idx <= 2:
+            experts.variant = "a8"
+            experts.trace = trace
+            for k in (src, dst):
+                if layer.ple is not None:
+                    lookup = layer.ple.ple_embedding.ngram_embedding = Lookup(w)
+                    lookup.arm = "gguf"
+                original[k] = layer(original[k], **batches[k][1])
+                verify(torch.isfinite(original[k]).all(), "legacy state")
+            experts.trace = None
+            verify(experts.counts.pop("a8") == 2 and trace.a is None, "legacy visits")
+            experts.verified.clear()
+            a, b = (bits(original[k][:, :end0]) for k in (src, dst))
+            same = torch.equal(a, b)
+            print("legacy hidden", idx, int((a != b).sum()), trace.isolated, flush=True)
+            verify(same == (not trace.changed) and (same or idx == 2), "legacy state mismatch")
+            if idx == 2:
+                verify(trace.changed and trace.isolated, "original failure not reproduced")
+                original.clear()
         for arm, name in enumerate(ARMS):
             experts.variant = name
             for j, (states, kwargs) in enumerate(batches):
@@ -171,7 +197,7 @@ if __name__ == "__main__":
     from full_model import Lookup, hf
     from full_weights import LANG, ROOT, SHARDS, Weights
     from row_recheck import Packed, preflight
-    from suffix_decode import Physical, validate_projections
+    from suffix_decode import PairTrace, Physical, validate_projections
     from suffix_experts import bits
     from distributions import gates, measures, summarize
     import teacher

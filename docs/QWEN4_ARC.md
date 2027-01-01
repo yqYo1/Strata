@@ -75727,3 +75727,51 @@ No inference on held-out deployment quality, no extension
 to production clocks, no using this diagnostic to waive
 a native failure. Retire the transient matched reference
 after review of the replay or at an earlier explicit stop.
+
+##### Stop the flat A8 control at the first altered-prefix mismatch
+
+At f407fa42523d6361a242f7e0b5ea838379b4d0a0 on January 1,
+11:18 to 11:52 UTC, front_physical exited 1. The interpreter,
+source locks, 38 teacher files, row strip preflight, signed
+projection endpoints and 22614987264 B non-Engram payload
+check passed. Layer 0 reached 1032.937 wall and 1722.625
+process seconds, layer 1 reached 1703.625 and 4275.255.
+Peak RSS through these points was 35414024 KiB. Ordered
+gate maxima were 9.72777748 and 5.61324787. At layer index
+2, the A8 arm failed on document 1, label 2. Only one future
+ID differs. The GGUF and weight arms had passed this layer.
+No ordered result at this layer and no quality judgment.
+Both processes exited, no measurement lock or kernel fault.
+This is an offline causality failure. Do not attribute it to
+engine nondeterminism or to the proposed format.
+
+##### Reproduce flat A8 and fix the activation row position
+
+A stable sort by expert still lets later IDs change the
+positions of earlier activations in a single flat framework
+SiLU call. Test this specific hypothesis in front_physical.
+Replay the original A8 arm independently on cases 1 and 32
+at layers 0 through 2, with the original inputs and evolving
+states. Record the mapped prefix differences in expert input,
+router IDs and weights, both projections, SiLU, product, Down
+scale and integer image, Down output, MoE output and hidden
+state. Require identical data through both projections.
+For every layer with differing SiLU, put two copies of the
+first affected gate row into the observed positions in one
+zero array of the same shape. Require both flat values to be
+reproduced together and both fixed rows to agree. Report an
+FP64 reference at that element. Require recurrence of the
+layer-2 MoE and hidden divergence. Stop for any other first
+difference or failed witness before interpreting quality.
+
+For the four full arms, change just framework SiLU in A8.
+Place each row at token * 8 + router choice, in the same
+fixed blocks of 32 used for the weight arm, then gather
+back before Down. Preserve final expert summation order.
+This CPU-only reference change has no effect on native
+kernels or configuration. Repeat all previously specified
+checks, orders, metrics and timeouts, including the full
+1920 prefix and 48 final checks. No threshold changes.
+The bc5ad199222c849b3a1c479f57b7ebd58e204fb5791167be68c8bc4458387330
+reference and d1l8bc8l guard have this immediate consumer.
+Review both for retirement at closure.
