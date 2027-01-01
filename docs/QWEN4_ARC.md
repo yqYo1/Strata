@@ -76042,3 +76042,52 @@ unobserved repeats separately before any timing claim. Freeze
 the matched HTTP comparison before timing. Split against shared,
 each activation against split, both against each alone and
 the combined service against shared. No binary promotion here.
+
+##### TG producer proof and matched HTTP screen
+
+Build 69485afbf47cd24e9d103d50a35883d50fe3771d under z3t54rgh,
+strata 173037880 B SHA-256
+2c3e6ff49310c0fa282c573d2262dfbf8f24882c551bc2671196861c4b8a7d16.
+Capture the seven products in verify_proof.py. Retain the
+independent fallback through the service decision.
+
+Run verify_proof.py first under the ownership lock, 7800 s
+alarm. Check the new reader on positive and negative traces.
+Within each length repeat the positive masks in reverse after
+the planned comparisons, without poisoning, shadow conversion
+or counters, against the same original. Match the raw short
+logits, state and actual windows again. Stop on first failure.
+Do not advance based on audited output alone.
+
+Only after proof run verify_pair.py with its strict per-turn
+clock checks, alarm 21800 s. Same HTTP entrypoint, arguments,
+fitted row-v1, 1M, resident 20480 NVFP4, DFlash2 8 with 0.4
+and automatic exchange and FIFO, PP history 0, BCS2, GDN2,
+QSA5, SHIFT5, TC2048, W32765, MID2 and MIX3. Automatic prompt
+cache 2, limits 262144 thought and 131072 answer within context.
+Each fresh process must finish both complete requests, first
+reading 32769 then reusing 32765. Verify graph creation once per
+applicable width. No shadow operations. Require identical
+outputs, acceptances, routes, width coverage, lease quantities,
+input counts and settings. Clock cost under 0.1 percent of
+both PP and TG per turn. Stop on invalid observation, timeout,
+mismatch, kernel error or missing postflight. No replacements.
+
+Use -1 for the linked default within the new executable.
+Orders A = -1 0 1 2 3, B = 3 1 -1 0 2, prime means reverse.
+Summary A, Japanese A', Japanese A, summary A', Japanese B,
+summary B', summary B, Japanese B'. Four independent processes
+per arm per task, eight requests. Keep each turn, TTFT, client
+wall, PP, TG, CPU phase counters, refill, gap and schedule
+pressure. Compare 0 vs -1, 1 and 2 vs 0, 3 vs each of 0, 1
+and 2, and each active mode vs -1. For each contrast require
+faster TG mean across both turns on each task and 6/8 or more
+faster paired turns on each. Separately for each task and turn
+hold if PP, TG or TTFT rises on average and in at least 3/4
+pairs. Keep any smaller adverse differences visible. A variant
+needs the split and shared comparisons to advance, with both
+incremental comparisons also required for mode 3. If only the
+split cost blocks a gain, consider a separately frozen dispatch
+design. Recheck both 2500 and 150 independently. This is an
+inference screen. Require the coding group, longer context,
+RESTORE and compatibility before any rollout.

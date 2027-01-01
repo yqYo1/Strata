@@ -1,4 +1,4 @@
-"""Adjacent service pairs for the TG-only change and the following PP."""
+"""Balanced service screen for the TG-only change and the following PP."""
 
 import fcntl
 import os
@@ -20,7 +20,7 @@ def guard():
     trial.guard()
 
 
-class Pair(trial.Attention):
+class Group(trial.Producer):
     protocol = sys.modules[__name__]
 
 
@@ -56,7 +56,7 @@ def boundary_tests():
         raise RuntimeError("clock negative")
 
 
-def adjacent(run):
+def supervised(run):
     def worker(overlay, *, stage, blocks, mode, **kwargs):
         policy = stage(mode)
         turns = 0
@@ -90,28 +90,27 @@ def adjacent(run):
 def main():
     boundary_tests()
     cases = []
-    for block in range(6):
-        for task in (("summary", "ja") if block % 2 == 0 else ("ja", "summary")):
-            pair = (-1, 9) if (block in (0, 3, 4)) == (task == "summary") else (9, -1)
-            cases.extend((task, mode) for mode in pair)
-    check(len(cases) == 24 and all(cases.count((t, m)) == 6
-          for t in ("summary", "ja") for m in (-1, 9)), "paired order")
+    for task, order in trial.ORDER:
+        check(task in control.proof.base.BASE and sorted(order) == list(trial.A), "arm order")
+        cases.extend((task, m) for m in order)
+    check(len(cases) == 40 and all(cases.count((t, m)) == 4
+          for t in ("summary", "ja") for m in trial.A), "paired order")
     proof.guard(full=True)
     guard()
-    live.main(lambda run: control.proof.base.series(adjacent(run), cases, False, policy=Pair))
+    live.main(lambda run: control.proof.base.series(supervised(run), cases, False, policy=Group))
     guard()
     proof.guard(full=True)
-    print("TG attention pair complete", flush=True)
+    print("TG producer service complete", flush=True)
 
 
 if __name__ == "__main__":
     def expire(*_):
-        raise TimeoutError("TG attention pairs")
+        raise TimeoutError("TG producer service")
 
     os.umask(0o077)
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
-        signal.alarm(15000)
+        signal.alarm(21800)
         main()
         signal.alarm(0)

@@ -1,9 +1,6 @@
-"""Balanced model comparison of split attention graphs and exact decode arithmetic."""
+"""Two-turn service policy for the serial TG producer comparison."""
 
-import fcntl
-import os
 from pathlib import Path
-import signal
 import sys
 
 ENTRY = Path(__file__).resolve()
@@ -13,8 +10,8 @@ from verify_proof import LOCK, ROOT, check, control, unit, live, work
 
 # Position -1 is the original shared dispatch in the same new executable.
 # All tasks run identical settings at each position.
-A = (-1, 0, 1, 2, 9)
-B = (9, 1, -1, 0, 2)
+A = (-1, 0, 1, 2, 3)
+B = (3, 1, -1, 0, 2)
 ORDER = (("summary", A), ("ja", A[::-1]), ("ja", A), ("summary", A[::-1]),
          ("ja", B), ("summary", B[::-1]), ("summary", B), ("ja", B[::-1]))
 
@@ -25,53 +22,27 @@ def guard():
     proof.guard()
 
 
-class Attention(control.Replay):
+class Producer(control.Replay):
     protocol = sys.modules[__name__]
 
     def __init__(self, mode, task, audit, reference):
         # Keep previous prompt replay and automatic FIFO fixed.
         super().__init__(0, task, audit, reference)
-        self.attention = mode
+        self.producer = mode
         check(not audit and mode in A, "clean graph trial")
 
     def configure(self, args, child):
         super().configure(args, child)
         check(args[0] == work() / "strata" and
-              not any(k.startswith((proof.OPTION, "STRATA_SYCL_QSA_CHUNK_DOWN",
+              "STRATA_ROW_SKIP_Q8" in child and child["STRATA_SH_STREAM"] == "0" and
+              not any(k.startswith((proof.OPTION, "STRATA_QFUSE", "STRATA_VERIFY_QDEDUP", "STRATA_SYCL_QSA_CHUNK_DOWN",
                                     "STRATA_SYCL_QSA_VALUE8_K8_VEC", "STRATA_VERIFY_EAGER", "STRATA_VERIFY_STEPPED",
-                                    "STRATA_FOLLOW")) for k in child), "attention graph settings")
-        if self.attention >= 0:
-            child[proof.OPTION] = str(self.attention)
+                                    "STRATA_FOLLOW")) for k in child), "activation graph settings")
+        if self.producer >= 0:
+            child[proof.OPTION] = str(self.producer)
 
     def evidence(self, data):
         super().evidence(data)
         # Width 3 is used both by prompt verification and by TG. The
         # remaining long widths continue to use the linked generator.
-        proof.capture(data, self.attention, {3, 5, 6, 7, 8}, {1, 2, 3, 4})
-
-
-def main():
-    cases = []
-    for task, order in ORDER:
-        check(task in control.proof.base.BASE and sorted(order) == list(A), "arm order")
-        cases.extend((task, m) for m in order)
-    check(len(cases) == 40, "timing blocks")
-    proof.guard(full=True)
-    guard()
-    live.main(lambda run: control.proof.base.series(run, cases, False, policy=Attention))
-    guard()
-    proof.guard(full=True)
-    print("TG attention service complete", flush=True)
-
-
-if __name__ == "__main__":
-    def expire(*_):
-        raise TimeoutError("TG attention service comparison")
-
-    os.umask(0o077)
-    with LOCK.open("r") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        signal.signal(signal.SIGALRM, expire)
-        signal.alarm(21800)
-        main()
-        signal.alarm(0)
+        proof.capture(data, self.producer, {3, 5, 6, 7, 8}, {1, 2, 3, 4})
