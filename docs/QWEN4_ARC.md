@@ -74240,3 +74240,1637 @@ access. Their identities and start times predate the worker.
 Keep the fitted j_gf9h_0 control, its named link inputs and
 public capacity and G25 fallbacks for short PP and continuity.
 Earlier provenance and upstream holds remain unchanged.
+
+Under the exclusive measurement lock, repeated the recovery,
+consumer and ownership check at 6a249c1ed0e622f192dbb6bee47cae8058c41c33
+then removed only the seven listed x_4n4aw6 products and
+their empty directory. Confirmed the fitted control survived.
+The pair results and index reached main at 6699540802062d2ed2c452b060be1122deeadd4f.
+
+##### Reopen 1025 to 2048 fresh PP rows on the fitted service
+
+The four Pi sessions had 133 API requests, all using the short
+path. The 18 reads above 1024 took 283.957 s of 455.834 s PP.
+An API read need not be one PP segment. The engine splits on
+checkpoint and message boundaries and reserves the final ID
+for generation. Use actual segments and report their spans.
+The existing path repeatedly runs small verifier batches, with
+serial per-layer GPU and CPU expert work. The alternative pays
+a large bounded H2D cost. The previous short trial requested
+17.84 to 17.85 GB per sweep plus about 1.45 GB of refill,
+roughly 3 to 4 s at the observed 5 to 6.5 GB/s if exposed.
+Overlap, graph costs and background load vary. Do not treat
+that calculation as measured critical path or extrapolate
+a short speed to the 32K throughput goal.
+
+Build the independent front_build.py worker from the six
+rebuild_build units above, with the same frozen G25, dual,
+capacity and compiler inputs. Use the owned suffix_build
+policy and forced-label checks on the fitted generator.
+The serial 1M production settings stay common. Select within
+the engine by PP segment count. The study switch
+STRATA_ROW_PP_SUFFIX=0/1 controls the experiment across all
+requests. Zero keeps the original policy. One admits a fresh
+1025..2048 segment at TC1024 with the same physical capacity,
+two chunks, original partial channel work and packed QSA.
+Neither chunk can run a 2048-row mixer. Count the 160 actual
+partial calls, including W=2048. The 2048 preference, long
+window, MID2, MIX3, SHIFT5, DFlash2, expert exchange, TG
+implementation, graph and placement remain unchanged. No
+shortening of model context or user output. The optional
+short-only diagnostic hashes existing synchronized route ID
+and FP32 weight copies at every layer before dispatch. It
+does not witness the following expert product.
+
+Original design in this fork. The two previous timing stops
+remain. In one case two projection results matched old Down
+plane bytes. In the other, a 1027-row direct path differed
+by GDN layer 13 even though it never read those planes.
+Neither can be excused as ordinary FP variation. Recheck
+both exact cases. Compare identical draws first, with and
+without route observation and in fresh and reused workers.
+Compare all committed logit rows, active state and accepted
+labels, not just the chosen IDs. Separately compare the
+two arithmetic paths with full-model quality metrics. Check
+the 1024/1025 and 2048/2049 boundaries, checkpoint and
+re-loan behavior, STOP and unchanged 32K work. Freeze each
+controller and thresholds before launch. No serving change
+or speed claim from a build or a clean diagnostic alone.
+Retain one candidate for those comparisons with j_gf9h_0 as
+its unchanged verified control. Revisit retention after the
+first failure or completed comparison.
+
+##### Short PP build receipt
+
+c11194dfcbab1f608934cbad7a0621d548884c9a built /tmp/strata-row-front-d1l8bc8l
+with all 13 products (182158885 B). Exact sizes and SHA-256
+in front_probe.py. strata 172710856 B
+200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157.
+Checked every product. Of the six rendered sources only
+generate.cpp and prefill.cpp differ from j_gf9h_0. Recompiled
+all six, so do not assume object identity. The standalone
+label guard passed (88280 B, SHA-256
+5a80f01aad5cccdab912a9b4af62831812a2f8349c4ea3030a95e32e141c2a84).
+The compiler warned on the existing Swap default constructor
+instantiated for vector resize. The measured aggregate insertion
+paths initialize layer and the resize branch only shrinks this
+vector with the configured nonnegative swap limit. No new
+warning at the short path. This is a build check only.
+
+##### Short PP repeat with independent route evidence
+
+Use front_probe.py with the signed front_build.py sources,
+controller and all product hashes. The inputs and four-label
+stream are exactly the first ten original suffix_cases.py
+documents. Require the 14-record SHA-256
+e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f
+from the independent earlier replays. This is a regression
+witness, not evidence that the historical answer is correct.
+Keep the 1M configuration above and cache 2. MID2, SHIFT5 and
+MIX3 are selected for the entire process. Expect two short
+chunks, 160 actual mixer bypasses, 20 packed attention calls
+and the complete BCS2 expert transfer at each segment. Check
+each partial final chunk and the separate verifier suffix.
+Use the identical deterministic label fixture as before.
+As in that diagnostic, freeze expert placement by setting
+the exchange interval to zero and use 1/4 generated labels.
+The serial server's unchanged default high/low policy remains
+available. Restore automatic exchange for the service tests.
+
+Run four fresh workers with the same request set.
+Observe routes on, off, off, on. Run 0..9 twice, then 9..0
+twice. Include the separate prefix priming call when specified.
+Compare complete committed logits, aligned keys, window
+sequence, six active state fields, all 30 GDN signatures and
+actual transfer plan per document. On the outer pair compare
+the route ID and FP32 probability hashes at each of 40 layers.
+These are compact locators and can collide. No device replay
+or new synchronization. Print all deviations before rejecting
+the affected comparison. Stop on first mismatch, asset, build,
+driver, execution, finite-value, configuration or accounting
+failure. A 5400 s controller bound and 5600 s outer limit.
+This screen does not time the proposed optimization, prove
+absence of intermittent errors or clear the full-model
+quality, service, physical-context or stability requirements.
+
+##### Fitted short PP repeat results
+
+Controller fbdb9b8b3c9cb5d04abe44f03a2efefbf1625ecc, original
+d1l8bc8l build at c11194dfcbab1f608934cbad7a0621d548884c9a.
+Both workers in each order completed. 56 requests including
+16 primers. Every 14-record set reproduced the planned
+e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f.
+The two outer sets also agreed at all 40 routing boundaries
+for all ten documents. In particular the 1027 and 2048 row
+incidents did not recur. This is a repeatability observation.
+It does not attribute either prior failure.
+
+All 40 main requests had two PP chunks, 160 mixer bypasses,
+20 QSA packed calls with SHIFT mask zero, mode 2 and 40
+layers of uploads. Span, retained slots, loan bytes, required
+bytes and requested upload bytes (2018 total slots).
+
+```
+1025 1355 1258858496 1258000128 17794234368
+1027 1355 1258858496 1258090240 17794234368
+1055 1354 1260797952 1259353600 17796173824
+1293 1349 1270233088 1270096128 17796173824
+1407 1346 1276051456 1275241472 17798113280
+1551 1343 1281869824 1281741056 17798113280
+1600 1341 1285748736 1283952640 17798113280
+1673 1340 1287688192 1287248128 17798113280
+1808 1337 1293506560 1293340928 17801992192
+2048 1331 1304619008 1304173568 17805608960
+```
+
+Document, primer flag, active-state and committed-logit SHA
+prefixes, whole route witness SHA (outer pair), number of
+distinct extended state digests across the four workers.
+
+```
+0 1 c74631e4c782d0a2 c36b922f329d411a - 1
+0 0 91c816469f9dbbf6 2225946bc69c5941 3b68abcc075ee1f3a939fe0bfe7cd5f0b1c69643b5cb076cd4dac7d21f10829e 2
+1 0 ac051a3b452afb14 42e33e41c9476d30 79b97f56dbfe9675f3abfc2d6bf3fa310894f6bf5031993445b73de486348e47 2
+2 0 ec5d48f1cdf436fd 1443c953b9c7d913 5e3ba5f21816a978840e891f080b13cc81183c0b25ab75785608f8c9d8d0ac4c 2
+3 1 c74631e4c782d0a2 c36b922f329d411a - 1
+3 0 45b6649612852e18 1c135292a60f1c9f d19f4d2bd8fdb94b58d45bb985d2874b9a66a0b39dcaaa37f2e29311c50eacd3 2
+4 0 a457118919249097 8e70cb48e53dd690 84ab5e3f05720058b9a7aca3f8e99860a263f5d510fb9ae571348dc86facc83f 2
+5 0 e3d51eb2f4f7df93 5d22d3cdd496b916 ab9aa409b7efbb9585afb9d39d970d0ac15e082188a5ed3f3da8c93b21c0e6ad 2
+6 1 c74631e4c782d0a2 c36b922f329d411a - 1
+6 0 545f0c1a02e14cde af3fc162f1c30e92 e03315412f1810d448b1175f9f6617ef8c3376a12a36a913a75831ea132e1bd8 1
+7 0 c7b7e8529583caa8 3bace9a73f64fa6b 48be8c1dc97b8a5eeddd9e10f850adf02b480d0e426c7f8c26114b2c05c2fe22 2
+8 0 75a0b52cf0260d6d b535060bc533fb11 e3fbff8d8abd6b487637e9bcb020561fe6afde56a5028e65495c14cae3aecb56 2
+9 1 c74631e4c782d0a2 c36b922f329d411a - 1
+9 0 3d5d9b2a4bc4b8be 89e5d110155d6aec 3237d18cea15d59d3ced69e214b5252b319be7c96fd79bd1a1c431ec71b8df5f 1
+```
+
+The extended state changed between orders for continuations
+0..5 and 7..8. It matched within each order independently of
+the observer. The active state, 30 layer signatures, window
+traces and exact scores did not change. The extended digest
+also includes mtp, stale, dead and pooled_full without
+separate values in this readout. Record these separately on
+subsequent checks. No inference from an opaque digest about
+which bytes changed or future dependence.
+
+Worker (zero based), document, primer, prompt length, reused,
+old variant (-1 unclassified), PP including refill wall and
+process us, then TG wall and process us. Full audit settings,
+forced labels and very short generation. No rate qualification.
+
+```
+0 0 1 12 0 -1 149981 696256 43927 241498
+0 0 0 1052 12 -1 4135891 4974488 185991 1095247
+0 1 0 1043 0 -1 4155332 4898705 174196 1030293
+0 2 0 1072 0 -1 4091759 4769369 107709 643434
+0 3 1 12 0 -1 119092 609915 22584 136492
+0 3 0 1323 12 -1 4222233 5074501 164118 955756
+0 4 0 1422 0 -1 4220081 4793722 154642 923736
+0 5 0 1567 0 -1 4170899 4888306 120239 718420
+0 6 1 12 0 -1 118482 614706 22423 135503
+0 6 0 1629 12 -1 4207462 4908912 112260 667963
+0 7 0 1691 0 -1 4293404 5396257 157668 868354
+0 8 0 1823 0 -1 4350403 4926421 154393 917056
+0 9 1 12 0 -1 114886 597990 22416 137023
+0 9 0 2076 12 1 4325228 4968727 149003 887609
+1 0 1 12 0 -1 158538 715008 44702 243606
+1 0 0 1052 12 -1 4110235 4823994 176584 1032783
+1 1 0 1043 0 -1 4059206 4801405 174628 1038232
+1 2 0 1072 0 -1 4121600 4735775 106167 631646
+1 3 1 12 0 -1 120966 623071 23114 142889
+1 3 0 1323 12 -1 4141965 4991712 161326 959881
+1 4 0 1422 0 -1 4157552 4780252 166938 989213
+1 5 0 1567 0 -1 4232240 4916551 126840 738486
+1 6 1 12 0 -1 117592 612331 24351 146147
+1 6 0 1629 12 -1 4224505 4910689 114221 677889
+1 7 0 1691 0 -1 4368093 5197888 166043 986714
+1 8 0 1823 0 -1 4323763 4958412 159667 946827
+1 9 1 12 0 -1 124403 646716 25009 146682
+1 9 0 2076 12 1 4407634 5091949 162255 964300
+2 9 1 12 0 -1 146552 683352 41763 237085
+2 9 0 2076 12 1 4390675 5116197 180715 1041182
+2 8 0 1823 0 -1 4314223 4967082 151491 900687
+2 7 0 1691 0 -1 4247779 5076987 159258 948071
+2 6 1 12 0 -1 109465 569807 21783 130296
+2 6 0 1629 12 -1 4236023 4969620 111972 668361
+2 5 0 1567 0 -1 4174941 4875013 125092 739835
+2 4 0 1422 0 -1 4119445 4771461 176821 1031559
+2 3 1 12 0 -1 118618 616864 23138 134083
+2 3 0 1323 12 -1 4853563 5749480 160334 956077
+2 2 0 1072 0 -1 4072668 4756752 109533 649289
+2 1 0 1043 0 -1 4081569 4831751 168984 1003330
+2 0 1 12 0 -1 108586 565958 21941 131900
+2 0 0 1052 12 -1 4042195 4701910 161691 960801
+3 9 1 12 0 -1 142867 674536 46552 243881
+3 9 0 2076 12 1 4359308 5176430 175835 1006040
+3 8 0 1823 0 -1 4214225 4877694 151550 905824
+3 7 0 1691 0 -1 4104138 4971909 156574 922111
+3 6 1 12 0 -1 116177 600706 22262 131846
+3 6 0 1629 12 -1 4496910 5609691 137556 726395
+3 5 0 1567 0 -1 4218089 4882996 121308 726136
+3 4 0 1422 0 -1 4252515 4938503 158401 930375
+3 3 1 12 0 -1 120401 632864 22502 131830
+3 3 0 1323 12 -1 4193976 5077808 156473 932431
+3 2 0 1072 0 -1 4208908 4855774 110111 655412
+3 1 0 1043 0 -1 4384981 5189880 170959 1009927
+3 0 1 12 0 -1 136919 661212 26284 148038
+3 0 0 1052 12 -1 4051435 4658919 156457 928239
+```
+
+The 40 main PP intervals ranged from 4042.195 to 4853.563 ms.
+Proceed to the following independent checks on the same
+build. Require a clean seam result before starting labels.
+No cross-arm timing comparison yet.
+
+##### Confirm short PP relayout and automatic restoration
+
+Use front_seam.py on the same front worker and forced-label
+settings. One fresh process with the lower threshold then one
+on the old threshold. Reuse the pinned seam_trial.py cases in
+order, pairing 1024 and 1025, 2048 and 2049, and 1551 and 1293
+both ways. Each pair tests a joint prompt, a change after
+the turn and a return to the first continuation. Expect the
+exact absolute boundary to be saved and mounted twice and
+identical committed logits, GDN and active-state signatures,
+labels, keys and window traces on each return. Require a
+detectable score change on the branch. Inspect both sides of
+1024 and 2048. Require agreement with the transfer plan and all
+slot keys, read back the actual expert bytes, check explicit
+retained and returned counts, layer order, MIX3 partial/full
+calls and the 2048 row SHIFT5 dispatch. Verify rejection of
+the synthetic two-slot transposition. No exchange or GPU
+route hashing in this check. Stop on the first unexplained
+difference, wrong path, observer, asset or process failure.
+4200 s internal, 4400 s outer. Timing is out of scope.
+
+##### Compare matched full-trunk conditional scores on both PP routes
+
+Use front_labels.py with the same frozen corpus, 1M worker,
+short PP settings, automatic prompt cache and diagnostic
+forced labels. For both lower and existing thresholds in
+that order, compare a fresh GEN 1 and GEN 4 on cases 0, 11,
+22, 3, 15, 9. Require equal first-row bytes and absolute
+label evidence. Then four workers 1, 0, 0, 1 in order, each
+with all 30 documents, 20 cold reads and ten reuse primers.
+Stop on asset, configuration, driver, execution or repeated
+output error. Same-arm comparisons require byte-exact
+committed scores, actual routes, window map, state, GDN layers
+and labels for both priming and continuation calls. Reject
+fallbacks and misaligned positions. Include observed reads,
+actual layer calls and subchunk in the checked teacher packet.
+No intentional cross-route byte equivalence assumption.
+
+Score the first matching pair against the full 40-layer
+BF16-source teacher and Q4_K_M GGUF with Engram enabled
+according to the original short-label plan. Both CPU references
+compute in FP32 with their own attention. Require all 248320
+finite scores per position and future-invariance probes. Use
+the same six aggregate limits versus both GGUF and verifier
+over all 120 labels. KL, KL95 and JS at most 1.05 times,
+label PPL at most 1.01 times, and teacher top-one and
+top-five agreement losses at most one point each. Report
+each domain, per-document maximum logit changes, high-margin
+reversals and joint 10000-sample stratified document bootstrap
+intervals. Keep domains and intervals as diagnostics and
+flag adverse results for follow-up. No fitting or population
+equivalence claim. 8 GiB available memory minimum at layer
+boundaries, 14400 s bound on scoring, 22400 s total and
+22700 s outer guard. No throughput or deployment claim.
+Print the four extra state fields for every seam and label
+request. Compare their stability and any change in the next
+accepted states. A difference in an active field within a
+repetition still stops the experiment. Keep the earlier
+four-worker results even in that case.
+
+##### Short PP ownership and checkpoint results
+
+Controller e209ed459ee716f4aaaf7a7fffb4ff6498f86bd8, same d1l8bc8l, 1261 MiB
+reported free in both processes. All 36 requests completed.
+Both thresholds processed 35960 PP rows each, excluding the
+last input ID consumed by TG. All 12 initial writes and 24
+turn mounts were at the requested position. Each mutation
+changed the committed logit bytes. All 12 returns reproduced
+the initial labels, committed logit bytes, verifier windows,
+six active fields with 30 GDN tags and full state digest.
+No swaps. The transposed two-slot return was rejected for
+every request with a loan. Readback covered the original
+19524485120 expert bytes per sweep.
+
+Lower threshold, then original. 20 and 4 sweeps over 16 and 4
+requests respectively. BCS2 requested 356188551168 and
+71410089984 bytes. 13243 vs 3136 slots returned including
+2140 vs 0 returned inside PP for relayout. A 1551 then
+1293 segment could reuse the larger loan. Its reverse
+returned 669 slots inside PP. The two crossings between 2048
+and 2049 returned 687 and 784. All 1024-chunk passes used
+the partial mixer and packed attention even when n was
+2048. Only the full 2048-row chunk at n=2049 used SHIFT5.
+
+Mode, segment lengths, total sweeps, changed auxiliary
+fields on return (dash for none), initial active-state and
+score SHA prefixes, then joint / branch / return samples.
+Each sample is total returned slots, internally returned
+slots, PP incl. refill wall and process us, TG wall and
+process us. Timings include observers, worker startup effects
+and file readbacks. No speed comparison.
+
+```
+1 1024 1025 3 - 68201b03147c 98a54be35e14 663/0/72222423/104120776/174253/971253 663/0/12820334/12737681/154394/911441 663/0/13352942/12873756/171598/969075
+1 1025 1024 1 - 33c2148c5552 cc4c146926d2 663/0/23009871/72618856/157418/936868 0/0/10281660/60768346/152226/906091 0/0/10044042/59573394/154051/919152
+1 2048 2049 4 - 7d3365824205 604f81537a4c 1471/687/26055398/25860329/150911/894045 784/0/13086661/12933701/152862/898068 784/0/13001896/12912632/149005/884126
+1 2049 2048 4 - 3c102cd35d06 5e0975841e41 1471/784/25947060/25712048/149842/889172 687/0/13061401/12926427/147161/871615 687/0/13060361/12959895/149033/881561
+1 1551 1293 4 - 4ece5a9bc37a db35b4bc4b23 675/0/24188912/23926471/161508/953669 669/0/12940314/12864849/151652/898779 669/0/12844111/12758106/151573/894006
+1 1293 1551 4 - 23f40c2ae443 c03feb3d48b0 1344/669/25731561/25572495/157185/928529 675/0/13008635/12903068/148658/878292 675/0/12934072/12848331/147614/877895
+0 1024 1025 0 - 450623baf6b7 bd10e5a4e07e 0/0/20465236/120885358/163543/963304 0/0/10219249/60654018/152397/904757 0/0/10130366/60095460/143722/856108
+0 1025 1024 0 - 57481eae437a f1ba4b231510 0/0/20177168/119407162/155053/921391 0/0/10021977/59413764/150967/900696 0/0/10023755/59412811/149514/890942
+0 2048 2049 3 - ab51b84a562f 62cc8cb77898 784/0/33221482/131785591/155564/913277 784/0/13067468/12924076/146828/867793 784/0/13108931/12945160/157996/927339
+0 2049 2048 1 - ccfb0b4e3c7b a68abcc2bf01 784/0/33290646/133727020/153155/907182 0/0/20531565/121669440/153774/913457 0/0/20672327/122390802/147604/881363
+0 1551 1293 0 - c837bb42570a 397104f273e6 0/0/27921512/165671369/152803/910447 0/0/12952693/76524912/155780/922290 0/0/13057486/77088620/148956/885747
+0 1293 1551 0 - e3887faa7e68 f4c7b90f4f19 0/0/28016248/165942550/155114/920054 0/0/15113252/89795099/148315/881986 0/0/15603045/92101318/153799/910500
+```
+
+##### First conditional comparison stopped before scoring
+
+front_labels.py at e209ed459ee716f4aaaf7a7fffb4ff6498f86bd8 on
+d1l8bc8l, status 1 after two lower-threshold workers, each
+1261 MiB free at startup. Both completed six main requests
+and four twelve-token primers. PP paths agreed. All four
+primers repeated. The equality of first-row bytes and the
+associated prefix/position/target/row digest failed on at
+least one main pair. The original controller identifies
+neither the index nor the failed half of the check. The
+raw score rows went away with the processes. No corresponding
+driver error in the kernel journal. No original threshold,
+cohort, teacher result, performance gate or adoption credit.
+The four-label runs for documents 0, 3 and 9 match their
+prior active-state and score digests. A single-label digest
+cannot be compared to the four-row concatenation.
+
+Requested main count, document (p for primer), prompt length,
+reused, active-state and whole score SHA prefixes, PP including
+refill wall/process and TG wall/process us. Diagnostic only.
+
+```
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 146854/688747/41892/233475
+1 0 1052 12 fb02ccc32b74162f e146fbb43b587f63 4138321/4749982/33446/202409
+1 11 1047 0 f624e61d2a90fa13 6abe593971555d6d 4115769/4977227/29820/179685
+1 22 1076 0 4d1f7e49b52cd307 38e880fcd33bef52 4131355/5098624/33238/196667
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 110102/578388/21817/131637
+1 3 1323 12 8c2b239e303f54d8 9f4e67d84e26d227 4172411/4957646/32670/197392
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 108867/569096/21672/131616
+1 15 1587 12 b5b9d312053b538d 4da76afadb4146c8 4257568/5376894/29884/178023
+1 p 12 0 c74631e4c782d0a2 c36b922f329d411a 108710/570463/21721/130701
+1 9 2076 12 8a868f988f5fc714 fc5f2a93f74d3abd 4296994/4970726/32367/192025
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 140134/662060/39446/229600
+4 0 1052 12 91c816469f9dbbf6 2225946bc69c5941 4074056/4817504/174510/1037231
+4 11 1047 0 c18cf1c6bc0aac3c ff946ec599fa385a 4121180/5082795/107048/639583
+4 22 1076 0 7f71e1c7783fd60b bd1dc65e476f0716 4088537/5089118/112256/666864
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 116669/601689/23682/142545
+4 3 1323 12 45b6649612852e18 1c135292a60f1c9f 4158226/4982424/153190/906547
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 114308/594975/22728/136593
+4 15 1587 12 8d72d009a0737d1a de0f395d00f6e5b6 4245602/5394129/108970/651947
+4 p 12 0 c74631e4c782d0a2 c36b922f329d411a 112398/583362/22120/131272
+4 9 2076 12 3d5d9b2a4bc4b8be 89e5d110155d6aec 4330473/5003793/155158/920539
+```
+
+##### Localize the conditional disagreement
+
+Use front_first.py, same d1l8bc8l, settings and exact order
+0,11,22,3,15,9. Lower threshold only. Independent workers
+GEN 1, 4 without extra tracing, then 4, 1 with 40 PP route
+fingerprints per document and a temporary verifier layer file
+under 2 MiB per process, discarded on exit. Print absolute
+first-row prefix and score digests separately from all rows.
+Compare PP-exit GDN tags (16 bits, not unique), all alignment
+fields and first logits in both directions. For both traced
+workers compare PP routes and verifier ID hashes through the
+first T=1. Activation and miss scratch include potentially
+unwritten bytes, diagnostic only. Require identical same-count
+scores, windows, active state and all primer records. Report
+the first changed observable per region, unequal words, first
+index, maximum, RMS and argmax margins if logits differ.
+Compare with both stored sides of the failed pair as locators.
+No presumption that either is correct. Finish all four for
+localization of numerical differences, stop on structure,
+driver, resource or execution error. 3000 s internal, 3200 s
+outer. No timing decision or silent restart of the failed gate.
+
+##### First logits differ before free generation
+
+front_first.py at a79073bbd799a83735b0dcdd1fe01cec4709fa02, same
+d1l8bc8l B570 build. All four workers at 1261 MiB and 40
+requests completed. The diagnostic then exited 1 at the
+planned comparison. No fresh matching kernel faults. Two
+of 24 contrasts failed, both with the same observation on
+document 3. The prefix digest was
+2a3cb2b8b2b41e70bed6c676efecbd4db14e37fd7469f27cb835d36e2adad227,
+position 1322, forced label 96089. The 1293 layer-major
+rows follow a 12-token primer, with 17 verifier PP rows.
+All leading TG windows were T=1. Worker 0 vs 1 and worker 0
+vs 3 differ in all 248320 logits. Max abs 1.9934988022,
+RMS 0.3839774186. Argmax 27279 (margin 0.04221535) vs
+183878 (0.02171516). This comparison is before forcing.
+The previous single-label digest also differs from both.
+The four-label digest repeats with and without observation,
+and agrees with both the stopped run and the earlier ten
+document screen. Do not use majority voting as an oracle.
+
+The first ten PP-exit GDN tags agree, then all 20 differ.
+Same affected layers as the earlier 1027-row observation.
+Tags below are the discrepant and repeated sequences,
+starting at layer 0 and excluding QSA layers.
+
+    644e fe8d 82de f1bb 7c3c e723 55ee 5f33 2e69 e65b 578c 7509 47ae 0353 89bb bdb9 f363 024a 191a 015f 6eb2 b69b a92a 7fb2 3da4 0b95 4b56 1375 1d5e 220d
+    644e fe8d 82de f1bb 7c3c e723 55ee 5f33 2e69 e65b 47bc 98c9 f55f d98e dbef 6348 25d1 6a46 69fe be07 6623 7792 c571 f7d8 601f 6ef1 b5be 6ebf 5d14 0d50
+
+The two traced workers agreed at all PP routing boundaries
+and on verifier IDs through the first TG row. Neither captured
+the different active state. Miss scratch has holes and changed
+at 20 and 9 locations in two comparisons without a logit
+difference. It is not a target-state witness. The PP tag
+change precedes the verifier suffix. It is consistent with
+the layer 12 expert product or layer 13 input path changing,
+without identifying which. This is not a tolerable rounding
+difference. The prefill route remains unqualified.
+
+Workers 0,1,2,3 used 1,4,4,1 labels, tracing off,off,on,on.
+Document, SHA prefixes of active state, first row, full
+score rows and agreement with the interrupted pair at
+the same length. The 16 primers reproduced c74631e4c782d0a2
+and c36b922f329d411a.
+
+```
+0 0 fb02ccc32b74162f e146fbb43b587f63 e146fbb43b587f63 1
+0 11 f624e61d2a90fa13 6abe593971555d6d 6abe593971555d6d 1
+0 22 4d1f7e49b52cd307 38e880fcd33bef52 38e880fcd33bef52 1
+0 3 576f33c577e55426 a83e0a3c42333c4e a83e0a3c42333c4e 0
+0 15 b5b9d312053b538d 4da76afadb4146c8 4da76afadb4146c8 1
+0 9 8a868f988f5fc714 fc5f2a93f74d3abd fc5f2a93f74d3abd 1
+1 0 91c816469f9dbbf6 e146fbb43b587f63 2225946bc69c5941 1
+1 11 c18cf1c6bc0aac3c 6abe593971555d6d ff946ec599fa385a 1
+1 22 7f71e1c7783fd60b 38e880fcd33bef52 bd1dc65e476f0716 1
+1 3 45b6649612852e18 915e526e16be71b5 1c135292a60f1c9f 1
+1 15 8d72d009a0737d1a 4da76afadb4146c8 de0f395d00f6e5b6 1
+1 9 3d5d9b2a4bc4b8be fc5f2a93f74d3abd 89e5d110155d6aec 1
+2 0 91c816469f9dbbf6 e146fbb43b587f63 2225946bc69c5941 1
+2 11 c18cf1c6bc0aac3c 6abe593971555d6d ff946ec599fa385a 1
+2 22 7f71e1c7783fd60b 38e880fcd33bef52 bd1dc65e476f0716 1
+2 3 45b6649612852e18 915e526e16be71b5 1c135292a60f1c9f 1
+2 15 8d72d009a0737d1a 4da76afadb4146c8 de0f395d00f6e5b6 1
+2 9 3d5d9b2a4bc4b8be fc5f2a93f74d3abd 89e5d110155d6aec 1
+3 0 fb02ccc32b74162f e146fbb43b587f63 e146fbb43b587f63 1
+3 11 f624e61d2a90fa13 6abe593971555d6d 6abe593971555d6d 1
+3 22 4d1f7e49b52cd307 38e880fcd33bef52 38e880fcd33bef52 1
+3 3 947a0dfcadebca92 915e526e16be71b5 915e526e16be71b5 0
+3 15 b5b9d312053b538d 4da76afadb4146c8 4da76afadb4146c8 1
+3 9 8a868f988f5fc714 fc5f2a93f74d3abd fc5f2a93f74d3abd 1
+```
+
+Individual diagnostic PP including refill wall/process then
+TG wall/process us. Each worker in request order
+primer, 0, 11, 22, primer, 3, primer, 15, primer, 9.
+
+```
+0 142847/667858/40649/238934 4132387/4740896/33476/196754 4071472/5028325/28964/173749 4097445/5130399/34255/200386 112411/581668/22568/137073 4176472/4998218/33110/197073 112384/583718/21913/130190 4259373/5232568/29491/174135 113808/584257/22353/133641 4285385/4975856/33461/197930
+1 147330/680713/43102/236771 4133353/4848371/172515/1026497 4098675/5045382/103173/611475 4119388/5209408/115586/687820 111534/584693/22366/131691 4151897/5029866/157839/942684 104968/560471/23250/135051 4228089/5404197/106951/637342 114760/563749/23042/137037 4352617/5174071/150776/893128
+2 174799/843021/43788/255171 4244010/5084451/193240/1145797 4200037/5415630/114641/685102 4293638/5682447/122979/731327 141731/764730/25188/149356 4265077/5360565/171298/1015533 141332/747602/24199/143823 4378491/5805365/122262/725796 136326/735054/24375/143448 4404392/5280372/170372/1013493
+3 173097/856819/43931/249331 4151761/4988045/35911/214456 4155380/5375107/33012/197392 4159100/5496692/37704/225583 140509/748658/25056/148367 4265733/5346463/35763/213740 144200/774373/25100/149815 4266358/5739591/31435/187760 140948/736562/24640/149115 4314226/5169266/34787/210047
+```
+
+##### Separate overlapped transfer, serial transfer and same-queue copies
+
+Use front_transfer.py with the same 1M build and lower
+threshold. No kernel or launch changes outside the existing
+PP weight transfer switches and observers. Same prompt cache
+and forced-label controls. Each independent process runs
+the previous six documents with one label and appends two
+22/3 pairs in the same session. Expect ten main requests
+and six primers per process. The first four reproduce the
+history leading into the previous discrepancy.
+
+BCS2 submits on an explicit Level Zero copy queue after the
+last compute reader event. The next layer waits for the
+publisher thread. BCS1 waits the compute queue then issues
+the same copies. BCS0 copies the same logical spans on the
+in-order compute queue. Require the same PP arena admission,
+direct-byte totals for both copy queue arms, zero direct
+publications for the compute queue and the same overall
+weights, dimensions, loans, 40 layers and planes 7 for all.
+No changes to runtime safety or driver direct submission.
+
+Ordered (upload mode, trace) pairs 20 11 00 01 10 21 then
+reverse. Trace enables the previous pair of observers. Keep
+the 2 MiB layer-file bound and remove after each worker.
+Check each primary result against the first at that index,
+report differences in PP GDN tags and logits. Within traces,
+compare PP routes and verifier IDs with the first trace.
+Require the prior repeated first row on document 3 to have
+been exercised, as a coverage check only. Retain all outcomes,
+including mismatching earlier digests. Complete structural
+matches for localization even if scores differ, fail on
+observed disagreement. Stop on nonfinite scores, primer,
+configuration, alignment, driver, resource or execution error.
+6200 s internal and 6400 s outer bounds. No timing or route
+selection. A clean group by itself cannot establish a fix.
+
+##### PP divergence reproduced on the overlapping schedule
+
+front_transfer.py at f66fdf484ec13c2dafcb6813207737bc59791252,
+same d1l8bc8l, B570, 1261 MiB free at all 12 admissions.
+192 requests completed. The controller exited 1 at its
+final disagreement gate. No matching new kernel errors.
+All 72 primers matched. The ten main requests per process
+used documents 0 11 22 3 15 9 22 3 22 3. Each line gives
+worker, upload and trace digits, then one letter per result.
+Dictionary gives document, active-state, logit and (when
+observed) PP route SHA256 prefixes. Letter assignment uses
+the full active-state and score digests.
+
+```
+0 20 ABCDEFCDCD
+1 11 ABCDEFCDCD
+2 00 ABCDEFCDCD
+3 01 ABCDEFCDCD
+4 10 ABCDEFCDCD
+5 21 ABCDEFCGCD
+6 21 ABCDEFCHCD
+7 10 ABCDEFCDCD
+8 01 ABCDEFCDCD
+9 00 ABCDEFCDCD
+10 11 ABCDEFCDCD
+11 20 ABCDEFCDCD
+
+A 0 fb02ccc32b74162f e146fbb43b587f63 3b68abcc075ee1f3
+B 11 f624e61d2a90fa13 6abe593971555d6d 68f81f294358076b
+C 22 4d1f7e49b52cd307 38e880fcd33bef52 8f5ecb8054139e19
+D 3 947a0dfcadebca92 915e526e16be71b5 d19f4d2bd8fdb94b
+E 15 b5b9d312053b538d 4da76afadb4146c8 994096d7f40843d5
+F 9 8a868f988f5fc714 fc5f2a93f74d3abd 3237d18cea15d59d
+G 3 83205adcc464f09f e0a8c9e3964f4c7e ecd259d62eb0385c
+H 3 059d42bd5290caaa 61a03089aae9dcb6 c8bb4a8f6bf47c7f
+```
+
+Both discrepancies are the second visit to document 3,
+1293 rows at 12 with 17 additional verifier PP rows. In
+both workers the third visit returns D. Visits two and
+three each follow 22 and a primer. The stale KV suffix
+tag f69f5 is unchanged between these visits in both workers.
+Both G and H differ from D at 248319 of 248320 logit words.
+These diagnostics preserve the first differing boundary in
+each stream. Layer numbers start at zero.
+
+* G first changed PP GDN at 33 (5 changed tags) and route
+  at 33 (7 changed layers). In the first suffix verifier
+  window, activation first differs at 33 and IDs at 34.
+  Max absolute 0.428117752, RMS 0.086461084. Argmax 183878
+  (margin 0.02171516) changes to 96089 (0.06016731).
+* H first changed PP GDN at 12 (21 changed tags) and
+  route at 12 (28 changed layers). First verifier activation
+  and IDs both differ at 12. Max absolute 2.055328608,
+  RMS 0.345837830. Argmax remains 183878 (0.33842850).
+
+The frozen contrast observed 2 disagreements in 40 overlapping
+cases and zero each in 40 serialized and 40 in-order cases.
+All three sets share projection and state kernels. Observers
+include host work before the expert calls. Both events in this
+screen occurred with traces. The earlier untraced event
+rules out requiring those traces for this failure class.
+No conclusion about correctness from a vote, and no single
+fixed layer, confirmed stale weight or arithmetic cause.
+The first affected state can also reflect the preceding MoE.
+Keep the lower threshold held.
+
+Individual diagnostic PP including refill and TG, each as
+wall/process CPU microseconds. Same ten main requests per
+row as above. Timing includes observers, excludes post-GEN
+state hashing and is ineligible for speed selection.
+
+```
+0 4096882/4807264/33433/201681 4132084/5092615/30084/179820 4160306/5184838/34788/201815 4259974/5176993/33721/196942 4272576/5407594/29803/178522 4400298/5045444/33197/197213 4119587/5045852/33093/196862 4132448/5038277/32788/192968 4102805/5020814/31853/190961 4183275/5052688/34599/205822
+1 4473293/5299000/35671/214845 4430382/5595170/31965/190389 4517687/5784087/35834/208406 4584319/5669967/34940/209117 4735070/6179158/32758/197421 4850176/5732947/35511/209737 4449353/5649893/34867/208942 4555017/5609505/35118/208247 4459018/5655049/35912/209761 4506875/5545748/35525/209841
+2 4364103/5028903/33957/200174 4370681/5395258/30752/183903 4381656/5425134/34102/199511 4493147/5391584/33232/195286 4684023/5796439/30909/182772 4734221/5397365/33575/202262 4393148/5315256/34429/205576 4436290/5253182/31693/190841 4415187/5356037/33125/197047 4468755/5311799/32412/190620
+3 4468450/5345390/36011/214561 4420401/5678565/33860/199492 4477734/5732471/36381/220347 4518903/5554800/35019/208687 4711549/6157561/31061/185885 4834675/5703349/35721/214828 4441912/5703045/35782/208884 4732584/5802833/35247/209822 4437440/5664483/37226/219200 4550775/5556221/34974/208476
+4 4367878/5037643/35281/211076 4370823/5296413/29280/173830 4408761/5409468/33033/197538 4535161/5441393/33389/194864 4679971/5847541/28997/172618 4767516/5434441/36748/211509 4414183/5356321/33897/202951 4486559/5336405/31663/186534 4435901/5458676/35555/209118 4511766/5328739/32250/191504
+5 4156820/5062911/39424/231956 4145970/5300988/32587/194614 4173097/5490092/37173/216694 4173335/5215939/36042/212612 4287514/5868741/45092/256403 4325930/5161999/36944/217880 4134972/5326501/35523/209786 4212378/5279617/36539/214375 4179039/5339598/35240/214184 4182708/5225137/36095/214511
+6 4112690/4972049/38060/226566 4141973/5376817/33646/200767 4180819/5481897/35047/209011 4268427/5272159/35522/213456 4338366/5874935/33655/197776 4517744/5522916/40858/216413 4238046/5263024/35680/209732 4188267/5284210/35566/214673 4188767/5370892/36350/220345 4164850/5246761/36584/215895
+7 4381509/5054518/32892/197170 4411776/5376047/30727/178681 4401990/5466711/34757/208717 4541107/5335150/32799/194911 4648231/5854385/29181/172200 4804952/5447154/33811/200903 4381734/5298701/32354/196929 4463536/5290404/32352/191139 4413827/5317882/32515/191453 4460722/5293146/33353/197921
+8 4369060/5233957/36072/215455 4399612/5613969/32543/192218 4433740/5662590/52998/291489 4585273/5553764/35201/214197 4728706/6112598/32468/195463 4831822/5697545/37192/218237 4442598/5639285/35315/214058 4519221/5625821/35868/213101 4425575/5681871/36223/219323 4512944/5515136/36135/214777
+9 4363253/5037663/34609/206242 4371372/5268703/29399/179262 4400562/5469588/33584/201578 4510962/5324592/32445/195982 4636663/5804244/30451/184394 4761837/5477117/35076/206326 4415025/5329790/32910/197185 4445457/5292051/34905/203988 4399480/5361387/34385/201206 4497108/5272423/32318/191905
+10 4425577/5279130/35723/215006 4438802/5650853/33435/201761 4461104/5758621/35410/214357 4583325/5632239/34584/203833 4695947/6187205/32502/196773 4839397/5682796/35048/209576 4454018/5655811/36183/214028 4539576/5665346/35979/214948 4464379/5647588/35960/214236 4525792/5621918/36250/212863
+11 4090901/4767856/32816/192352 4117114/5037499/30261/184341 4097158/5140458/33754/199779 4166667/5004050/31965/190311 4252856/5426885/28508/167924 4319998/4942177/31805/191529 4127427/5092106/33169/197248 4167171/5042262/33241/195648 4109052/5017552/32835/196867 4088877/4912769/32094/191240
+```
+
+##### Isolate the two plane layouts and the direct reference
+
+Use front_planes.py with d1l8bc8l, 1M, the same ten GEN 1
+documents and six primers in the same order as front_transfer.
+All eight independent workers use the same BCS2 scheduling
+and route observers. Vary the plane mode and copy audit
+individually after checking the option defaults. Require the emitted
+plane and n*8*40 rows on each short segment. Run planes
+7, 0, 7 with copy check, 8, then reverse. The copy check
+alone reads every one of 40 times 256 expert records on the
+compute queue before use, comparing 19524485120 bytes to the
+file. Require ROWCOPY with that exact count only in these
+two workers. It changes synchronization and may hide a race.
+Plane 7 uses the fitted byte expansion.
+Plane 0 uses the older expansion. Plane 8 allocates an
+additional 64 MiB reference buffer and compares both full
+per-expert outputs to the direct integer product on device
+before using the fitted result. A discrepancy there must
+stop the test. The paths share inputs, queues and scratch.
+Agreement cannot exclude a common fault or prove timing
+independence. Report every score, GDN, route, verifier ID
+and layer discrepancy as in the transfer test. Same hardware,
+primer, configuration, finite, error and coverage checks.
+Compare 80 main observations. Diagnostic only, no advancement
+or deployment gate. 6200 s internal and 6400 s outer bounds.
+
+##### Weight readback and integer-product observations
+
+front_planes.py at 9740b54aca6520c6616584ab29b4581cd4e41384, same
+d1l8bc8l on B570. Exit 0 after all eight processes and 128
+requests with no new matching driver errors. No disagreement
+in 80 main contrasts or in the 48 primers. Same A through F
+active states, logits and PP route signatures as in the
+transfer dictionary. No first verifier activation or ID
+differences. Worker, plane digit and copy-check bit, free
+MiB at startup, and the ten main results follow.
+
+```
+0 70 1261 ABCDEFCDCD
+1 00 1261 ABCDEFCDCD
+2 71 1261 ABCDEFCDCD
+3 80 1227 ABCDEFCDCD
+4 80 1227 ABCDEFCDCD
+5 71 1227 ABCDEFCDCD
+6 00 1227 ABCDEFCDCD
+7 70 1227 ABCDEFCDCD
+```
+
+Each readback run checked 19524485120 bytes per main request
+from the independent file mapping, 390489702400 bytes
+in total. Both plane 8 workers covered 12695 layer-major
+rows each. Across both, each of the two expanded products
+was checked against the direct product for 16639590400
+FP32 output words before combination. No mismatches, including
+the three visits to document 3. Startup free memory changed
+at worker 3 and stayed lower after leaving plane 8. This is
+a whole-device reading, before allocating the PP scratch.
+
+Both unmodified overlap controls were clean too. The two
+failures from the prior comparison remain unexplained. Neither
+readback (which waits before use) nor the extra projections
+(which change scratch contents and timing) witnessed a
+corrupt request. Keep the overlapping short path on hold.
+Next isolate the last-page question, then restrict the short
+path to one in-order queue and keep overlap for long PP.
+Validate separately before any numerical or speed qualification.
+
+Individual instrumented wall/process CPU pairs in microseconds
+for PP including refill, then TG. Same document order. Do
+not compare these as clean speed samples.
+
+```
+0 4131992/5031125/44529/251411 4166347/5249352/31874/190970 4134124/5387792/36206/215615 4168686/5216252/34968/209188 4302681/5775017/32747/190600 4327010/5151341/35458/214660 4125323/5299793/34868/208516 4149192/5188801/36384/215362 4160855/5362832/34896/204533 4158674/5189730/36647/213395
+1 4133448/5028778/37721/222563 4159505/5316967/33582/202115 4196045/5484752/38015/225539 4204757/5256291/34959/209466 4293496/5750773/33180/194774 4375801/5219069/36528/215825 4239553/5347200/34989/208846 4214182/5248881/35275/208833 4204843/5385157/35907/214276 4190481/5226116/34614/209149
+2 65170300/42516140/37290/221302 11805045/12947758/33862/200848 12030019/13037305/35767/179313 11989421/13024911/37170/225928 12054671/13468363/32639/189572 12021225/12794949/35305/209830 11924795/13056138/34687/197120 11832129/12838471/34777/207219 11916940/13031686/35562/214687 12003481/13005135/34804/208687
+3 4739294/5586109/35754/214792 4700885/5868415/31859/186439 4777172/6042030/37475/225780 4865142/5921523/41741/224119 4998537/6374321/31362/185699 5136725/6010453/40739/222382 4757791/5971978/36040/214243 4859456/5861667/35017/209653 4748951/5906579/34804/202423 4850028/5917375/35351/214393
+4 4733135/5607116/36366/214507 4768927/5868898/32390/190802 4843875/6053569/35872/214222 4909201/5884897/35217/213044 4999532/6405007/32361/191220 5182437/6007326/35791/210282 4776265/5913468/35529/214242 4829741/5881282/35707/208384 4999342/6368940/101798/435478 4878426/5939484/36472/213300
+5 12036051/12799869/35990/214957 12022837/13148113/32155/196652 12058701/13287424/37323/220881 12096349/13122272/35235/209220 12172570/13591919/32853/196296 12187361/13003254/37098/219793 12069523/13287920/37390/221568 12087374/13064090/36131/215452 11899555/13117761/35727/208911 11911254/12902188/34602/203595
+6 4222822/5052785/36609/221015 4185788/5385437/32791/191173 4230527/5520470/36510/220129 4257252/5321963/36066/214011 4305985/5822223/33861/195276 4368364/5203760/36447/219195 4168727/5412262/36881/215622 4186448/5275221/36691/219082 4146372/5316667/34813/207175 4190193/5266333/36831/220221
+7 4133585/5022530/36292/220875 4157853/5364961/35351/207911 4148466/5416943/34975/209139 4258236/5327789/35845/215391 4248426/5699434/32713/195290 4368858/5223135/37367/225863 4125904/5319392/34614/204343 4122915/5158762/35395/212343 4169501/5348103/35825/214463 4176540/5195809/34989/208857
+```
+
+##### Check the partly filled KV page before and after reuse
+
+Use front_page.py and the same lower-threshold d1l8bc8l
+forced-label diagnostic. Compare the first ten documents and
+four primers in original and reverse order, independent
+workers. Require the prior 14-record digest in both. The
+extended digest changed on documents 0 through 5, 7 and 8.
+Their final KV pages have one, two or three trailing cells.
+Only stale (the unwritten suffix of the last host KV page)
+is an expected difference. Document 6 is page-aligned,
+document 9 is longest. Check all four auxiliary fields
+individually, and the six live fields with GDN tags.
+
+Immediately after each main request supply the last forced ID
+and use successive GEN 1 until that page is complete and the
+first cell of the next page has been consumed. Require exact
+prefix reuse, no extra PP, equal committed scores, active
+state, labels, windows and full digest at the aligned extent.
+These follow-ups change the request history. Require the
+original differing document set as a coverage check. Stop on
+the first active, size, execution, unexplained field or guard
+difference. 3600 s internal, 3800 s outer. This isolates the
+auxiliary-field question from both the prior active-state
+incidents and the numerical comparison. No timing gate.
+
+##### The unwritten KV suffix changed without changing a live result
+
+front_page.py at ce5cefca721c68d414a7eefccf2aef1c300c121b, same d1l8bc8l.
+Exit 0, both workers admitted with 1261 MiB. No matching
+new driver errors. The 14 original records in each order
+again gave e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f.
+Per worker the ten documents and four primers were joined
+by 26 one-cell continuations with full prior-state reuse.
+All 40 matched across order for every committed score word,
+live fields and GDN tags, windows and label keys.
+
+Among those 40 pairs, all 14 at four-cell boundaries had
+the same full digest and empty suffix tag 14650fb0739d0383.
+The only changing field was stale, in 24 of 26 other pairs,
+including eight of ten document endpoints. Even the first
+new page may have different unwritten cells. This explains
+the order-only hash difference for the exercised prompts,
+not the earlier disagreement in live PP state and scores.
+Keep comparing the live fields, alignments and future reads.
+
+Document, endpoint L, additional cells, changed suffix (s)
+or all equal (.) starting at L, final live and score SHA
+prefixes and original-request diagnostic timings in each
+order (PP including refill and TG wall/process us). No
+speed comparison.
+
+```
+0 1055 2 s.s e2b9e1e74d14cbb0 cf1d1720865b3294 4104664/4863137/172257/1014680 3988430/4630385/156103/929521
+1 1046 3 ss.s ad8ecc0ab540b37d 81ce8e6ff26e1293 4070248/4770742/164227/983923 4077781/4723531/170402/1014826
+2 1075 2 s.s c8437fc4e7a2a698 16d244cab127a14f 4036979/4774622/108957/649671 4056947/4752227/108834/641377
+3 1326 3 ss.s 9e50d209f37abe85 7846c606afd3f731 4168695/4996256/158314/943303 4120639/4897353/151295/901726
+4 1425 4 sss.s 174af67b03a67328 1230e6674913f392 4109822/4735196/159180/949201 4152849/4750496/155957/929228
+5 1570 3 ss.s 7c1b125e0a74d90f 9f7e874299313183 4174307/4894416/124430/741251 4158426/4792048/136251/785764
+6 1632 1 .s bc1aeaa455495e02 bf3f39fe4f5a6ca7 4229899/4938964/120804/716261 4207995/4856668/110844/660530
+7 1694 3 ss.s 8251d8d84f820100 e6cde3034ff4c457 4232552/5082104/160444/952640 4233159/5068140/158834/945627
+8 1826 3 ss.s 8b2feb730be8a5f0 429038fad326036c 4316004/4864304/152428/906957 4281185/4906783/149460/892742
+9 2079 2 ... 22faf83943964d7b 128a42d3f54f48ce 4331536/4931405/148794/887698 4454812/5209812/165783/986975
+```
+
+##### Screen the in-order copy alternative on short segments
+
+Try the existing single in-order compute queue for PP weight
+copies. This removes the cross-queue publication and slab
+reuse boundaries in the affected path. Use d1l8bc8l and
+front_labels.py on a cohort containing only short segments.
+Set BCS=0 in all diagnostic workers before startup. Require
+zero direct uploads, all planned bytes on the direct host
+spans, the same layer-major workload, and the original
+verifier-only control. No forced per-task user setting, long
+route change or qualification of this choice for long PP.
+There is no idle-queue speed criterion. Compare every
+committed logit rather than obtaining successful repetitions
+only after discarding failures. Same stop and score
+thresholds as the overlapping plan, whose failure stands.
+
+Use the same six pilot documents and order for GEN 1/4
+as at e209ed459ee716f4aaaf7a7fffb4ff6498f86bd8. Record all
+first-row alignment keys and require exact first rows,
+including agreement with A through F on the layer path. For
+both modes compare all four rows, active state and label
+keys of each pilot case also seen later in a different
+order. Report any schedule changes across different histories.
+Require identical schedules within same-order repeats.
+Full 1 0 0 1, 30 cases and paired 120 labels, dual full
+40-layer reference, six aggregate gates per reference,
+domain and uncertainty diagnostics, no tuning on this
+corpus. All remaining controls, memory limits, guards and
+timeouts remain those of the previous plan. A mismatch
+stops before scoring. A pass would justify a localized
+segment policy trial with long PP unchanged, outside
+this diagnostic. Do not infer transfer causality.
+
+##### In-order native comparison passed, CPU reference failed its future check
+
+At 1a1b53cb29ad117043202939bb1a685b40bf2b81, d1l8bc8l with
+BCS=0, the eight 1261 MiB B570 launches completed all 200
+requests. Each mode's two full passes agreed exactly at all
+120 committed positions and over all states and windows,
+including all primer records and the extended digests.
+The pilot checks and overlapping pilot versus main cases
+passed. The full 30-document input sum was 44214 tokens
+including 120 reused. First ten layer cases also
+matched the overlapping short controls at the active and
+extended, score and input digests. No fresh driver errors.
+
+After verifying 38 assets, the CPU BF16 and Q4_K_M GGUF
+references completed all 40 layers. Wall 4998.060 s, process
+23547.468 s from process start, peak 38564488 KiB, minimum
+available 78582788 KiB at checkpoints. The controller then
+exited 1 at the first future mutation (document 1, position
+1042, BF16 source in FP32). Changing three subsequent inputs
+at fixed total length changed a preceding logit by up to
+0.04087984561920166. No quality metrics admitted. No inference
+change or deployment decision. Same-order native repeatability
+does not certify the reference. Nothing here clears the earlier
+BCS2 failures.
+
+Packet SHA256 over all 240 raw rows, text and alignment ledger
+including the observed PP routes
+096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe.
+No retained raw logit files. Each line below gives document,
+input count, reused count, state/score SHA prefixes for layer
+and verifier, then all four main samples in 1 0 0 1 order.
+Each sample has PP including refill and TG as wall/process
+microseconds. Diagnostic only, cache priming separate, four
+forced targets each.
+
+```
+0 1052 12 91c816469f9d 2225946bc69c 70ea707e6d60 eb5e37fef2c3 4332894/5005064/171599/988119 13262790/75439603/172607/1012932 12886292/74466365/175786/1026470 4376634/5126734/177051/1046266
+1 1043 0 ac051a3b452a 42e33e41c947 c3c50c410bd3 7e99f195e043 4366485/4973920/163307/971341 13462822/76849666/325185/1416360 16467579/86028260/162874/959778 4341687/5181928/173694/1016760
+2 1072 0 ec5d48f1cdf4 1443c953b9c7 ac2431b28995 71ceb8ae3a7a 4304320/4967787/105313/627208 12882009/75380126/108054/642934 12923438/75318776/121330/589511 4304493/5021684/123167/718362
+3 1323 12 45b664961285 1c135292a60f 2c9b9cf93ba7 83977d7c8894 4524667/5352333/155325/922668 15548189/91789454/159530/944264 22461527/115429070/160132/953475 4526759/5307060/151944/904503
+4 1422 0 a45711891924 8e70cb48e53d dddd54297387 0c650ccbde38 4502736/5084010/153266/916629 17327187/101886457/152010/908171 20600423/112579841/154023/918260 4538900/5185665/159494/927611
+5 1567 0 e3d51eb2f4f7 5d22d3cdd496 8c6d12a75e23 b6b6af60fe9d 4565902/5180861/119189/707101 19905053/115483880/118682/707625 22461761/122725044/131662/645265 4545163/5194115/118125/699747
+6 1629 12 545f0c1a02e1 af3fc162f1c3 3d43f144c0eb 72d5812a8905 4532382/5251312/114695/680765 21491920/121874519/114827/680544 29315338/148052649/113900/670967 4757432/5412692/110755/658012
+7 1691 0 c7b7e8529583 3bace9a73f64 154115c02ac1 8dccac8dfb03 4669005/5533779/161516/958511 24821006/133807603/171038/1004024 20917914/121122816/155556/924026 4662048/5503976/159696/942907
+8 1823 0 75a0b52cf026 b535060bc533 08c3132477b9 72183c279b90 4641160/5242140/149380/887981 33646981/168158537/290245/1477993 22247532/128458598/133528/666572 4710994/5443117/205836/1023499
+9 2076 12 3d5d9b2a4bc4 89e5d110155d 23927ee55031 4c2d29ee2a84 4755620/5436039/152478/908738 28834716/157997929/154984/919478 26296346/151768438/150929/895266 4834306/5550107/160572/946672
+10 1044 0 b74e08e8958c 7248afbe2d52 4f335a289cb2 083245854b4a 4294701/5059165/141170/840012 11635528/67553676/145324/863790 13419546/73894083/141444/845580 4513683/5869894/195211/973278
+11 1047 0 c18cf1c6bc0a ff946ec599fa 3c5b9dfcc9f9 779876d11c2b 4349766/5285475/101844/608899 14330579/76795409/108769/641330 12929611/72940363/111074/655301 4409889/5389789/103822/619157
+12 1088 12 cbdd03769959 444b73265501 fa32db4d6ac7 e38f4f78a893 4367984/5347129/138073/826368 11633257/68235920/139512/831694 11921451/68312484/144795/858154 4388818/5365934/139981/834582
+13 1315 0 4dccfdda647b a4916c11f8d9 24783235b4cd ad5cbf25b114 4496939/5572933/109981/657397 19183640/99712128/118881/583043 18681519/99042422/129739/769149 4487298/5563009/111337/661033
+14 1430 0 4902455edb05 3827bd692b05 c25d28ae166a 37a8d871acae 4523275/5582538/150471/898438 28651419/129868394/474485/1985366 20431714/109145562/164108/829676 4556274/5606549/151618/899491
+15 1587 12 8d72d009a073 de0f395d00f6 fcf9f7cac9c8 fe1c760b2c0f 4638178/5804542/110144/651967 29520452/134450146/230601/820403 28118573/128284763/176741/838400 4627014/5685105/108267/642864
+16 1625 0 75cd8de8c471 1eb5360bd5f1 5f1a1c5c807f d07ef5e0579b 4653190/5799208/82425/495874 36865223/151722853/99361/531256 32153942/145322174/84760/424205 5244212/6388287/84716/498981
+17 1699 0 895a21fa09fc 959f1dd72791 710530e3a286 50afdcd04af7 4711202/6014960/135981/796604 39164501/155912933/346555/1469041 31163718/145492601/163954/975356 4699291/5990654/127013/754952
+18 1847 12 65628910ea8b 53b395a6a99e 1d81d7c0b80d c9e9882ccd5c 4777674/6033198/112200/666923 42910174/165399202/324826/1109418 23718894/130863579/116941/688483 4787053/6041434/108200/642363
+19 2076 0 990f52e45449 77de2fd5596b ed99c2f6d08e ff215e5cd17c 4909860/6161230/112551/673865 48311015/190550856/263147/1069901 26050994/144269223/174863/874490 4961758/6286597/117311/698143
+20 1044 0 a73d4f8d468b c98475c408f0 6e5fadead90c b2cba7e94c65 4349841/5194327/96752/577273 23271616/94739314/125741/606881 12922396/73572787/167544/887579 4361128/5179906/102922/608760
+21 1059 12 d82da90af5fd 0cbeed755559 aa2424eb1217 9eef23694ce7 4380022/5408370/136457/771403 24147966/94730113/341948/1311083 12769452/73839902/114693/670680 4663727/5549712/119981/711795
+22 1076 0 7f71e1c7783f bd1dc65e476f 9adc1d2cd666 c350c7852ccf 4366687/5300290/109763/650763 20918742/87675040/124602/610795 17133483/87071920/278197/1291768 4347611/5241595/109468/651225
+23 1315 0 8afee917e7f8 0df23faf986f cb2f3f7b9e09 64fcd2d4d315 4556443/5588275/84117/499865 25411151/114041891/85321/423362 24412767/120078374/87397/503034 4541576/5486739/83533/500886
+24 1442 12 e7a95033fa05 5cff5932e030 1d9718f08365 306d29279d8d 4602740/5591333/124578/739644 27620923/132079732/288519/1368440 17350894/99452244/127480/758225 4490088/5565209/122603/731588
+25 1575 0 3fc3bd1c6954 11f43749939c 50ea5905117f 5a151b621416 4665685/5749720/129542/764797 28151216/134155134/141117/773151 20286009/115427877/132256/784087 4551404/5626962/117715/704221
+26 1625 0 ea0a7edb400c 8315f744d399 d8470f807e53 93e558e42726 4759067/5990244/107944/644313 27562063/138008922/113039/666233 21375579/121324694/110344/655705 4663746/5846454/109531/645026
+27 1711 12 62f1a4f7734a ccee17c48364 6e776d1b0325 c1568154db2a 4746775/5974526/152355/908460 27537132/142066614/154673/817005 21587991/124645575/153581/909506 4684560/5907661/159734/948440
+28 1835 0 c8bc0752778b 414136d29a03 4d6666c3fef9 10b602390af3 4795907/6233012/130316/781585 26348094/144913909/86454/512658 25528720/142794256/87482/517062 4819895/6249363/127277/753816
+29 2076 0 49f188e24e32 848d46d4db3a d3c90ac4283a 759b0b6b0579 4923700/6199451/123851/737372 26597474/149504818/122239/601493 25048082/145210687/123647/732973 4876561/6210333/120293/715882
+```
+
+##### Isolate reference expert batch dependence without relaxing causality
+
+Full-model references group assignments by expert using
+slot-first order and content-dependent GEMM row counts in
+full_model.Routed. Even at the same sequence length, later
+tokens can change both M and the row position of earlier
+tokens. The earlier independent reversed705 and cut1569
+tests also found a small first difference at layer 0.
+Test this hypothesis using the batch invariance argument of
+[He and Thinking Machines Lab](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
+The implementation uses the fork's own CPU FP32 reference
+and no external kernel code. This question is independent of
+the native same-shape disagreement.
+
+Recreate the identical native packet by the same controller
+and enforce its full SHA before the reference pass. Keep all
+preceding gates, 40 layers, inputs, QSA mask, Engram, scales,
+reference weights and FP32 accumulation. Only in this CPU
+score process, use token-ordered rows within each expert
+and constant M=32 projection calls, padding the last block
+with zero rows. Preserve the original ascending expert sum
+and assert unique assignments. For all 24 future probes at
+each layer compare common-prefix expert inputs, IDs, routing
+weights and outputs bitwise across the altered pair. Require
+3600 calls and 960 comparisons, plus every original final
+logit test, including all 248320 words per checked row.
+
+On the failing pair in each reference, locate the first
+layer where feeding the checked pair to the original dynamic
+expert produces a discrepancy. At that point compare the
+two row orders and two batch schedules separately and together.
+Verify both endpoints against the original and new methods.
+Where possible hold expert, prefix row, input data and row
+position fixed and vary M only, adding zeros. Report the
+first differing dot product and its FP64 evaluation. These
+controls do not propagate to subsequent layers. Report any
+unexplained failure honestly even if one example demonstrates
+shape sensitivity. Stop on native, memory, source, packet,
+intermediate or final causality failure. Retain the previous
+six quality gates per reference, schedules and time limits.
+This is a correctness diagnostic only.
+
+##### Fixed expert shape resolves the CPU control, the short PP route stays on hold
+
+4d7eecbda0535ca2d79063babd53b689af7b35d2 on d1l8bc8l
+(200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157).
+Jan 1 04:58:13 through 07:09:09 UTC. BCS 0, same 1M context,
+cache 2, NVFP4, placement and forced continuations. Eight
+independent workers, initial free MiB 1227 1238 1247 1252
+1256 1260 1261 1261. All 200 requests matched the preceding
+run at the individual state, auxiliary fields, output, window
+and score hashes. All first-row and repeat controls passed.
+The packet including all observed routes and 240 raw rows
+reproduced 096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe.
+All workers closed with no new Xe fault or reset. Parent
+exited 1 at the intended quality rejection after scoring.
+
+The first variable-shape expert mismatch is at layer zero
+in both references. For the first 1043 rows the input to
+the expert, router IDs and probabilities match. Different
+FP32 output words in original order, token order, fixed 32
+in original order and fixed 32 in token order respectively
+
+    BF16 source 10777 8240 0 0
+    GGUF source 13845 13505 0 0
+
+Both original maxima were 2.9802322387695312e-8. In each
+reference 30 experts changed batch sizes. Holding expert 43,
+gate row 0 and output 0 fixed while appending only zeros
+reproduced a difference. The last column is the FP64 dot.
+
+    BF16 M2 M4  -0.44947904348373413 -0.4494789242744446 -0.44947902777426
+    GGUF M3 M5  -0.4477505683898926  -0.447750449180603  -0.44775048047337584
+
+The closer shape switches. This establishes one cause for
+a changed prefix and does not explain the separate same-shape
+native intermittent faults. 38 weight assets checked. 40
+layers, 3600 calls, 960 prefix checks and 24 final future
+controls including full 248320-wide rows passed bitwise.
+Reference wall 5710.009 s, process 26129.38 s from process
+start, peak 38849488 KiB, sample minimum available 77402140
+KiB. No retained raw logit files.
+
+These numbers measure the whole path. BF16 source and
+Unbound Q4_K_M run with FP32 CPU math, eager attention and
+their respective Engram lookups. The native rows include the
+physical row-v1 overlay, shared packed dense path, NVFP4 KV
+and a common verifier suffix. A matched expert-only comparison
+remains open. Top-1 and top-5
+use the BF16 source winner. NLL and PPL use actual labels.
+30 documents, 120 labels, 40 per domain.
+
+```
+domain arm KL KL95 JS PPL top1 top5 NLL
+all bf16 0.0000000 0.0000000 0.0000000 7.0397389 1.0000000 1.0000000 1.9515711
+all gguf 0.1032369 0.4788438 0.0223986 8.0923529 0.8750000 0.9916667 2.0909195
+all verify 0.1340801 0.5799870 0.0285277 8.3413517 0.8583333 0.9916667 2.1212253
+all layer 0.1213548 0.5427118 0.0260884 8.3980665 0.8500000 0.9916667 2.1280015
+ja bf16 0.0000000 0.0000000 0.0000000 13.4696623 1.0000000 1.0000000 2.6004399
+ja gguf 0.1658336 0.5468892 0.0361123 16.4836682 0.7750000 1.0000000 2.8023701
+ja verify 0.2265740 0.7167798 0.0475001 16.9228839 0.7500000 1.0000000 2.8286668
+ja layer 0.1787658 0.6748813 0.0373512 17.9341023 0.7750000 1.0000000 2.8867041
+en bf16 0.0000000 0.0000000 0.0000000 10.4243196 1.0000000 1.0000000 2.3441415
+en gguf 0.0763796 0.2494283 0.0175312 13.5402829 0.9000000 1.0000000 2.6056692
+en verify 0.0943833 0.3258961 0.0202909 14.5755521 0.8750000 1.0000000 2.6793456
+en layer 0.0673606 0.2091065 0.0146398 14.0917538 0.9000000 1.0000000 2.6455898
+py bf16 0.0000000 0.0000000 -0.0000000 2.4846501 1.0000000 1.0000000 0.9101318
+py gguf 0.0674975 0.4676602 0.0135523 2.3743396 0.9500000 0.9750000 0.8647193
+py verify 0.0812831 0.3430943 0.0177919 2.3529349 0.9500000 0.9750000 0.8556634
+py layer 0.1179380 0.7638497 0.0262741 2.3436526 0.8750000 0.9750000 0.8517107
+```
+
+The layer arm passed all six overall checks against native
+verify and only top-5 against GGUF (7 of 12). Misses by
+domain against GGUF then verify
+
+    ja KL KL95 PPL      | PPL
+    en PPL              | none
+    py KL KL95 JS top1  | KL KL95 JS top1
+
+Stratified paired 95% intervals with 10000 document draws
+in KL, KL95, JS, PPL ratio and top-1, top-5 difference order
+
+    gguf 0.95745..1.42912 0.76049..1.90548 0.92023..1.45089 0.93921..1.15016 -0.06667..0.01667 0.00000..0.00000
+    verify 0.72602..1.11705 0.68109..1.49151 0.73519..1.13429 0.92314..1.08883 -0.05833..0.05000 0.00000..0.00000
+
+Native winners changed at 17/120 positions, 12/102 for a
+teacher margin above 0.5. Teacher matches lost/gained by
+layer vs GGUF were 5/2 overall and 5/1 above 0.5, vs verify
+8/7 and 5/6. Intervals include equality and do not establish
+equivalence. No change in criteria, deployment or speed
+eligibility. Keep the earlier BCS 2 defect open.
+
+Main sample order 1 0 0 1, input and reuse as in the
+preceding packet. Each line contains document index, max
+absolute native logit difference, then four PP including
+refill and TG pairs of wall/process us. Diagnostic only.
+
+```
+0 4.2030926 4483638/5224077/247616/1205549 12773306/73232671/180348/1054654 12328925/72672588/183281/1060574 4312050/4965749/170158/1005100
+1 2.0314417 4273683/4964514/167864/997298 12394744/73129209/150015/882877 12202117/71904565/151958/906224 4301987/4988616/155897/923563
+2 3.0894387 4290255/4911154/109568/627349 12115351/71655227/105552/630768 12154951/71960329/113835/672174 4303653/4947155/102498/610309
+3 3.5512872 4459150/5320592/155380/920997 15686316/92029737/146349/872076 15535462/90777022/147953/878630 4538536/5362291/157615/935774
+4 2.0294735 4488829/5044868/162249/945917 16493949/97582284/149917/892688 17572310/102010362/157583/929596 4501356/5084243/157477/933627
+5 4.1132708 4523514/5140977/134179/777754 18569457/109727651/114097/678594 18903896/110324418/113038/671447 4460306/5075992/117270/692782
+6 1.5830355 4562033/5172546/108491/645811 19342347/114120100/110681/656770 19550047/115127344/106755/636650 4490227/5112608/107021/638982
+7 4.4496589 4839386/6154214/177518/1008715 19501985/115136630/155696/928741 19655597/116128453/152422/905265 4578380/5332584/153558/917402
+8 3.4341476 4610373/5165771/151017/875772 24409825/135060318/105916/631794 20823320/123165347/136406/762719 4580760/5147445/155485/922661
+9 2.3712721 5012325/6048793/344080/1470211 25408742/147353255/146870/875315 24370732/143799529/153329/912089 4763110/5437843/164589/973976
+10 3.1263351 4452586/5640277/269181/1350671 11329858/66372479/158883/924110 11031274/65112055/141209/846598 4319283/5068708/138364/828650
+11 1.9472694 4429573/5468501/108791/541440 11297580/66515040/102142/601849 11331981/66541642/99714/496873 4295490/5280883/101758/604447
+12 2.6502619 4321238/5281136/138470/825524 11019499/65024843/145026/863736 11022669/65188051/134460/800528 4317111/5289391/136634/817262
+13 2.6855237 4680965/6194559/128282/648203 14492617/85090025/107705/645131 16278427/90671595/115018/683285 4460030/5538609/109344/651977
+14 2.4672234 4607660/5814924/203699/1027401 15247751/90368387/146647/878235 15383136/91094483/146846/876172 4550135/5616399/153506/918125
+15 3.2108765 4806182/6573906/104009/520785 18363751/107179726/118553/688316 17324571/102330925/104598/620985 4604360/5680131/110226/652891
+16 7.9742012 4589926/5637593/81680/482181 18817475/110089274/97992/566315 18040740/106350549/108346/597967 4691732/5874043/80892/483847
+17 2.1218696 4706695/5961189/128403/760659 18414360/108743220/159669/955381 18460341/109117099/157084/934691 4700587/5931776/124864/743064
+18 3.3777142 4693474/5911880/116478/686549 20085396/118383760/105223/627498 19811843/117301323/112109/668032 4672956/5856426/107214/637255
+19 2.5203929 4820888/6151625/119486/697147 22956287/133322966/130948/743482 22124243/131019490/118670/708078 4832243/6059620/113525/674912
+20 4.3294492 4274616/5068975/99241/589030 11602953/68402374/109740/655602 11471514/67837533/106890/636704 4292822/5040573/98823/591717
+21 3.8443136 4304657/5288437/117912/701662 11876265/69725947/113434/680382 11696740/69149600/117165/690329 4340320/5296304/134455/777658
+22 2.1282511 4285119/5249570/116218/696513 11512136/68085520/125622/750701 11662660/68929936/115189/687260 4317255/5216150/110580/661435
+23 3.1459069 4542212/5618904/88980/528975 14834618/86237007/83927/499550 14500092/85706881/84735/501276 4447094/5452772/85565/507359
+24 2.7512062 4480653/5570376/120488/712307 16378221/95411532/131489/782734 16017533/94515666/120805/719586 4477915/5557878/129333/775011
+25 3.4701221 4576097/5619136/118350/701950 17891104/105632657/124430/740288 17899144/105824153/123946/737191 4546004/5662183/124997/746323
+26 1.9952517 4605235/5768945/109246/651983 19119157/111116958/102109/603719 18922662/111200204/105288/624546 4635645/5847567/111581/659772
+27 2.1917844 4664034/5879332/145620/867390 20342843/118446158/146026/869124 19724929/116648606/154413/920281 4699116/5965930/149061/890410
+28 5.6237888 4894512/6251840/126862/752983 21615723/127686490/83053/493663 21385856/126273352/83736/498127 4743293/6072004/121358/721698
+29 3.8448844 4913889/6111924/116184/690267 22949404/135887657/128790/770182 23074053/136524751/127688/758817 4814827/6080017/117986/704624
+```
+
+##### Separate the KV contribution to the two short PP gaps
+
+Use d1l8bc8l again without rebuilding. The two observed
+mean-KL excesses over the CPU GGUF model are 0.0308432
+and 0.0181179 respectively. The change to layer-major PP
+alone cannot account for both. Cross the PP plan with
+KV representation at the same 1M capacity using the earlier
+QSA control in 98ea4aec6ce53a639fd4f29aacfcd62721290ddd.
+No throughput or adoption trial. Keep row-v1, 2018 initial
+expert slots, 20480 resident cells, PLE, DFlash2 and existing
+cache, history and forcing behavior. Use BCS 0 throughout,
+fixed user controls and automatic expert swaps disabled only
+for the label check. QSA 4 keeps selection but uses the
+ordinary ESIMD attention compatible with both KV formats.
+Require no paired or shifted attention calls and the actual
+entry message for each layer-major worker. Verify startup
+5.625 or 10.3125 GiB pinned and the computed loan for each
+actual segment. Leave verifier-only admission unchanged.
+Different staging capacity and the resulting eligible slots
+are part of changing KV. No attempt to assign a change to K
+or V alone. All inputs use less than the resident KV budget.
+
+Run front_labels.py at the committed revision with
+Q4_SHORT_KV_PAIR=1 under the same lock and front/dual/capacity
+and overlay identities. Plan NVFP4 layer, NVFP4 verify,
+INT8 layer, INT8 verify. In each, separate pilot processes
+with one and four labels on 0 11 22 3 15 9. Then all 30
+documents in independent processes with the arm order
+0 2 3 1 1 3 2 0. Require first-row equality, dispatch,
+main repeats, pilot overlap, primer and state checks. Before
+teacher computation enforce the exact NVFP4 QSA 5 packet
+hash from the preceding comparison on the QSA 4 control.
+Recompute and check all 480 target rows' provenance and
+scores, run the fixed-shape references once including every
+causality check, and require previous aggregate control KL,
+PPL and all twelve decisions. Preserve the NVFP4 rejection.
+Stop on the first integrity, route, memory, journal,
+numerical repeat or reference failure. Bound to 30600 s
+(30900 outer, 14400 score process) with the same text limit
+and anonymous score pipes.
+
+Report all six gates and paired document intervals for each
+change and the combination with the previous tolerances.
+Reduction of both KL and JS with upper 95% ratio limits below
+one on a given path supports a KV effect there. Intervals
+overlapping one remain inconclusive. Do not select winners
+using prior failure domains. No path may advance here.
+A complete diagnostic retains only the matched 30 x 2 x 4
+CPU reference rows of 248320 FP32 values in one private
+temporary directory /tmp/strata-short-reference-* (238387200
+bytes, document then BF16/GGUF then position order, content
+SHA256 checked). Its next consumer is the real row-v1 expert
+replay under the same CPU attention for the weight versus
+execution comparison. Review and remove at that boundary or
+on abandoning that comparison. No raw GPU scores on disk.
+
+##### First INT8 label worker stopped in the state checker
+
+03f7a311cf170d3bf213918eaee351c1663e89c8 ran d1l8bc8l
+(200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157)
+on Jan 1 07:17:52–07:29:03 UTC. Exit 1, no score process
+or reference file. First four NVFP4 QSA 4 processes had
+1263 1228 1239 1252 MiB free, 5.63 GiB pinned. All 40
+requests reproduced the QSA 5 pilot states, auxiliary hashes,
+verification widths and scores above. Six PP segments in
+pilot order, 1025 1027 1055 1293 1551 2048 at TC1024 or
+verification. The transfer policy is still BCS 0. Diagnostic
+PP including refill wall/process microseconds for those
+six inputs per process, no timing decision or new speed trial.
+
+```
+layer 1 4554922/5120974 4388852/5295274 4419207/5319941 4485840/5352772 4693362/5793902 4775953/5403498
+layer 4 4348332/5020057 4358638/5353866 4469312/5507490 4493037/5310318 4780549/6110723 5485263/6168203
+verify 1 12881247/75798463 11692218/68693805 12635136/73472669 16543855/96169422 18344444/107596682 25482436/149995870
+verify 4 13136569/76724058 12099744/70817042 12200847/71605789 15995543/94252744 18126994/106676358 26248531/153346332
+```
+
+The first INT8 worker admitted the same 2018 slots, 1153 MiB
+free and 10.31 GiB pinned. Its 12-token primer got through
+all 30 GDN tags but failed with unexpected serial PP diagnostic
+layout. The generator explicitly requires NVFP4 before its
+per-plane check. No INT8 score or accuracy inference. No
+worker or lock left, kernel journal clear for GPU errors.
+
+Build front_kv_build.py using the same six rendered units,
+compiler, objects, lock and checks as c11194dfcbab1f608934cbad7a0621d548884c9a.
+Only generator state verification changes. Independently
+check the order, byte pitch and bounds of all four 1M
+host planes using the G25 layer.cpp allocation contract.
+Codes and scales per head occupy 128 and 16 B for NVFP4,
+256 and 8 B for INT8. Compare per-head host FNV to the
+batched SYCL reads for both live and unused trailing cells,
+including the partial pages. Maintain the original worker
+for control replay and the next physical weight comparison.
+Review the new build after this single diagnostic.
+
+Repeat the entire preceding QSA 4 comparison from scratch
+on the new worker, same order, limits and gates. Require the
+40 NVFP4 pilots to match the preceding successful pilots and
+inspect nonaligned final lengths on both formats. Never mix
+the partial packet with this comparison. No inference edit.
+
+##### Two-format diagnostic build and comparison
+
+front_kv_build.py db89a22be8f5636acf88e425871e8a1f8fecc383,
+/tmp/strata-row-frontkv-z2387tgo, Jan 1 07:33:04–07:48:29 UTC,
+exit 0. The complete 13-product receipt is in
+bench/sycl/row_pp/front_kv_proof.py. The four-label reader
+fixture passed. G25 and the dual and capacity inputs are
+unchanged. All five nongenerator rendered sources match
+d1l8bc8l, the generator diff is confined to STATE_HASH.
+All six object hashes changed on recompilation. Check the
+actual worker of 172710856 B against
+3048a90614d0037b6e4f61c1cf507771ac1b1af13991e1e2fe98b0a16634395f.
+No GPU qualification implied.
+
+Use front_labels.py with Q4_SHORT_KV_PAIR=1 and
+STRATA_ROW_KV_WORKER=/tmp/strata-row-frontkv-z2387tgo.
+Keep STRATA_ROW_FRONT on d1l8bc8l for source checks,
+never as an alternate worker in this comparison. Apply both
+previous plans unchanged, adding the four pilot digests in
+front_kv_proof.py before any INT8 run. Each binds scores,
+active state and schedule, six documents then four primers.
+The unused cell tags remain separately visible. Stop on any
+digest failure. The paired worker's retention ends after
+the comparison and the source and evidence audit.
+
+##### Short KV comparison reproduces both routes
+
+8e760829872eb4669a8e0bf0bd2bf053e2bf74c8 on z2387tgo
+(3048a90614d0037b6e4f61c1cf507771ac1b1af13991e1e2fe98b0a16634395f).
+Jan 1 07:49:33–11:08:12 UTC. Exit 0, no new Xe fault or
+reset. All sixteen worker admissions and all 400 forced
+requests passed. Free MiB by format in process order
+
+    NVFP4 1258 1259 1261 1261 1261 1261 1261 1261
+    INT8  1161 1163 1166 1168 1168 1168 1168 1168
+
+All 40 NVFP4 pilots matched the pinned control, all 200
+NVFP4 requests matched the preceding QSA 5 scores, windows,
+state, lengths, targets and auxiliary hashes. Zero live
+or auxiliary hash differences within repeats on either
+format. Main sequences alone verified 0 1 2 3 final
+length residues modulo four. The same controls cover
+the INT8 tail, with both SYCL and host checks. Each of
+72 paired loans requested exactly 480 MiB more with INT8,
+264 or 265 more slots. Three of the thirty primary documents
+needed the larger increment. VRAM slots return before TG.
+Pinned RAM rose from 5.625 to 10.3125 GiB.
+
+The NVFP4 and INT8 score packets respectively were
+
+    096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe
+    ee5745575db975cbe3f57c741c11accfed1cb3113c585d08a36089077794c4c0
+
+All 38 reference assets passed, 3600 calls, 960 prefix
+checks and 24 final future tests passed. Reference wall
+6467.814 s, process 31343.7 s including setup, peak
+38114848 KiB, minimum sampled available 77730984 KiB.
+The earlier NVFP4 quality failure remains 7/12. The layer
+route with INT8 passes all six aggregate GGUF limits but
+misses top1 versus the INT8 verifier (106 vs 109 of 120,
+with five losses and two gains, two losses and one gain
+among 102 positions with BF16 margin above 0.5). It misses
+three GGUF limits in Japanese and two in Python. Both
+native routes improved mean KL and JS on these prompts.
+Neither has both paired upper ratio limits below 1. The
+sample does not settle the KV effect or warrant adoption.
+
+byte denotes INT8. Score columns follow the preceding
+comparison. Gate lists are missed limits for all, ja,
+en and py. Paired document intervals in comparison order
+use KL, KL95, JS and PPL ratios then top1 and top5 gaps.
+
+```
+domain arm KL KL95 JS PPL top1 top5 NLL
+all byte_verify 0.1155939 0.3951677 0.0238488 8.2852939 0.9083333 0.9833333 2.1144821
+all byte_layer 0.1075801 0.3944884 0.0221785 7.9914628 0.8833333 0.9916667 2.0783738
+ja byte_verify 0.1932337 0.7516694 0.0396452 17.7452535 0.8750000 0.9750000 2.8761181
+ja byte_layer 0.1765013 0.8820955 0.0351059 16.8387928 0.7750000 1.0000000 2.8236853
+en byte_verify 0.0683310 0.2261469 0.0147868 13.9238762 0.9000000 1.0000000 2.6336051
+en byte_layer 0.0710069 0.2256418 0.0154152 13.0805066 0.9250000 1.0000000 2.5711231
+py byte_verify 0.0852171 0.2715364 0.0171143 2.3018732 0.9500000 0.9750000 0.8337232
+py byte_layer 0.0752321 0.3012262 0.0160143 2.3170923 0.9500000 0.9750000 0.8403131
+
+verify/byte_verify pass ppl,top5 pass pass
+layer/byte_layer pass kl95 kl,kl95,js pass
+gguf/byte_verify kl,js,ppl kl,kl95,js,ppl,top5 ppl kl,js
+gguf/byte_layer pass kl,kl95,ppl pass kl,js
+byte_verify/byte_layer top1 kl95,top1 pass kl95
+
+verify/byte_verify 0.729816..1.035507 0.499812..1.226637 0.721007..0.986839 0.934555..1.052396 -0.008333..0.108333 -0.025000..0.000000
+layer/byte_layer 0.729517..1.068664 0.422415..1.304870 0.686904..1.041284 0.892821..1.014566 -0.025000..0.091667 0.000000..0.000000
+gguf/byte_verify 0.912591..1.375350 0.560732..1.938844 0.877963..1.276115 0.903589..1.164759 -0.025000..0.091667 -0.025000..0.000000
+gguf/byte_layer 0.867526..1.252869 0.553866..1.882030 0.817439..1.197968 0.878072..1.102411 -0.041667..0.058333 0.000000..0.000000
+byte_verify/byte_layer 0.772324..1.145906 0.440346..1.710989 0.771894..1.149200 0.904960..1.029780 -0.066667..0.016667 0.000000..0.025000
+```
+
+Execution checks only. Each primary sequence read 44094
+tokens in aggregate excluding primers. NVFP4 layer PP
+including refill grew from 136.56 to 200.57 s on repeat.
+INT8 grew from 138.27 to 215.28 s. INT8 verification PP
+process/wall fell from 5.89 to 5.16 and was slower on
+repeat. The cause is unresolved. These trace runs cannot
+select a faster path. Each row gives document, PP segment,
+verification suffix, reuse, first lent slot for each format,
+then PP with refill wall/process and TG wall/process in us
+for NVFP4 layer, INT8 layer, INT8 verify, NVFP4 verify and
+the reverse order. Four forced tokens each, cache 2.
+
+```
+0 1025 14 12 1355 1091 4372947/5082792/180179/1041563 4435264/5122220/163966/970403 11898097/70460022/164323/974267 12042817/71116659/172909/1022883 16085721/94239062/201591/1170376 18629185/102741794/196867/1081398 6804831/7718585/232782/1297656 7010531/7903519/220626/1297912
+1 1027 15 0 1355 1091 4272922/5049311/174712/1028351 4457857/5088140/171648/1019742 12348406/72663519/156878/936750 12146792/71457973/157286/931155 16957386/99994833/216101/1283424 18670003/100538261/290159/1593093 7276306/8315537/211256/1258821 6933413/7805281/202854/1202090
+2 1055 16 0 1354 1090 4306765/4946556/111040/650564 4409257/5068010/107089/643602 12395369/72974880/109034/650386 12441697/73315956/103571/620182 17425621/102016173/134157/796712 18681422/102726908/259734/1397502 7282183/8146562/138554/823184 6616795/7504041/131012/775075
+3 1293 17 12 1349 1085 4456748/5311738/151541/894659 4578058/5328286/144320/861027 15552169/91202378/153697/914961 14998461/88948448/148539/887566 20079462/118243730/206703/1224961 23402761/128170918/216069/1224809 7538496/8653747/187525/1116683 6797253/7924793/197553/1171177
+4 1407 14 0 1346 1082 4497493/5076924/149975/889024 4547539/5141933/156060/918881 16756350/98985172/105800/628747 16795917/99209008/145584/870301 23427949/137855825/191936/1145237 25593763/139754674/128063/712841 7486389/8340324/279920/1463291 7044750/7819899/198123/1169408
+5 1551 15 0 1343 1079 4548339/5132781/122744/719121 4553870/5146282/114260/686878 18448405/108888189/114485/685696 18350210/108626618/130398/768444 25634006/149865139/198348/1145183 27366607/150857467/175436/965338 7804147/9034950/188207/1099947 6804492/7704491/159541/930257
+6 1600 16 12 1341 1077 4537333/5186525/108533/639577 4561330/5187846/113080/666978 19154496/113360754/111363/661432 28454116/153374569/112917/664018 33390678/160011246/144451/854498 31028650/165746150/177530/967471 7680073/8723935/154742/915833 6668890/7542508/150197/890427
+7 1673 17 0 1340 1076 4599779/5407572/157912/938710 4630607/5425933/156731/924655 19590610/115578537/162348/964099 23889376/135212738/151636/904086 29328512/165864165/242222/1400152 29529862/162641466/181943/1019546 7491006/8940370/318922/1582324 6466240/7352347/226683/1331327
+8 1808 14 0 1337 1072 4622820/5140608/143940/858461 4695377/5334370/153082/911465 20932961/123659973/103848/613748 25637398/144727280/136525/806594 30436206/175445973/140246/808675 36173839/188952444/142189/824604 7073642/7772188/229526/1262178 6768786/7591614/221099/1307165
+9 2048 15 12 1331 1067 4719706/5363640/150418/880697 4742641/5373384/145307/866296 24238606/143493183/151795/902973 31661763/178411212/162130/964164 35533461/203402727/196728/1159073 49468682/231398016/292988/1467191 7181366/7977761/194495/1156555 7055735/7983568/194500/1154798
+10 1025 18 0 1355 1091 4320223/5009002/138550/814339 4363479/5098427/137816/822940 11069570/65216941/138355/829287 11167228/65986118/139698/829270 15529768/90126591/191207/1110719 22912287/112678864/262712/1362608 6664591/7639663/182114/1089994 6517601/7304056/152399/908796
+11 1027 19 0 1355 1091 4358977/5286294/103570/614487 4431960/5336127/98889/590109 11413324/66941443/106697/631745 15238992/85147200/99601/592549 16702032/92924941/146837/746676 21009898/104590555/118057/687161 6541126/7764691/139961/830411 6416338/8508161/410840/1368834
+12 1055 20 12 1354 1090 4360347/5432485/152765/873806 4404291/5364619/135616/811118 11023145/65046629/135048/805200 15702479/88176860/183351/1089881 16354259/92175653/189537/1109172 22361437/105858405/330156/1626177 6881242/8434533/182698/1083857 6674114/7918500/177034/1048148
+13 1293 21 0 1349 1085 4490573/5324325/138621/726627 4618883/5644500/113495/677912 14308314/84542600/108099/643246 21993670/124249576/198083/1143444 20817353/118011447/128804/748324 27770920/136892625/241795/1062712 7026405/8361640/144768/856133 6410247/8044086/200895/992534
+14 1407 22 0 1346 1082 4522320/5567260/162030/928023 4647420/5701544/147204/850060 16064096/94596937/147217/877792 21525996/125803298/235088/1399330 25236525/137889873/214577/1227142 35439858/158571812/270232/1177961 7170683/8695237/210872/1227765 6296549/8467471/203828/1193578
+15 1551 23 12 1343 1079 4595672/5714495/111936/658233 4620588/5630965/103506/614446 17318746/101956127/107598/636910 24404842/143715651/121057/715837 28006161/152605871/205705/1081178 35764101/161893700/176146/906138 6929836/8470583/178592/1009560 7027790/8615754/158660/935997
+16 1600 24 0 1341 1077 4626475/5810980/87323/521230 4664653/5757940/80095/482327 18007114/105992346/85796/513293 24443221/143368072/88339/524051 29268953/154288862/176408/819541 36958239/172390180/227520/1145690 7116761/9011184/123133/729702 6662841/7870633/91353/539443
+17 1673 25 0 1340 1076 4719547/6111545/141835/828526 4683459/5902528/157857/942587 18413978/108742464/169573/1011367 25800874/151863574/215699/1284021 31111857/162790713/224877/1276835 37669020/178283987/467782/1990179 7423081/9262931/271796/1453461 6795963/8514530/162237/962359
+18 1808 26 12 1337 1072 4781885/5848683/116361/672667 4792291/6011019/113714/676564 19488029/115524020/107248/638168 29282577/171744489/164999/983790 34094837/181017151/142216/802085 41338877/189324888/154953/853725 7144120/8705168/151924/887722 7013636/8661880/203915/1138839
+19 2048 27 0 1331 1067 4879767/6147407/118002/692939 4928361/6333225/149789/860618 23964033/135282339/111373/666515 33142666/189689240/177392/976189 36728475/193066106/170965/970759 32465529/180473752/147773/878349 7500690/9657893/137203/808176 6607633/8519883/160891/943521
+20 1025 18 0 1355 1091 4330893/5075845/95366/562414 4502881/5285739/96385/566850 11736361/69298941/94499/559427 17299234/101539150/129171/762280 19911197/104908119/165618/892760 17154832/97811833/104145/620537 6893024/8039848/127001/753060 6128420/7233235/124727/743452
+21 1027 19 12 1355 1091 4382425/5215341/113195/663843 4430772/5301660/112728/674114 11799683/69653585/122705/732889 16467498/97093566/141970/842582 20434847/105075326/254364/1202315 17206600/98896721/130054/730559 7165931/8434230/153496/904713 6606214/8033697/196022/1141048
+22 1055 20 0 1354 1090 4324557/5211290/107952/635328 4426453/5310129/114651/684022 11749286/69390863/118462/705468 16697034/94052315/154504/918382 19662235/103603289/206081/1145447 21343381/105384154/198164/1147235 6762722/8019485/196559/966905 6048117/7058019/116378/696912
+23 1293 21 0 1349 1085 4536646/5597667/85390/512181 4577356/5560154/81201/482437 14447271/85447117/80824/485174 21952452/123645157/118606/699637 21361804/118893961/142010/797413 22333990/121126928/97200/550926 6832078/8236319/136342/804575 7040971/8856289/117840/604567
+24 1407 22 12 1346 1082 4566010/5500572/123516/729821 4578533/5579702/124480/732896 15954348/94085546/135735/786366 23285340/131890356/164052/967726 24816876/134998480/185740/1040857 27310781/138790331/191071/1073289 7107932/8347235/190063/1029890 6722128/8372108/197731/1156875
+25 1551 23 0 1343 1079 4645401/5694777/123390/719878 4684775/5784253/121666/719350 17601353/104057978/117545/699562 30208115/169044454/173416/1019522 26518068/146304311/162785/929684 25420591/144516871/154313/914737 7389270/8753505/173831/832554 6111096/7786738/167714/994414
+26 1600 24 0 1341 1077 4626853/5798269/103557/619902 4733565/5896319/101291/602914 18633372/110034986/107427/636982 27166312/156047754/144798/834748 26875050/149497692/146872/840945 30473497/168897382/151771/896417 7051831/8729407/132895/785976 6112328/7728515/139579/822317
+27 1673 25 12 1340 1076 4738445/6092805/167262/966401 4785673/6129935/156240/927618 19527004/115590470/145713/865038 28639405/164463680/260429/1408262 29921827/164971756/252279/1427931 32307263/173523853/201413/1184851 7183423/8750325/189122/1112349 7234206/9514933/219859/1275693
+28 1808 26 0 1337 1072 4867692/6213289/125552/746014 4889616/6260305/90864/542207 21313551/126070756/90254/540387 30754695/176370365/95581/552735 32244509/179816917/125865/698014 35625255/202054649/150519/807258 7609029/9659272/138243/795882 6464239/8187914/244770/1303604
+29 2048 27 0 1331 1067 4952048/6299889/125623/737496 4897272/6209171/115903/691699 22989617/135840342/116011/692748 32857416/191831274/180382/1067661 34542397/188331220/179177/1007542 37597022/208854764/158025/928823 7268524/9304551/200311/1178485 7516383/9727232/159850/953130
+```
+
+Retain d1l8bc8l and the transient 238387200 B reference
+/tmp/strata-short-reference-_9c0ugsn/bc5ad199222c849b3a1c479f57b7ebd58e204fb5791167be68c8bc4458387330.f32
+for the matched physical replay. Verify the filename digest
+again before use. Retire z2387tgo after retrieving its
+complete source and checking active consumers. Keep the
+validated control and capacity and dual inputs intact.
+
+##### Close the paired state-checker build
+
+After 4dc1cdf689c1a2169746423613e7dc193f9d691b preserved the observations,
+checked the 48 build inputs against db89a22be8 twice and
+retrieved the receipt from 8e76082987. Regenerated all six
+sources, verified sizes and SHA256 of all thirteen products,
+checked both consumer scripts, the independent d1l8bc8l
+control and open file, process and mapping ownership under
+the serial lock. Removed the private z2387tgo directory
+(182161114 B) at 11:16 UTC. The control score path retains
+the fixed-M reference and the per-head checks. Remove only
+the two-format specialization and its temporary switches.
+Recover it from the measured commits. No default change.
+
+##### Attribute routed weight and activation effects under one dense CPU path
+
+Goal here is to tell whether the shipped row bytes are a
+credible source of a whole-model quality gap. This does not
+time or select an engine. Test on exactly the frozen
+short documents and causal rows, using the pinned FP32
+BF16-source and GGUF reference file above. Run
+front_physical.py with the same Python, repo, one-job lock,
+asset and input guards and link prerequisites as front_labels.
+Check the reference file, manifest, all three physical overlay
+assets and the same 38 teacher assets before use. Recheck
+source, fixture and stamps at closure. Allow 28800 seconds for
+the offline process, 29400 controller, 29700 outer limit, 64
+MiB of text. Stop on any integrity or causality failure, loss
+of the 8 GiB available reserve at layer boundaries, missing
+coverage, nonfinite value or guard failure.
+
+Before loading the checkpoint, check K=512 and 2048, zero
+rows, extreme signed dots, expert grouping across empty
+groups and all columns of four rows against a dense
+Sylvester oracle. No per-block reference can qualify
+model quality.
+
+In one pass with six CPU threads, hold the actual GGUF
+embedding, Engram lookup, dense operators, F32 eager
+attention, compression mask, GDN, shared expert, output
+mixer and vocabulary matrix fixed. All arms keep their
+own hidden states and routing decisions and accumulate
+experts in ascending ID order. Run all 40 layers and the
+same 30 primary and 15 control sequences. Check the common
+hidden prefix for all 12 altered-future pairs at each layer
+in each arm and final logits at all affected positions.
+Require every original GGUF score to match the frozen rows
+bitwise before interpreting results.
+
+1. GGUF control with fixed 32-row expert projections.
+2. Physical row-v1 weights restored into the original
+   coordinates, same 32-row FP32 projections and SiLU.
+   Read every signed code, tag, sign and unit directly from
+   the current overlay. Check the independent strip decoder.
+   Invert the signed Hadamard transform by an exact INT32
+   butterfly, then FP64 normalization and one FP32 round.
+   Confirm two analytic columns of every reconstructed
+   matrix. This estimates the effect of stored weights.
+3. The same physical weights with the actual FP32 rotation,
+   A8 rounding, integer dot and ordered scale multiplications,
+   retaining framework SiLU. The change includes placement
+   of rotation and scale rounding. Check grouped projections
+   against existing per-expert evaluation and INT64 dots on
+   each layer and each role.
+4. Same plus the fork's ordered SiLU and tail treatment.
+   Keep this whole-path comparison separate from native GPU
+   and CPU placement checks. CPU reference taps here do not
+   imply the SYCL runtime has this FP32 dense path.
+
+For each pair of adjacent steps, and steps 3 and 4 versus
+GGUF, retain the six previous checks, 10000 document
+bootstrap intervals and each domain. Compare all 120 labels.
+Report individual document means for KL. Use the prior
+thresholds without retuning. Distinguish separated ratio
+intervals from uncertain direction and preserve failures.
+No inference on held-out deployment quality, no extension
+to production clocks, no using this diagnostic to waive
+a native failure. Retire the transient matched reference
+after review of the replay or at an earlier explicit stop.
+
+##### Stop the flat A8 control at the first altered-prefix mismatch
+
+At f407fa42523d6361a242f7e0b5ea838379b4d0a0 on January 1,
+11:18 to 11:52 UTC, front_physical exited 1. The interpreter,
+source locks, 38 teacher files, row strip preflight, signed
+projection endpoints and 22614987264 B non-Engram payload
+check passed. Layer 0 reached 1032.937 wall and 1722.625
+process seconds, layer 1 reached 1703.625 and 4275.255.
+Peak RSS through these points was 35414024 KiB. Ordered
+gate maxima were 9.72777748 and 5.61324787. At layer index
+2, the A8 arm failed on document 1, label 2. Only one future
+ID differs. The GGUF and weight arms had passed this layer.
+No ordered result at this layer and no quality judgment.
+Both processes exited, no measurement lock or kernel fault.
+This is an offline causality failure. Do not attribute it to
+engine nondeterminism or to the proposed format.
+
+##### Reproduce flat A8 and fix the activation row position
+
+A stable sort by expert still lets later IDs change the
+positions of earlier activations in a single flat framework
+SiLU call. Test this specific hypothesis in front_physical.
+Replay the original A8 arm independently on cases 1 and 32
+at layers 0 through 2, with the original inputs and evolving
+states. Record the mapped prefix differences in expert input,
+router IDs and weights, both projections, SiLU, product, Down
+scale and integer image, Down output, MoE output and hidden
+state. Require identical data through both projections.
+For every layer with differing SiLU, put two copies of the
+first affected gate row into the observed positions in one
+zero array of the same shape. Require both flat values to be
+reproduced together and both fixed rows to agree. Report an
+FP64 reference at that element. Require recurrence of the
+layer-2 MoE and hidden divergence. Stop for any other first
+difference or failed witness before interpreting quality.
+
+For the four full arms, change just framework SiLU in A8.
+Place each row at token * 8 + router choice, in the same
+fixed blocks of 32 used for the weight arm, then gather
+back before Down. Preserve final expert summation order.
+This CPU-only reference change has no effect on native
+kernels or configuration. Repeat all previously specified
+checks, orders, metrics and timeouts, including the full
+1920 prefix and 48 final checks. No threshold changes.
+The bc5ad199222c849b3a1c479f57b7ebd58e204fb5791167be68c8bc4458387330
+reference and d1l8bc8l guard have this immediate consumer.
+Review both for retirement at closure.
+
+##### Pin both witness inputs through all three layers
+
+b40b00e0c649413be968ad812b1860402e901274 stopped January 1 at
+12:14 UTC before the second layer witness. The ordinary
+12-pair loop reused the names src and dst and left 43 and
+44 in scope. These keys were absent in the two-case states.
+The layer-0 witness had 3146 of 8360 prefix assignments move
+within 8368 rows. All examined fields and hidden state agreed.
+This does not address the original layer-2 failure. Stage 0
+finished at 1058.466 wall and 1688.440 process seconds with
+82812312 KiB available and 22866864 KiB peak RSS. Exit 1,
+no labels qualified.
+
+Use an independent immutable (1, 32) witness tuple and
+assert its identity and dictionary order at each layer.
+Repeat the comparison and stopping rules unchanged. Keep
+the pinned reference and d1l8bc8l only through this replay.
+
+##### A causal replay of physical expert weights and arithmetic
+
+1a623def5c176802659b419bd3b022a92a727c26, January 1
+12:15:44 to 15:49:16 UTC. Exit 0. The isolated old
+pipeline moved 3146, 5567, 3214 of the 8360 prefix
+assignments at layers 0, 1, 2 respectively. Expert
+input, routing, Gate and Up matched through layer 2.
+The first differing old SiLU outputs recur with identical
+copies of one complete row in an otherwise zero tensor.
+Each line gives the layer, token-major entry and column,
+two expert-major positions, common input, two exact
+FP32 outputs also seen together in the synthetic test,
+FP64 reference and fixed FP32 result at both positions.
+
+```text
+1 7027 337 1394 1393 -0.2342626303434372 -0.103473961353302 -0.1034739762544632 -0.10347397154876203 -0.1034739762544632
+2 7281 509 4181 4183 -0.7604126930236816 -0.24223454296588898 -0.24223452806472778 -0.24223453744117093 -0.24223454296588898
+```
+
+The closer of the two values changes sides. Neither position
+is a general oracle. Layer 1 had four different SiLU values
+and three products. All Down scales, integer inputs, results
+and hidden state matched. Layer 2 had two SiLU and two product
+differences, one Down step (0.0021079969592392445 versus
+0.002107997192069888), zero input code changes, 2044 Down
+output, 647 summed expert output and 530 hidden differences.
+The largest difference before Down was 1.49011612e-8 in
+the two products. This directly establishes a position
+dependence in this CPU SiLU call. The specific vector or
+scalar implementation inside PyTorch remains unknown.
+
+With fixed positions all 7200 primary and control calls,
+1920 prefix and 48 final checks passed. All four GGUF
+rows per document exactly match the paired reference
+bc5ad199222c849b3a1c479f57b7ebd58e204fb5791167be68c8bc4458387330.
+The checks covered 38 source assets, all 30720 physical
+expert matrices and all 40 layers. Maximum absolute ordered
+gate 49.6470184 at layer 39, so no tail treatment triggered.
+The three variants each use 22614987264 B of trunk weights
+(5.163592 bpw vs 5.188491 for the GGUF control), excluding
+Engram. The same Engram lookups were active throughout.
+Offline through final readback 12652.745 s wall, 53474.821 s
+process including setup, minimum sampled available 80367348
+KiB, peak RSS 50768028 KiB. No kernel reset or OOM
+report, controller and CPU process gone, lock released.
+
+Domain, arm, KL, KL95, JS, PPL, teacher argmax agreement,
+teacher argmax in top five and true-label NLL. Domains each
+have 40 labels in ten documents. BF16 denotes the teacher
+source computed in FP32. Weight uses inverse-rotated physical
+weights. A8 adds the rotation, integer activation and
+ordered scales. Ordered also changes SiLU.
+
+```text
+all bf16 0.0000000 0.0000000 0.0000000 7.0397389 1.0000000 1.0000000 1.9515711
+all gguf 0.1032369 0.4788438 0.0223986 8.0923529 0.8750000 0.9916667 2.0909195
+all weight 0.1087578 0.4009646 0.0227441 8.3467436 0.8916667 0.9916667 2.1218715
+all a8 0.1057992 0.4585318 0.0228305 8.1939122 0.8916667 0.9916667 2.1033915
+all ordered 0.1199889 0.4692711 0.0244404 8.4366322 0.8916667 0.9916667 2.1325832
+ja bf16 0.0000000 0.0000000 0.0000000 13.4696623 1.0000000 1.0000000 2.6004399
+ja gguf 0.1658336 0.5468892 0.0361123 16.4836682 0.7750000 1.0000000 2.8023701
+ja weight 0.1555481 0.5155009 0.0321890 16.5881398 0.8500000 1.0000000 2.8086880
+ja a8 0.1526339 0.5264182 0.0316121 18.5733844 0.8500000 1.0000000 2.9217296
+ja ordered 0.2014987 0.6841497 0.0404045 19.8746379 0.8250000 1.0000000 2.9894444
+en bf16 0.0000000 0.0000000 0.0000000 10.4243196 1.0000000 1.0000000 2.3441415
+en gguf 0.0763796 0.2494283 0.0175312 13.5402829 0.9000000 1.0000000 2.6056692
+en weight 0.0857533 0.3264219 0.0182837 14.7616221 0.8750000 1.0000000 2.6920307
+en a8 0.0646698 0.2018251 0.0145681 13.0681909 0.9000000 1.0000000 2.5701811
+en ordered 0.0658567 0.2274107 0.0146394 13.4142695 0.9000000 1.0000000 2.5963190
+py bf16 0.0000000 0.0000000 -0.0000000 2.4846501 1.0000000 1.0000000 0.9101318
+py gguf 0.0674975 0.4676602 0.0135523 2.3743396 0.9500000 0.9750000 0.8647193
+py weight 0.0849720 0.3383197 0.0177595 2.3747585 0.9500000 0.9750000 0.8648957
+py a8 0.1000939 0.5640515 0.0223115 2.2665609 0.9250000 0.9750000 0.8182637
+py ordered 0.0926115 0.3049676 0.0182773 2.2523771 0.9500000 0.9750000 0.8119861
+```
+
+Missed point checks by base/candidate, all, ja, en, py.
+All use the same 1.05/1.01 and one point limits.
+
+```text
+gguf/weight kl,ppl pass kl,kl95,ppl,top1 kl,js
+gguf/a8 ppl ppl pass kl,kl95,js,top1
+gguf/ordered kl,js,ppl kl,kl95,js,ppl pass kl,js
+weight/a8 kl95 ppl pass kl,kl95,js,top1
+a8/ordered kl,js,ppl kl,kl95,js,ppl,top1 kl95,ppl pass
+```
+
+Paired 95% document intervals, 10000 draws preserving
+domains and all four labels. Candidate over base for
+KL, KL95, JS, PPL and candidate minus base for top1, top5.
+
+```text
+gguf/weight 0.872275..1.257186 0.651695..1.329937 0.829873..1.211310 0.920668..1.161087 -0.025000..0.058333 0.000000..0.000000
+gguf/a8 0.811358..1.277362 0.564112..1.655439 0.777973..1.311675 0.898622..1.143095 -0.041667..0.075000 0.000000..0.000000
+gguf/ordered 0.932412..1.457848 0.625184..1.580283 0.874834..1.363680 0.927535..1.189668 -0.033333..0.058333 0.000000..0.000000
+weight/a8 0.809850..1.179564 0.642682..1.645776 0.830202..1.212822 0.927723..1.036095 -0.041667..0.041667 0.000000..0.000000
+a8/ordered 0.900193..1.388584 0.694596..1.955558 0.837137..1.328742 0.969579..1.096752 -0.033333..0.033333 0.000000..0.000000
+```
+
+For all 120 positions then the 102 with teacher top-two
+margin above 0.5 nat, each triple counts changed argmax,
+lost and gained teacher matches.
+
+```text
+gguf/weight 11/3/5 5/2/2
+gguf/a8 14/5/7 7/4/3
+gguf/ordered 12/3/5 5/2/2
+weight/a8 8/3/3 3/2/1
+weight/ordered 6/2/2 0/0/0
+a8/ordered 8/3/3 3/1/2
+```
+
+Mean KL by document in the frozen order, GGUF, weight,
+A8 and ordered. Boundaries at 10 and 20.
+
+```text
+0 0.11704804 0.06466857 0.08296790 0.08772676
+1 0.25594984 0.26875350 0.20695962 0.20336401
+2 0.19203354 0.17544879 0.10810087 0.14537029
+3 0.19666923 0.20105458 0.15828339 0.24198148
+4 0.05834157 0.06041381 0.06611906 0.07884454
+5 0.11476525 0.17592571 0.25971647 0.29213417
+6 0.07437506 0.08430569 0.09521687 0.09715693
+7 0.35488783 0.20932612 0.20920343 0.31975496
+8 0.09945066 0.12453547 0.09072761 0.27665130
+9 0.19481456 0.19104898 0.24904397 0.27200239
+10 0.05914730 0.11644142 0.06611108 0.05672380
+11 0.04357739 0.05152500 0.02703435 0.04782284
+12 0.07610412 0.10572437 0.08560169 0.08754995
+13 0.00556883 0.00447665 0.01180897 0.00586376
+14 0.08164412 0.06331831 0.07682687 0.05024217
+15 0.05925699 0.11366141 0.09478987 0.09856889
+16 0.00000455 0.00000657 0.00000644 0.00000726
+17 0.11318734 0.19054168 0.10966292 0.09978258
+18 0.14952301 0.17111767 0.13861756 0.14387820
+19 0.17578284 0.04071985 0.03623834 0.06812752
+20 0.04331862 0.04499817 0.06072169 0.03477003
+21 0.22749242 0.35534900 0.32929170 0.50639331
+22 0.00713289 0.04584790 0.03295954 0.03581057
+23 0.00000461 0.00000305 0.00000292 0.00000335
+24 0.00254395 0.04365288 0.02312877 0.03755328
+25 0.19669295 0.16636437 0.42221051 0.13216710
+26 0.00003199 0.00035755 0.00035752 0.00042931
+27 0.18142939 0.10817046 0.11576333 0.12844084
+28 0.01228169 0.08418470 0.01541612 0.05033842
+29 0.00404662 0.00079226 0.00108738 0.00020841
+```
+
+Physical weights alone miss KL and PPL. Adding the grouped
+A8 arithmetic brings both closer to GGUF in the aggregate,
+while missing PPL by the fixed rule. Ordered improves top1
+by two labels over GGUF but misses KL, JS and PPL. The
+Japanese PPL and the Python KL deserve separate attention.
+All five sets of intervals include the null. Even the
+single largest KL increase (document 21) contributes
+0.0092967 of the overall
+0.0167520 ordered minus GGUF gap. Keep every document.
+The four positions per document are correlated and these
+are development cases. Do not infer a universal degradation
+or select an arithmetic policy with these point values.
+Keep the short layer route gated. No native dispatch, KV
+precision, PP, TG or deployment qualification follows.
+Release the transient reference and short replay build
+after the remaining ownership and provenance checks.
+
+##### Close the short replay and release its reference
+
+At d7b819cba0c0f5efec51c3436917338184c6eb1a after publication of
+the results, the reference and short worker had no remaining
+jobs. Under the measurement lock checked the one-file
+directory, permissions, producer, matching source, live
+handles and SHA-256. An initial comparison of the entire
+stat structure stopped before removal as reading the file
+changed atime. Repeated with device, inode, mode, owner,
+link count, size, nanosecond mtime and ctime plus the
+independent digest. Removed only the 238387200 B F32 file
+and empty _9c0ugsn directory. Its score and producer
+records remain in the two comparison sections.
+
+Recovered all 47 distinct short build inputs including
+the recipe at c11194dfcbab1f608934cbad7a0621d548884c9a.
+The original manifest at fbdb9b8b3c9cb5d04abe44f03a2efefbf1625ecc
+and final controller agree. Checked the rendered sources
+and all 13 final products including 172710856 B strata,
+200241c4d6297efdde5b77f82aede190e99cf34b9777a25c70488fac4cd51157.
+Checked the live script dependencies, locks, process
+ownership and fuser. As before, the five limited-access
+session daemons predate the worker. Repeated under lock,
+removed the 182158885 B set and empty d1l8bc8l directory
+and checked j_gf9h_0 survived.
+
+Retire the eleven closed short policy and physical replay
+files. Keep the fixed-M and packed reader corrections.
+The original comparisons remain recoverable from their
+measured revisions. Keep j_gf9h_0, its dual object set
+o_bcso90 and v_oqf1bn dispatch fixture for an independent
+TG comparison with the same fitted PP. Keep G25 and the
+previously named provenance holds pending their own
+recovery. The short strategy, 1M qualification of the
+fitted path and outstanding Niko imports remain open.

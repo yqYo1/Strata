@@ -134,17 +134,19 @@ class Packed(RowScaled):
 
     def load(self, routed):
         super().load(routed)
-        layer = routed.index
+        self.bind_strip(routed.index)
+
+    def bind_strip(self, layer):
         check(np.array_equal(np.concatenate([self.signs[2048], self.signs[512]]),
                              self.table[layer]), "packed signs")
         self.stride = 3*(524288+32768)+6144+(262144 if layer>=5 else 0)
         self.gate = GATE
         self.base = 256*(layer*(3*(524288+32768)+6144)+max(layer-5,0)*262144)
 
-    def encode(self, routed, part, e):
+    def read_strip(self, layer, part, e, *, audit):
         k = 512 if part=="down" else 2048
         n = 1048576//k
-        six = k==512 and routed.index>=5
+        six = k==512 and layer>=5
         pos = self.base+int(e)*self.stride+PARTS.index(part)*self.gate
         lo = self.data[pos:pos+524288].view("<u4")
         pos += 524288
@@ -155,11 +157,17 @@ class Packed(RowScaled):
         unit = self.data[pos:pos+2*n].view("<f2").astype("f")
         check((tags>=8).all() and (unit>=2**-14).all() and np.isfinite(unit).all(), "packed metadata")
         codes = unpack(lo, hi, tags, n, k, six)
-        if part not in self.checked:
+        if audit:
             check(verify_strip(lo,hi,tags,codes,6 if six else 4), "unpacked strip")
+        return codes, unit, 6 if six else 4
+
+    def encode(self, routed, part, e):
+        first = part not in self.checked
+        codes, unit, bits = self.read_strip(routed.index, part, e, audit=first)
+        if first:
             ref, scale, _, _ = super().encode(routed,part,e)
             check(np.array_equal(codes,ref) and np.array_equal(unit,scale), "conversion mismatch")
-        return codes, unit, None, 6 if six else 4
+        return codes, unit, None, bits
 
     def tail_reference(self, routed, part, e):
         return super().encode(routed, part, e)

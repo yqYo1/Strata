@@ -16,7 +16,7 @@ import verify_full as v
 from verify_full import verify
 
 
-def intervals(data, reference):
+def intervals(data, reference, candidate="layer"):
     # One shared resampling plan. The four labels in a document travel together.
     rng = torch.Generator().manual_seed(224814)
     selected = torch.cat([torch.randint(10, (10000, 10), generator=rng) + 10 * i for i in range(3)], 1)
@@ -26,7 +26,7 @@ def intervals(data, reference):
         kl, js, top1, top5, nll = rows.mean(1).T
         return torch.stack([kl, rows[:, :, 0].quantile(0.95, dim=1), js, nll.exp(), top1, top5])
 
-    baseline, layer = metrics(reference), metrics("layer")
+    baseline, layer = metrics(reference), metrics(candidate)
     verify(torch.all(baseline[:4] > 0), "undefined ratio")
     comparison = torch.cat([layer[:4] / baseline[:4], layer[4:] - baseline[4:]])
     names = ("kl_ratio", "kl95_ratio", "js_ratio", "ppl_ratio", "top1_gap", "top5_gap")
@@ -34,10 +34,40 @@ def intervals(data, reference):
     return dict(zip(names, limits.tolist(), strict=True))
 
 
+def causal_cases(docs):
+    # Exclude the fourth label from the decoder input. Position n-1 predicts
+    # the first label, position n+2 predicts the last after three forced IDs.
+    cases = []
+    for c in docs:
+        n = len(c["ids"])
+        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and c["span"] < n <= 2304, "document")
+        tokens = torch.tensor(c["ids"] + c["labels"][:-1]).view(1, -1)
+        cases.append((tokens, tuple(range(n - 1, n + 3)), c["path"]))
+
+    # Test future-only mutations for each causal row, on both references.
+    # For the last row there is no further input, so compare two equally
+    # extended copies. A shape change itself can change reduction order.
+    probes = []
+    for idx in (1, 15, 29):
+        tokens, rows, name = cases[idx]
+        for j, row in enumerate(rows):
+            src, base = idx, tokens
+            if j == 3:
+                src = len(cases)
+                base = torch.cat([tokens, torch.tensor([[1729]])], dim=1)
+                cases.append((base, rows, name + "-sentinel"))
+            other = base.clone()
+            other[:, row + 1 :] = (base[:, row + 1 :] + 37) % 248000
+            verify(not torch.equal(base, other), "future perturbation missing")
+            probes.append((idx, j, src, len(cases)))
+            cases.append((other, rows, name + "-future-" + str(j)))
+    return cases, probes
+
+
 def score():
     teacher.v = v
     teacher.guard()
-    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py"):
+    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py", "suffix_experts.py"):
         import subprocess
 
         path = HERE / name
@@ -50,6 +80,9 @@ def score():
         )
     raw = sys.stdin.buffer.read()
     verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
+    if os.environ.get("ROW_CHECK_PATHS") == "1":
+        verify(os.environ["ROW_PACKET_SHA"] == "096c5a183867386fb20cfcbd2acb3e46d354c4f2488960f64c050aaf3902bafe",
+               "same native scores and launch evidence as the interrupted comparison")
     wire, index, blob = raw.split(b"\n", 2)
     verify(hashlib.sha256(wire).hexdigest() == os.environ["ROW_INPUT_SHA"], "fixture")
     docs = json.loads(wire)
@@ -78,37 +111,19 @@ def score():
                         hashlib.sha256(row).hexdigest(),
                     ]
                 )
-            verify(ledger[key] == [arm, i, marks], ("row alignment", arm, i))
+            expected = [arm, i, marks]
+            if os.environ.get("ROW_CHECK_PATHS") == "1":
+                start = doc["resume"]
+                end = start + doc["span"]
+                paths = [[start, end, "layer" if arm else "verify"],
+                         [end, len(doc["ids"]) - 1, "verify"]]
+                expected.append([paths, arm, 1024 if arm else 0])
+            verify(ledger[key] == expected, ("row alignment and dispatch", arm, i))
     native = torch.frombuffer(bytearray(blob), dtype=torch.float32).view(2, 30, 4, 248320)
     verify(torch.isfinite(native).all(), "native values")
     del raw, blob
 
-    # Exclude the fourth label from the decoder input. Position n-1 predicts
-    # the first label, position n+2 predicts the last after three forced IDs.
-    cases = []
-    for c in docs:
-        n = len(c["ids"])
-        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and n > c["span"], "document")
-        tokens = torch.tensor(c["ids"] + c["labels"][:-1]).view(1, -1)
-        cases.append((tokens, tuple(range(n - 1, n + 3)), c["path"]))
-
-    # Test future-only mutations for each causal row, on both references.
-    # For the last row there is no further input, so compare two equally
-    # extended copies. A shape change itself can change reduction order.
-    probes = []
-    for idx in (1, 15, 29):
-        tokens, rows, name = cases[idx]
-        for j, row in enumerate(rows):
-            src, base = idx, tokens
-            if j == 3:
-                src = len(cases)
-                base = torch.cat([tokens, torch.tensor([[1729]])], dim=1)
-                cases.append((base, rows, name + "-sentinel"))
-            other = base.clone()
-            other[:, row + 1 :] = (base[:, row + 1 :] + 37) % 248000
-            verify(not torch.equal(base, other), "future perturbation missing")
-            probes.append((idx, j, src, len(cases)))
-            cases.append((other, rows, name + "-future-" + str(j)))
+    cases, probes = causal_cases(docs)
 
     started = time.monotonic()
     complete = []
@@ -140,7 +155,18 @@ def score():
 
     progress("start")
     stamps, cfg = teacher.references()
-    pairs = teacher.predict(Observed(), cfg, cases, compare_prefix=False)
+    verify(v.digest(Path(teacher.hf.create_compression_mask.__code__.co_filename)) ==
+           "895d12a9c84700b7b1b9c85808630e412f3b4cd30421cd67d5c44d2dc591604a", "mask source")
+    from suffix_experts import PrefixAudit
+
+    audit = PrefixAudit(cases, probes)
+    previous = teacher.Routed
+    try:
+        teacher.Routed = audit.bind()
+        pairs = teacher.predict(Observed(), cfg, cases, compare_prefix=False)
+    finally:
+        teacher.Routed = previous
+    audit.finish()
     progress("done")
     verify(complete == list(range(40)), "decoder coverage")
     teacher.finish(stamps)
@@ -159,6 +185,7 @@ def score():
         for key, current in zip(results, (bf, gguf, *native[:, i]), strict=True):
             results[key].append(measures(bf, current, truth))
         first = bf.topk(2).values
+        print("native max abs", i, (native[0, i] - native[1, i]).abs().max().item(), flush=True)
         margin = first[:, 0] - first[:, 1]
         print(
             "position",
@@ -179,6 +206,8 @@ def score():
     ):
         table = {key: summarize(observed[index]) for key, observed in data.items()}
         print("quality", label, json.dumps(table), flush=True)
+        verify(all(x["count"] == (120 if label == "all" else 40)
+                   for x in table.values()), "quality coverage")
         for ref in ("gguf", "verify"):
             test = gates(table[ref], table["layer"])
             print("gates", label, ref, json.dumps(test), flush=True)
