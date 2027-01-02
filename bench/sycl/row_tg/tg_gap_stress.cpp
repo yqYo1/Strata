@@ -11,8 +11,25 @@ namespace cpu = strata::kernels::cpu;
 namespace tg = cpu::tg_gap;
 
 namespace {
-void require(bool test) {
-    if(!test) throw std::runtime_error("TG gap stress");
+void require_at(bool test,int line) {
+    if(!test) {
+        std::fprintf(stderr,"TG stress condition line %d\n",line);
+        throw std::runtime_error("TG gap stress");
+    }
+}
+#define require(test) require_at((test), __LINE__)
+
+struct HostPin {
+    cpu::ThreadAffinity prior=cpu::pin_current_thread(0);
+    HostPin() { require(prior.valid && sched_getcpu()==0); }
+    ~HostPin() { cpu::restore_thread_affinity(prior); }
+};
+
+cpu_set_t allowed() {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    require(sched_getaffinity(0,sizeof(set),&set)==0);
+    return set;
 }
 
 struct Targets {
@@ -37,8 +54,8 @@ struct Targets {
 
 void trial(int pass) {
     cpu::ExpertPool pool(0,true,true,cpu::PoolAffinity::All);
-    (void)cpu::pin_current_thread(0);
-    require(pool.workers()==5 && pool.host_works() && sched_getcpu()==0);
+    HostPin pin;
+    require(pool.workers()==5 && pool.host_works());
     Targets target;
     tg::Record ok;
     for(int i=0;i<2048;++i) {
@@ -80,8 +97,24 @@ void trial(int pass) {
 
 int main() {
     try {
-        trial(0);
-        trial(1);
+        const auto before=allowed();
+        require(CPU_COUNT(&before)>=6);
+        for(int i=0;i<2;++i) {
+            trial(i);
+            const auto after=allowed();
+            require(CPU_EQUAL(&before,&after));
+        }
+        {
+            HostPin pin;
+            const auto restricted=allowed();
+            require(CPU_COUNT(&restricted)==1 && CPU_ISSET(0,&restricted));
+            cpu::ExpertPool limited(0,true,true,cpu::PoolAffinity::All);
+            std::printf("restricted %d %d %d\n",CPU_COUNT(&before),CPU_COUNT(&restricted),
+                        limited.workers());
+            require(limited.workers()!=5);
+        }
+        const auto after=allowed();
+        require(CPU_EQUAL(&before,&after));
         std::puts("TG gap stress PASS");
     } catch(const std::exception& e) {
         std::fprintf(stderr,"%s\n", e.what());
