@@ -175,7 +175,45 @@ static void masks(sycl::queue& q,int t) {
         for (auto y:out) y->fill(0xff);
         q.ext_oneapi_graph(ready);
         q.wait_and_throw();
-        for (auto y:out) y->same(ref,0xff);
+        std::array<std::vector<float>,4> actual;
+        for (int m=0;m<4;++m) actual[m]=out[m]->read(0xff);
+        bool ok=true;
+        for (int m=0;m<4;++m) {
+            auto bits=[](float x){return std::bit_cast<Word>(x);};
+            int first=-1, diff=0, z=0, split=0, wide=0, vs_base=0, nan_rows=0;
+            for (int i=0;i<n;++i) {
+                auto got=actual[m][i];
+                vs_base+=bits(got)!=bits(actual[0][i]);
+                if (bits(got)==bits(ref[i])) continue;
+                if (first<0) first=i;
+                ++diff;
+                z+=got==0.f && ref[i]==0.f;
+                nan_rows+=!std::isfinite(got);
+                float a=0.f, b=0.f;
+                for (int e=0;e<8;++e) {
+                    int r=i/N*8+e, j=r*N+i%N;
+                    float y=std::isnan(hv[j])?hy[j]:0.f+hv[j];
+                    volatile float term=y*hw[r];
+                    a=e?a+term:term;
+                    b=e?float(std::fma(double(y),double(hw[r]),double(b))):term;
+                }
+                split+=bits(a+sh[i])==bits(got);
+                wide+=bits(b+sh[i])==bits(got);
+            }
+            if (diff) {
+                ok=false;
+                std::printf("JOINFAIL %d %d %d %d %d %d %d %d %d %d %d %08x %08x %08x %08x\n",
+                    t,v,cnt,m,diff,z,split,wide,vs_base,nan_rows,first,bits(ref[first]),
+                    bits(actual[0][first]),bits(actual[m][first]),bits(sh[first]));
+                std::printf("JOININPUT %d",m);
+                for(int e=0;e<8;++e) {
+                    int r=first/N*8+e, j=r*N+first%N;
+                    std::printf(" %08x/%08x/%08x",bits(hv[j]),bits(hy[j]),bits(hw[r]));
+                }
+                std::puts("");
+            }
+        }
+        require(ok,"mask output");
     }
     int covered=int(std::count(seen.begin(),seen.end(),true));
     require(t!=8 || covered==256,"mask coverage");

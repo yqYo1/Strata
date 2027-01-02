@@ -78210,3 +78210,25 @@ variants by the median paired cost over all 24. Compare
 incremental effects by the same criterion. No inference
 change without separately qualified full-model results.
 Retire the test on rejection or after its named follow-up.
+
+##### Locate the first contiguous join mismatch
+
+24c8143229cc6d64042765e42c7863a72a5b8c66 built
+22cd3be9887bb10822312241bc066f76457a4d97d0c7f28acee3d5ecbd8bbe4e
+2469320
+43e978222c6941f7032a64876868784855c164196990679c72d40f69db9ce7b9.
+Trace stopped with result mismatch (exit 1), no clean sample.
+No kernel fault was reported. Private build retired. The
+truncated failure log did not identify a mode or element.
+Do not assume a candidate error or the sign of a zero.
+
+Repeat the same comparison and gates with failure attribution
+only. Read the existing outputs before rejecting the first
+failing mask batch. Report width, replay, count, mode, mismatch
+and signed-zero counts, matches among differences against
+rounded products and a double-FMA diagnostic, differences vs
+original, nonfinite count, first index, reference/original/
+actual/shared words and each hit/miss/weight. Use the double
+calculation as a secondary check. No graph or math
+change. Stop at the same boundary. No speed eligibility
+until the mismatch is understood.

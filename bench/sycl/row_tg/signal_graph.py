@@ -140,6 +140,9 @@ def trial():
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                 check(len(p.stdout) < 32 << 20, "transcript")
                 if p.returncode:
+                    for line in p.stdout.splitlines():
+                        if line.startswith(("proof ", "JOINFAIL ", "JOININPUT ", "TG signal fixture")):
+                            print(line, flush=True)
                     print(p.stdout[-2048:], flush=True)
                 check(p.returncode == 0, "execution")
             finally:
