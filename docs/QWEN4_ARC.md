@@ -83627,3 +83627,84 @@ source or safety violation. Run the synthetic checks
 first. Preserve the 64 MiB private log and file limits.
 11800 s alarm, 12400 s outer. A matching series does
 not establish a fix or reopen the speed gate.
+
+##### Twenty observed controls agree but do not explain the changed reply
+
+step_witness.py at 0fbccc059f0afd033cef3a565d8007793f83a430.
+January 2 18:00:46 to 18:36:35 UTC. Exit 0, including
+final guards and kernel journal. Four workers -1 -2 -2
+-1 each had 1261 MiB free at admission. All processed
+five cold Japanese prompts with four 35-token primers
+(0 reused, 8 generated, 3/5 draft tokens). Each recorded
+nine passes, 11262 generated IDs, 206400 layer visits
+and five full mixer reports. Every target matched the
+original 2246, 608, 1224/2002 and reference text digests
+in step_witness.py. No recurrence of 4601.
+
+For each response all 1023 TG widths, generated IDs,
+16-byte thought blocks, 30 PP tags, route and published
+activation comparisons passed. Out of the 80 suffix
+and T1 layer positions, 79 published X on both sides
+in every comparison. Residency differed from the first
+stream at the start of the suffix after primers. Changed
+placement alone was insufficient to change the output
+here. SHA256 of comma-separated initial IDs, PP GDN
+tags, three-row PP and T1 logical routes, then the
+two layer expert ID hash sequences
+
+    7ae0a44ad09d8a8b0e562d6800b8bbda0494f6571aea22a1a658887c4177cfaa
+    668090a458b9d7483da8218f965330d691106f673ce220cb575f65974ec20b8d
+    133f0d36010c2e4e7839b5e6cffade51442459d20ad03c9afdf718c7da8d01de
+    429dc1406dbf1f1c400fc0c02d78e80069562850fae545886d863a6105c5b8d4
+    db7f8a6ac25483be0217d3d05f5b92dbb9d8e0fd892b7c6118364b3b5e173a88
+    c608bca7196e06aae5fcdeea98b13364d0965c0b2ac6bf6e56d39f4b5bc5a1d0
+
+Per worker and zero-based target, PP wall/process CPU,
+refill and gap wall, TG wall/process CPU in us, TG
+switches (voluntary and involuntary), clock ns, request
+process, other busy estimate, busy and total system ticks
+at 100 Hz. Includes instrumentation. No throughput claim.
+
+    1 0 15691237 15892910 3 104 53251020 314688642 2812 34890 15259 33060 15110 48170 81294
+    1 1 15744673 15839976 2 103 47817903 283658715 1998 32811 11662 29950 13426 43376 74895
+    1 2 15138347 15212076 3 102 48363495 286829745 2043 31366 16802 30205 13206 43411 74845
+    1 3 15755348 15955254 2 93 48375597 287028041 2196 32545 12313 30299 13513 43812 75615
+    1 4 15843722 15988683 3 250 48219850 285691259 2162 32459 13555 30170 13840 44010 75465
+    2 0 15544518 15699516 4 93 54584578 321538843 2657 37643 18846 33725 17207 50932 82723
+    2 1 15218708 15333077 3 108 48955151 290065214 2109 34647 13686 30540 15072 45612 75609
+    2 2 15773323 16015652 2 101 49639360 293138362 2248 34120 14168 30916 15167 46083 77023
+    2 3 15238421 15385615 4 118 49431935 291677845 1950 35831 16150 30707 15861 46568 76213
+    2 4 15222081 15306726 4 106 49745251 293456637 2101 35189 14779 30878 16331 47209 76552
+    3 0 15858781 15983628 2 85 54251942 320490008 2506 36345 14036 33646 17364 51010 82895
+    3 1 16006461 16309770 3 124 49619252 292721283 2203 36195 15260 30904 16721 47625 77280
+    3 2 15470464 15722579 3 109 48119445 285026553 2066 32760 13365 30075 14194 44269 75004
+    3 3 15637967 15689143 3 106 48745975 288476996 2051 32780 13745 30418 14452 44870 75890
+    3 4 15510978 15680412 3 132 48645798 287744993 2147 32664 14338 30343 14315 44658 75592
+    4 0 16067138 16287234 3 106 52775994 312301828 2700 34287 15681 32859 15050 47909 81141
+    4 1 15053223 15102420 2 92 48485274 286777208 2195 33980 13917 30188 14035 44223 74932
+    4 2 15392413 15506105 4 115 49038257 289945616 2244 33713 14678 30546 14869 45415 75881
+    4 3 15574372 15586519 3 119 48786415 289087624 2074 32149 15881 30468 13667 44135 75890
+    4 4 15134892 15208692 4 120 47798044 283312486 2170 31786 14900 29854 13177 43031 74148
+
+##### Control timing sensitivity without per-layer tracing
+
+Run step_light.py with the same workers, guard chain,
+budgets, five cold reads, primers and API inputs. Order
+(old,0), (inactive,0), (inactive,1), (old,1) and exact
+reverse. First cases remain distinct from cold re-reads.
+Both drop the token markers, layer file, detailed routes
+and native input digest to restore the service call path.
+Mode 0 is the original timing configuration. Mode 1
+keeps only the PP GDN endpoint tags among the extra
+observers. Use the exact render, full read, budget,
+policy and reply checks from the last run. Compare
+all 40 replies to the text and draft reference and
+all 20 tag observations to the PP digest above.
+A first different 16-byte block only bounds the first
+byte difference. No first-layer attribution without
+a positive observation. Preserve complete discrepancies
+and fail the final gate for any difference. Stop at the
+first infrastructure, resource, validation, alignment,
+driver or source error. 14800 s internal, 15400 s outer.
+Diagnostic only. No replacements for the speed screen.
+Review the step worker for retirement at closure.
