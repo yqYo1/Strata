@@ -77429,3 +77429,76 @@ extend only the diagnostic FD capture limit from 48 to
 256 scored rows per request (201 expected). Analysis of
 raw scores, state, coverage and clean HTTP timings will
 use a separately committed controller and plan.
+
+##### TG paired projections on two real requests
+
+Pin the seven products of 062b7baf739fe7ad43a08a39e6aab3350ca19dea
+in grid_proof.py as the sole paired worker, 5t15rmc1.
+Executable 173069792 B, SHA256
+09ab3ca8c4fc97a3ef382b2cc4a9d2fb7134b75271f7c78359c790ba0fb8f6ca.
+Compilation and relink succeeded with warnings. Use j_gf9h_0 as OLD,
+the independently linked fitted worker. The aim is to remove
+critical path time from serial verification without changing
+the input, its cost, the math or the DFlash2 policy.
+
+Use grid_proof.py with a 7800 second alarm, exclusive lock,
+UR checks and no concurrent GPU workload. First test detection of
+missing, corrupted, duplicate and incorrect-pair traces. Use
+the same options as the previous fitted comparison. Run 23
+fresh workers in the following order.
+
+- Short input. Seven requests on each of OLD, 5 with audit and
+  5 without. Compare the exact raw logit row digests, tokens,
+  state, route and widths. Include short PP after wider TG.
+- Cold 32769 with GEN128, followed by short PP widths 3,1,2,4
+  each with GEN1. Run OLD, -1, 0, audited 1..5, unaudited 5..1.
+  Require the original state and GDN, handoff, coverage, tokens,
+  50 TG windows of widths 1..8 with histogram 2/16/6/8/7/1/4/6
+  and identical subsequent prompt results and routes. For
+  every audited window check all 128 stripes on each targeted
+  output against the guarded copy and linked reference. Require
+  successful guard checks including unused rows and the expected
+  count of visits. Enforce graph separation and per-width pair
+  counts on every split worker.
+- Repeat the full sequence with just the raw score observer
+  on -1, 0, 1, 2, 3, 4, 5. Check all 201 cold verifier rows
+  including rejected rows and all four follow-up rows of
+  248320 FP32 scores. Compare each row's SHA256 to -1, all
+  state and output records to OLD. Do not infer speed from
+  validation. Stop at the first missing or failed check.
+
+Only on complete success continue with grid_pair.py and a
+25800 second alarm. Use the same fitted HTTP entrypoint and
+settings on every task. Original row-v1 with 2018 slots,
+1M, resident 20480 NVFP4, DFlash2 8 with 0.4, automatic
+exchange and late FIFO 600, PP history 0, BCS2, GDN2,
+QSA5, SHIFT5, TC2048, W32765, MID2, MIX3. Automatic prompt
+cache 2, limits 262144 thought and 131072 answer within
+context. Each fresh worker must finish both requests,
+first reading 32769 then reusing 32765. No shadow operators,
+poison, profiler, logit FD or routing trace. Require expected
+IDs, counts, acceptance, graph coverage, lease totals and
+no error or stall. Apply a strict per-turn clock cost below
+0.1 percent of each of PP and TG. Keep client TTFT, wall
+time, native phase and process CPU clocks, handoff and
+scheduler pressure. Stop on invalid sample, timeout, fault
+or missing postflight without replacements.
+
+A = -1 0 1 2 3 4 5. B = 4 1 5 0 3 -1 2.
+Summary A, Japanese reverse A, Japanese A, summary reverse A,
+Japanese B, summary reverse B, summary B, Japanese reverse B.
+Four independent processes per mode per task, eight requests.
+Pair by task, block and turn. Compare 0 vs -1 for split
+overhead, 1 vs 0 and -1 for dynamic replacement. Compare
+2,3,4,5 individually with -1, 0 and 1. Also test 4 vs
+2 and 3 to distinguish static width, shared gate/up pairing
+and their interaction. Compare 5 vs 4 to isolate T4 K/V
+pairing. Require faster mean TG time across both turns and
+at least six of eight paired TG wins on each task for a
+contrast. Hold a contrast if PP, TG or TTFT increases in
+mean and in at least three of four pairs on any task and
+turn. Report smaller adverse differences too. Each candidate
+2..5 must pass all its direct contrasts. Also require 4 to
+advance before 5. Retain all outcomes. Judge PP 2500 and
+TG 150 separately and require the Pi group, RESTORE,
+physical depth and compatibility before adoption.
