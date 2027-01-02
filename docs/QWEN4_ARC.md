@@ -82050,3 +82050,75 @@ and involuntary switches, minor and major faults.
     663788175/646390789/681157945/682784174/664061949/676784499/682842945/4012851/1971/0/301/0/0 612077612/614433938/624586988/625913156/617882117/625447130/625843293/3720180/31/0/192/0/0 642365417/668568573/676635815/643372839/670900375/673224224/680733539/3973953/997/0/295/0/0 654743121/669036121/670483562/655539256/668672624/659222605/671850483/3977569/12/0/228/0/0 630318788/647795095/648296233/640308343/651688568/635671565/651843017/3850984/2976/0/286/0/0 646701792/680653940/686498400/677974697/679392507/680709220/689071498/4038854/12934/0/307/0/0 615208268/659446155/651326995/659988616/658124339/659652314/659608100/3899645/3982/0/221/0/0 667323626/672561067/671814623/645929415/662979478/668203396/678348052/3987669/1002/0/332/0/0
     641513560/634867883/645572636/646656361/625951277/635954398/647078267/3828437/1965/0/254/0/0 642096187/657301905/648558214/609394519/654468022/655264241/657557554/3865045/1988/0/276/0/0 643345909/653523716/651511194/648762025/653555438/638186310/653369037/3885756/2993/0/267/0/0 686301468/690476332/684857379/642316963/686522894/672222635/691445452/4059510/3039/0/268/0/0 648986448/646412326/650265503/649258915/645504236/617996571/651221459/3856350/2024/0/300/0/0 629901163/649298621/643389377/632132783/646336602/636505738/650263297/3829582/7933/0/288/0/0 666053772/683251331/676666371/688078992/688807953/678040150/690484516/4080772/0/0/225/0/0 555513595/570726843/569721086/567599823/570982115/564613419/570848982/3398029/1012/0/224/0/0
     529077124/535740362/540021934/531011828/540846354/540878604/540809180/3214386/3024/0/216/0/0 516776474/524464829/525225811/525998351/525978894/522401179/526005471/3140723/69/0/136/0/0 598826986/625706315/624841682/588417520/623671451/618991821/625557836/3679277/1051/0/275/0/0 632684110/602180012/609467361/574944155/591583568/608519185/647569651/3616298/3028/8/210/0/0 616976263/609978361/640412266/594607686/631362647/619810871/651034757/3711064/1959/4/327/0/0 513616902/524908260/524269110/524983071/524984334/524991006/525179357/3136568/1068/0/110/0/0 629039784/660305010/654802852/657503902/652150346/653664386/660997904/3904316/3027/0/320/0/0 656291559/654887682/679171612/682826403/682519296/682467960/682442412/4035126/2988/0/256/0/0
+
+##### Join the last partial CPU wave within one TG dispatch
+
+Use the TGJ1 recording from 91dd1696a8. Work in chronological
+order at all 40 layer boundaries in all 3858 windows. Only
+the CPU worker cost is tested. Use the recorded CPU jobs and
+row order, synthetic finite activations as in c0b29cce7c,
+the actual 19,524,485,120 byte overlay, G25 build and host
+placement. No delay to simulate GPU work. No wall or traffic
+projection from this replay to concurrent generation. In
+particular the empty groups exercise route construction and
+skip the host pool.
+
+The groups with 4 or more CPU experts account for
+66.6 to 85.8 percent of requested weight bytes. With one
+job per pair of rows and full waves of six, each turn has
+3142 to 7235 layer calls with one to three tasks left after
+a full wave. A global wait before Down exposes late whole
+jobs and stalls ready experts. Revisit 2dc0782e41's pair
+split and second-phase tail scheduling as independent
+controls. Measure a single dispatch for the latter. Based
+on the fork's engine_host, c0b29cce7c replay and
+2dc0782e41 tg_pool.inc. Checked the monotone range claims
+and per-expert ready pattern against the original MIT
+Niko1221/Strata 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+engine/src/kernels/cpu/pool.cpp (unmodified, hash checked).
+No changes in production, PP, the pool, placement, weights,
+inputs, arithmetic, or the native GPU path.
+
+In the generated host unit call the test policy only from
+a scoped TG replay. For count above three, mode 0 retains
+whole jobs. Bit 1 caps a task at two tokens. Bit 2 splits
+only an incomplete suffix of 1..3 jobs after full waves
+over six Gate/Up and six Down column tasks. Bit 4 requires
+bit 2 and joins those dispatches. Use one completion count
+per expert, updated even on producer failure. Claim all
+producers before any consumer can be claimed. The last
+Down task still completes before the caller returns.
+No additional waiting on unclaimed work.
+
+Run /usr/bin/python3 -IB bench/sycl/row_tg/wave_replay.py
+and the published revision once under the same lock
+and build controls, 21000 s outer and 9300 s per process.
+Check rendered code, source, pool, link inputs and asset
+identities. Check every finite CPU row bit for bit with
+the unmodified path, all unused rows and guards, poison
+partial hidden tiles and output buffers and verify every exercised branch count
+against a separate Python decoder, including every timed
+sample. Validate CPU affinity and six threads. Each
+independent process visits Summary then Japanese, cold
+then reused assignments per task, proof first per turn.
+A separate progress descriptor records completion of
+proof and timing between groups. Six modes 0 1 2 3 6 7 ordered by cyclic shifts of
+0 1 5 2 4 3 in index space, six rows per turn, columns
+reversed in process two. Measure by monotonic raw ns
+including policy entry and exit. Time gate 10 ms or more,
+two clock probes below 0.1 percent, no major timed faults.
+Keep process user/system us, switches, faults and deltas
+for schedstat CPU and runnable queue ns on all six cores.
+They include spinning and slight probe overhang. No
+sample replacement. Stop on any verification failure.
+
+Require positive paired median savings in both processes
+and at least 8/12 wins on each of the four streams against
+each required parent. Compare 1 and 2 to 0, 3 to 0/1/2,
+6 to 0/2 and 7 to 0/1/3/6. Require a win over the original
+two-stage dispatch to advance a join. Select the largest
+sum of per-stream pooled median savings over baseline,
+ties to lower mode. Else retain 0. No inference adoption
+from this test. Revisit the recording at closure, keep it
+only for a named outstanding schedule comparison. Temporary
+objects and binary are removed on exit.
