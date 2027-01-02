@@ -79661,3 +79661,40 @@ input rows and inactive slots, state, prompt handoff
 and clean raw logits in a separate committed plan
 pinning the resulting binary. No server launch on a
 failed build.
+
+##### Require serial model parity for the TG input trial
+
+Build 4d5bd2c7c7 at /tmp/strata-row-inputverify-_s9a6nx8. Verified executable 172832600 bytes,
+SHA256 9cb7784635eed383bb044f7fb05517001401b00dd0ef26f312a710e8f2acb5e9.
+Its seven products
+and the complete source recipe are checked by input_proof.py.
+Entrypoint as for input_build.py above with the proof at the
+new published revision, STRATA_ROW_INPUT_WORKER pointing to
+that directory and outer timeout 8400 s. Same original
+Unbound row-v1, INT8 row activations, NVFP4 KV, 1M,
+cache 2, DFlash2, automatic placement control and fitted
+PP. Greedy fixed-length requests are correctness probes only.
+No clean rates, long-generation or model qualification here.
+
+Run in independent processes. First test seven short
+requests on the retained fitted link (-2), the new combination
+with transform checks, then the combination without them.
+Require identical raw logits, token IDs, state, routes and
+widths across fresh and reused captures. Then cold 32769
+with GEN 128 and eight short re-entries in the same process
+(PP widths 3,1,2,4,5,6,7,8). Order -2 / -1 shared /
+0 split / checked 1,2,3 / unchecked 3,2,1. Require
+the known GDN and prompt, target state, route, placement,
+exchange and width gates. Both graph families must exercise
+all eight widths on split runs. Require the audit for
+each active mask to compare all 40 layers on every selected
+window, including guard slots. Reject malformed diagnostics.
+
+Then -1,0,1,2,3 unchecked with raw scores. Require all
+209 rows, each 248320 FP32 words including unaccepted
+draft positions and the eight generation re-entries, equal
+to shared on the same link, plus the earlier state and
+routing checks against the retained worker. Stop at the
+first failure, no substitution or timing inference. Only a
+pass opens a separate matched timing plan. Keep the input
+build for that decision or a bounded diagnosis.
