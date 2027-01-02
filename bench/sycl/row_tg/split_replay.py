@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from statistics import median
 from struct import unpack_from
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,9 @@ JOBS = "36ba4ebf5a0ee346a2b7c081c4b305cd63b83145c2a53ab5aed6d5b7ef3c151b"
 def inputs():
     for path in (HERE/"split_replay.py", HERE/"split_replay.cpp", HERE/"split_projection.hpp",
                  HERE/"split_dispatch.py", HERE.parent/"row_cpu/decode_down.hpp",
+                 CPU/"engine_host.cpp", CPU/"engine_host.hpp", CPU/"overlay_layout.hpp",
+                 ROOT/"include/strata/sycl/qwen4_row_layout.hpp",
+                 ROOT/"include/strata/sycl/qwen4_row_handoff.hpp",
                  ROOT/"include/strata/sycl/qwen4_row_decode.hpp", ROOT/"docs/QWEN4_ARC.md"):
         check(path.read_bytes() == git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}"), path.name)
     git(ROOT,"merge-base","--is-ancestor",CONTROL,sys.argv[1])
@@ -38,7 +42,20 @@ def inputs():
     check(git(ROOT, "show", f"{CONTROL}:{observer}") == (ROOT/observer).read_bytes(), "observer")
     check(digest(SOURCE/"engine/sycl/include/strata/core/window_jobs.hpp") == JOBS, "grouping")
     check(ROUTES.is_file() and not ROUTES.is_symlink() and digest(ROUTES) == SIGNATURE, "routes")
-    _, host, link = basis.inputs()
+    device, link = basis.inputs()
+    # The device comparison has no host compiler inputs of its own. Use
+    # the exact pool command and Zen 3 flags from the 4a7c7895e5 replay.
+    commands = subprocess.check_output(["/usr/bin/ninja", "-t", "commands", "strata"],
+                                       cwd=BUILD, timeout=30).splitlines(keepends=True)
+    line, = (s for s in commands if s.endswith(b"/pool.cpp\n"))
+    check(sha256(line).hexdigest() == "cc4d67671b232a0fc30f3d086b33c9b608dfda7c9a49d1ec400337908df6dddf",
+          "pool compile command")
+    args = shlex.split(line.decode())
+    cpu = args[:args.index("-MD")]
+    check(cpu[0] == device[0] and "-cl-fp32-correctly-rounded-divide-sqrt" in " ".join(link),
+          "host compiler and device flags")
+    host = [cpu[0], *(x for x in cpu if x.startswith(("-I", "-D"))),
+            "-O3", "-std=c++20", "-march=znver3", "-fp-model=precise", "-ffp-contract=off", "-pthread"]
     check(sys.flags.optimize == 0, "renderer assertions")
     text = render((CPU/"engine_host.cpp").read_text())
     return host + ["-iquote",str(CPU),"-iquote",str(HERE)],link,text

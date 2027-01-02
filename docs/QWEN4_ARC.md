@@ -81630,3 +81630,18 @@ eventually service comparison. Stop on verification
 failure. Retire the temporary binary and objects at
 exit. Retain the route fixture for the whole schedule
 comparison independent of this result.
+
+##### Split replay stopped before compilation
+
+9a5d0fa9853491f0ecd5b50ac13aee0d8852ce94 at 09:37:05
+UTC on January 2 returned 1 from inputs. The private
+4a7c7895e5 signal graph helper used to return a third
+build argument list for its host code. The current
+helper returns the device flags and link line only.
+No product, no measurement. Retain the two checks
+there. Validate the original pool command independently
+against the same 4a7c7895e5 digest and derive the CPU
+arguments from that line as before. Check the rendered
+worker dependencies explicitly. Repeat from the start
+under the new published revision with unchanged work,
+order, parity, duration and timing gates.
