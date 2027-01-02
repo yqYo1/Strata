@@ -77951,3 +77951,31 @@ service and host-to-device communication at the same
 frequencies. Keep the same fitted service, its verifier
 and the joint monitor through that comparison. No change
 to the earlier TG or PP decisions.
+
+##### January bandwidth control on the fitted workstation
+
+The cold fitted audit at 398aca6d24 lost about 6.78 ms per
+verification window before the next host notification, compared
+with the earlier 906-window control. PP also slowed. The external
+AMD to Intel link at 02:02.0 and 03:00.0 still reads 16 GT/s
+x4. The 04:01.0 and 05:00.0 internal readings of 2.5 GT/s x1
+cannot explain the measured transfer rates. Test the transfer
+path before assigning a cost to wait kernels or arithmetic.
+
+Rebuild Main's ordinary USM control and driver exactly from
+9d46e058531870e2c6422f82307cb6edc3ee9b0c above. The component,
+queue order, memory bounds, CPU clocks, warmups, Python guards,
+runtime keys, time limits, stop rules and two independent timed
+orders under Normal USM are unchanged. Use the same isolated
+controller with the new published revision, 1200 s outside.
+Read both external links just before and after execution. Compare
+each median against the corresponding original process. Flag a
+direction if both are down over 10 percent, keep the separate
+5.832 GB/s recovery test for the BCS and report the full ratios
+even if mixed. Payload divided by elapsed time measures effective
+copy rate. For arm 4, read plus write demand is twice the payload.
+No model rerun, cache change or promotion. A slower host transfer
+could increase PP refill or the cost of routing. This cannot time
+a device to CPU flag round trip. If ordinary rates do not explain
+the shift, isolate graph service and host handoff separately.
+Retire the executable and restored pair after checking its receipt.
