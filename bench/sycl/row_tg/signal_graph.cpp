@@ -1,15 +1,14 @@
-// Isolated serial verification transfers for the fitted B570 worker.
+// Isolate the TG activation transform in the fitted B570 worker.
 #include "strata/core/window_wait.hpp"
 #include "strata/kernels/elementwise.hpp"
 #include "strata/sycl_doorbell.hpp"
+#include "tg_transform.hpp"
 #include <algorithm>
 #include <bit>
-#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
-#include <immintrin.h>
 #include <stdexcept>
 #include <string>
 #include <sycl/ext/oneapi/experimental/graph.hpp>
@@ -24,6 +23,7 @@ void decode_combine_mixed8(const float*, const float*, const int32_t*, const int
 }
 namespace sx = sycl::ext::oneapi::experimental;
 namespace native = strata::kernels;
+extern "C" void tg_host_input(const float*,const float*,int8_t*,float*);
 namespace row_tg::signal_test {
 static void require(bool ok, const char* why) {
     if (!ok) throw std::runtime_error(why);
@@ -42,7 +42,7 @@ struct Stamp {
 
 using Graph = sx::command_graph<sx::graph_state::executable>;
 
-constexpr int N = 2048, Depth = 40, Repeats = 16;
+constexpr int N = 2048, Depth = 40, Repeats = 64;
 constexpr int Guard = 16;
 using Word = uint32_t;
 
@@ -109,31 +109,45 @@ struct Trial {
     sycl::queue& q;
     const int depth, t, n, k;
     const size_t moves, values;
-    Buffer<float> x, shared, weights, gpu, local_y, host_y, local_x, host_x, out;
-    Buffer<int32_t> ids, res, hits, count, local_ids, host_ids;
-    Buffer<Word> local_seq, host_seq, local_flags, host_flags, expiry;
+    Buffer<float> x, shared, weights, gpu, host_y, host_x, out;
+    Buffer<int32_t> ids, res, hits, count, host_ids;
+    Buffer<Word> host_seq, host_flags, expiry;
     std::vector<float> expected_x, expected_out;
     std::vector<int32_t> expected_ids;
+    const bool prefix;
+    Buffer<float> signs;
+    Buffer<Word> prepared;
+    std::vector<Word> expected_raw,expected_pack;
     std::vector<Graph> graphs;
-    Trial(sycl::queue& queue,int layers,int width)
+    Trial(sycl::queue& queue,int layers,int width,bool early)
         : q(queue), depth(layers), t(width), n(N*t), k(8*t),
           moves(size_t(depth)*n), values(8*moves),
           x(q,moves), shared(q,moves), weights(q,depth*k), gpu(q,values),
-          local_y(q,values), host_y(q,values,true), local_x(q,moves),
+          host_y(q,values,true),
           host_x(q,moves,true), out(q,moves), ids(q,depth*k), res(q,depth*256),
-          hits(q,depth*k), count(q,depth), local_ids(q,depth*k), host_ids(q,depth*k,true),
-          local_seq(q,depth*16), host_seq(q,depth*16,true),
-          local_flags(q,48), host_flags(q,48,true), expiry(q,16,true),
-          expected_x(moves), expected_out(moves), expected_ids(depth*k) {
-        require(0<depth && depth<=40 && 2<=t && t<=8, "dimensions");
+          hits(q,depth*k), count(q,depth), host_ids(q,depth*k,true),
+          host_seq(q,depth*16,true),
+          host_flags(q,48,true), expiry(q,16,true),
+          expected_x(moves), expected_out(moves), expected_ids(depth*k),
+          prefix(early),signs(q,depth*N),prepared(q,584*depth*t),
+          expected_raw(moves,0xa5a5a5a5u),
+          expected_pack(584*depth*t,0xa5a5a5a5u) {
+        require(0<depth && depth<=40 && 1<=t && t<=8, "dimensions");
         std::vector<float> hshared(moves), hw(depth*k), hv(values), hy(values);
         std::vector<int32_t> hr(depth*256,-1), hi(depth*k,-1), hc(depth);
+        auto miss=[&](int l,int r) {
+            if(depth!=4) return missing(l,r);
+            if(l==0) return false;
+            if(l==1) return true;
+            if(l==2) return r==k-1;
+            return missing(l,r);
+        };
         size_t rows = 0;
         for (int l=0;l<depth;++l) {
             for (int r=k-1;r>=0;--r) {
                 int id = expert(l,r);
                 expected_ids[l*k+r]=id;
-                if (missing(l,r)) ++rows;
+                if (miss(l,r)) ++rows;
                 else {
                     hr[l*256+id]=r;
                     hi[l*k+hc[l]++]=r;
@@ -148,42 +162,81 @@ struct Trial {
             for (int i=0;i<n;++i) {
                 int u=l*n+i;
                 expected_x[u]=value(u,0);
+                if(depth==4) {
+                    if(l==1) expected_x[u]=0.f;
+                    if(l==2 && !i) expected_x[u]=std::bit_cast<float>(0x7fc00031u);
+                    if(l==3) expected_x[u]*=0.487317f;
+                }
                 hshared[u]=value(u,1);
                 float sum=0.f;
                 for (int b=0;b<8;++b) {
                     int r=i/N*8+b, j=(l*k+r)*N+i%N;
-                    sum+=(missing(l,r)?hy[j]:hv[j])*hw[l*k+r];
+                    sum+=(miss(l,r)?hy[j]:hv[j])*hw[l*k+r];
                 }
                 expected_out[u]=sum+hshared[u];
             }
         }
         require(depth!=Depth || 10*rows==3*depth*k, "synthetic density");
         std::printf("shape %d %d %zu %zu %zu\n",depth,t,rows,moves*4+depth*k*4,rows*N*4);
-        gpu.put(hv); local_y.put(hy); host_y.put(hy); x.put(expected_x);
+        gpu.put(hv); host_y.put(hy); x.put(expected_x);
         shared.put(hshared); weights.put(hw); ids.put(expected_ids);
         res.put(hr); hits.put(hi); count.put(hc);
-        local_flags.put(std::vector<Word>(48,depth));
-        local_seq.fill(0);
-        for (int mode=0;mode<4;++mode) capture(mode);
+        // The device writes all entries, even if a row is entirely
+        // resident. Only the host copy is elided in a no-miss layer.
+        std::vector<float> s(depth*N);
+        for(int i=0;i<depth*N;++i)
+            s[i]=(Word(i*1u)*0x41c64e6du & 0x08000000u)?-1.f:1.f;
+        signs.put(s);
+        size_t sent=0;
+        for(int l=0;l<depth;++l) {
+            const bool send=hc[l]!=k;
+            sent+=send?t:0;
+            if(send) std::memcpy(expected_raw.data()+l*n,expected_x.data()+l*n,n*4);
+            for(int row=0;row<t;++row) {
+                const int u=l*t+row;
+                int8_t bytes[N]{};
+                float step=0;
+                const bool invalid=depth==4 && l==2 && !row;
+                if(!invalid) tg_host_input(expected_x.data()+u*N,s.data()+l*N,bytes,&step);
+                auto p=expected_pack.data()+u*584;
+                std::memcpy(p,bytes,N);
+                for(int b=0;b<64;++b) {
+                    int sum=0;
+                    for(int j=0;j<32;++j) sum+=bytes[b*32+j];
+                    p[512+b]=std::bit_cast<Word>(sum);
+                }
+                p[576]=std::bit_cast<Word>(step);
+                p[577]=Word(invalid);
+            }
+        }
+        std::printf("traffic %d %d %d %zu %zu\n",int(prefix),depth,t,sent,sent*8192);
+        for(int mode=0;mode<4;++mode) capture(mode);
     }
-    // The same executable graph receives pre-raised flags in 3 and CPU replies in 4.
     void capture(int mode) {
         using namespace strata::core;
-        auto xp = (mode&1) ? host_x.p : local_x.p;
-        auto si = (mode&1) ? host_ids.p : local_ids.p;
-        auto seq = (mode&1) ? host_seq.p : local_seq.p;
-        auto flags = (mode&1) ? host_flags.p : local_flags.p;
-        auto y = (mode&2) ? host_y.p : local_y.p;
+        auto flags=host_flags.p;
         sx::command_graph<sx::graph_state::modifiable> graph(q.get_context(),q.get_device());
         graph.begin_recording(q);
         try {
-            for (int l=0;l<depth;++l) {
-                native::doorbell_publish_res(x.p+l*n,ids.p+l*k,res.p+l*256,256,n,k,
-                                             xp+l*n,si+l*k,seq+16*l,&q);
-                native::wait_flag_ge(flags,l+1,&q,expiry.p,kWaitPlan);
+            for(int l=0;l<depth;++l) {
+                auto xp=host_x.p+l*n, src=x.p+l*n;
+                auto si=host_ids.p+l*k, src_ids=ids.p+l*k;
+                auto resident=res.p+l*256;
+                auto seq=host_seq.p+16*l;
+                auto mem=reinterpret_cast<transform::Input*>(prepared.p+l*t*584);
+                native::doorbell_publish_res(src,src_ids,resident,256,n,k,xp,si,seq,&q);
+                if(!prefix) native::wait_flag_ge(flags,l+1,&q,expiry.p,kWaitPlan);
+                auto sign=signs.p+l*N;
+                switch(mode) {
+                case 0: transform::dev::prepare<false,false>(q,t,src,sign,{mem,nullptr},{}); break;
+                case 1: transform::dev::prepare<false,true>(q,t,src,sign,{mem,nullptr},{}); break;
+                case 2: transform::prepare<false>(q,t,src,sign,mem); break;
+                case 3: transform::prepare<true>(q,t,src,sign,mem); break;
+                }
+                if(prefix) continue;
                 native::wait_flag_ge(flags+16,l+1,&q,expiry.p,kWaitPcie);
                 native::wait_flag_ge(flags+32,l+1,&q,expiry.p,kWaitRows);
-                native::decode_combine_mixed8(gpu.p+l*k*N,y+l*k*N,hits.p+l*k,count.p+l,
+                native::decode_combine_mixed8(gpu.p+l*k*N,host_y.p+l*k*N,hits.p+l*k,count.p+l,
                                               weights.p+l*k,shared.p+l*n,out.p+l*n,t,&q);
             }
         } catch (...) {
@@ -193,54 +246,47 @@ struct Trial {
         graph.end_recording();
         graphs.emplace_back(graph.finalize());
     }
-    void answer(Word value) {
-        for (int i=0;i<3;++i) __atomic_store_n(host_flags.p+16*i,value,__ATOMIC_RELEASE);
-    }
-    void run(int mode, int rounds, int pass, int row, int col) {
-        int slot=std::min(mode,3);
-        bool active=mode==4;
-        auto& seq=(slot&1)?host_seq:local_seq;
-        auto& px=(slot&1)?host_x:local_x;
-        auto& pi=(slot&1)?host_ids:local_ids;
+    void run(int mode,int rounds,int pass,int row,int col) {
+        auto& seq=host_seq;
         seq.fill(0);
         expiry.fill(0);
         out.fill(0xa5);
-        px.fill(0xa5);
-        pi.fill(0xa5);
+        host_x.fill(0xa5);
+        host_ids.fill(0xa5);
+        prepared.fill(0xa5);
         host_flags.put(std::vector<Word>(48,depth));
         strata::core::wait_record_arm(expiry.p,123);
         const auto start=Stamp::now();
-        for (int step=1;step<=rounds;++step) {
-            answer(active?0:depth);
-            q.ext_oneapi_graph(graphs[slot]);
-            bool valid=true;
-            if (active) {
-                // No CPU work or inspection of GPU-written results here. The
-                // GPU reads immutable Y. A missed reply cannot race a payload.
-                using Clock=std::chrono::steady_clock;
-                const auto stop=Clock::now()+std::chrono::seconds(1);
-                for (int l=0;l<depth;++l) {
-                    unsigned polls=0;
-                    while (__atomic_load_n(seq.p+16*l,__ATOMIC_ACQUIRE)!=Word(step)) {
-                        _mm_pause();
-                        if (!(++polls%512) && Clock::now()>=stop) { valid=false; break; }
-                    }
-                    if (!valid) { answer(depth); break; }
-                    answer(l+1);
-                }
-            }
+        for(int step=1;step<=rounds;++step) {
+            q.ext_oneapi_graph(graphs[mode]);
             q.wait_and_throw();
             auto rec=strata::core::wait_record_read(expiry.p);
-            require(valid && rec.epoch==123 && !rec.site && !rec.count && !rec.step,"flag timeout");
+            require(rec.epoch==123 && !rec.site && !rec.count && !rec.step,"flag timeout");
         }
         const auto finish=Stamp::now();
         std::printf("run %d %d %d %d %d %d %lld %lld %lld %lld %lld\n", t,pass,row,col,mode,rounds,
                     (long long)(finish.ns-start.ns),(long long)(finish.user-start.user),
                     (long long)(finish.sys-start.sys),(long long)(finish.nv-start.nv),
                     (long long)(finish.ni-start.ni));
-        out.same(expected_out);
-        px.same(expected_x);
-        pi.same(expected_ids);
+        if(prefix) {
+            auto u=out.read();
+            for(float f:u) require(std::bit_cast<Word>(f)==0xa5a5a5a5u,"prefix output");
+        } else out.same(expected_out);
+        host_ids.same(expected_ids);
+        auto actual=prepared.read();
+        auto wire=host_x.read();
+        auto& ref=expected_raw;
+        auto chk=[&](const char* label,size_t i,Word expected,Word got) {
+            if(expected!=got) {
+                std::printf("DIFF %s %d %d %d %d %zu %08x %08x\n",
+                            label,int(prefix),depth,t,mode,i,expected,got);
+                throw std::runtime_error("payload mismatch");
+            }
+        };
+        for(size_t i=0;i<actual.size();++i)
+            chk("packed",i,expected_pack[i],actual[i]);
+        for(size_t i=0;i<wire.size();++i)
+            chk("mapped",i,ref[i],std::bit_cast<Word>(wire[i]));
         auto tags=seq.read(0);
         for(int l=0;l<depth;++l) {
             auto p=tags.data()+l*16;
@@ -254,7 +300,6 @@ struct Trial {
         auto record=expiry.read(0);
         for(int j=0;j<16;++j) require(record[j]==(j==strata::core::kWordEpoch?123u:0u),"expiry");
         (void)host_flags.read();
-        (void)local_flags.read();
     }
     void measure(bool smoke, int arms) {
         for (int a=0;a<arms;++a) run(a,1,-1,0,a);
@@ -270,7 +315,7 @@ struct Trial {
     }
 };
 
-static int test(bool smoke) {
+static int test(bool smoke,bool prefix) {
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list errors) {
         for (auto& e:errors) std::rethrow_exception(e);
     },sycl::property::queue::in_order{});
@@ -279,10 +324,7 @@ static int test(bool smoke) {
             d.get_info<sycl::info::device::name>().find("B570")!=std::string::npos &&
             d.get_info<sycl::info::device::max_work_group_size>()>=1024 &&
             d.has(sycl::aspect::usm_host_allocations),"device");
-    const auto scopes=d.get_info<sycl::info::device::atomic_memory_scope_capabilities>();
-    bool concurrent=d.has(sycl::aspect::usm_atomic_host_allocations) &&
-        std::find(scopes.begin(),scopes.end(),sycl::memory_scope::system)!=scopes.end();
-    std::printf("support %d %u\n",int(concurrent),strata::spin_max(q));
+    std::printf("geometry %d %u\n",int(prefix),strata::spin_max(q));
     require(!strata::doorbell_plain_payload() && !strata::a770_fast() &&
             strata::spin_max(q)==20000 && !std::getenv("STRATA_DOORBELL_CHECK"),"transfer mode");
     auto start=Stamp::now();
@@ -293,8 +335,11 @@ static int test(bool smoke) {
         prev=end.ns;
     }
     std::printf("timer 8192 %lld\n",(long long)(prev-start.ns));
-    for (int t:{2,3,4,8})
-        if (!smoke || t==2 || t==8) Trial(q,smoke?2:Depth,t).measure(smoke,concurrent?5:4);
+    if(smoke) {
+        for(int t=1;t<=8;++t) Trial(q,4,t,prefix).measure(true,4);
+    } else {
+        for(int t:{1,2,3,4,5,6,7,8}) Trial(q,Depth,t,prefix).measure(false,4);
+    }
     std::puts("PASS");
     return 0;
 }
@@ -303,8 +348,8 @@ static int test(bool smoke) {
 int main(int argc,char** argv) {
     std::setvbuf(stdout,nullptr,_IOLBF,0);
     try {
-        if (argc!=2 || (std::strcmp(argv[1],"trace") && std::strcmp(argv[1],"plain"))) return 2;
-        return row_tg::signal_test::test(!std::strcmp(argv[1],"trace"));
+        if (argc!=3 || (std::strcmp(argv[2],"prefix") && std::strcmp(argv[2],"full")) || (std::strcmp(argv[1],"trace") && std::strcmp(argv[1],"plain"))) return 2;
+        return row_tg::signal_test::test(!std::strcmp(argv[1],"trace"),!std::strcmp(argv[2],"prefix"));
     } catch (const std::exception& e) {
         std::fprintf(stderr,"TG signal fixture failed %s\n",e.what());
         return 1;
