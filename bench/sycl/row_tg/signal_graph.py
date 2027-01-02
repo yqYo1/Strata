@@ -1,4 +1,4 @@
-"""Compare TG preparation order and compact A8 publication on a recorded graph."""
+"""Compare TG input transforms on the recorded raw-publication graph."""
 
 import fcntl
 from hashlib import sha256
@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 import draft_projection as recipe
 from draft_projection import BUILD, SOURCE, ROOT, LOCK, check, command, env, git, digest
 
-FILES = ("signal_graph.py", "signal_graph.cpp", "tg_host_input.cpp", "tg_prepared.hpp")
+FILES = ("signal_graph.py", "signal_graph.cpp", "tg_host_input.cpp", "tg_transform.hpp")
 HEADERS = ("qwen4_row_device.hpp", "qwen4_row_decode.hpp", "qwen4_row_layout.hpp",
            "qwen4_row_handoff.hpp")
 PREP = "90b720403db106fae31f9176fcccc97591e4307df0555886c417c1f869cdfb9d"
@@ -74,14 +74,14 @@ def analyze(log, smoke, prefix):
     check(timer == "timer" and n == "8192" and int(cost) > 0, "timer")
     depth = 4 if smoke else 40
     floor = 1 << 62
-    for t in (range(1, 9) if smoke else (2, 3, 4, 8)):
+    for t in range(1, 9):
         shape = next(lines)
         misses = sum(2 + ((l + token) % 5 < 2) for l in range(depth) for token in range(t))
         sent = depth*t
         if smoke:
             misses = 8*t+1+sum(2+((3+i) % 5 < 2) for i in range(t))
             sent = 3*t
-        check(next(lines) == f"traffic {int(prefix)} {depth} {t} {sent} {sent*8192} {sent*2056}", "wire")
+        check(next(lines) == f"traffic {int(prefix)} {depth} {t} {sent} {sent*8192}", "wire")
         check(shape == f"shape {depth} {t} {misses} {depth*t*(8192+32)} {misses*8192}", "shape")
         print(shape, flush=True)
 
@@ -109,7 +109,7 @@ def analyze(log, smoke, prefix):
                     floor = min(floor, ns)
                     series[mode].append(ns / 64000)
             print("wall_us", t, rev, *(round(median(s), 4) for s in series))
-            for a, b in ((0, 1), (1, 2), (2, 3), (1, 3), (0, 3)):
+            for a, b in ((0, 1), (0, 2), (2, 3), (1, 3), (0, 3)):
                 ds = [y-x for x, y in zip(series[a], series[b], strict=True)]
                 print("cost_us", t, rev, a, b, round(median(ds), 4), sum(d > 0 for d in ds))
     check(next(lines) == "PASS" and next(lines, None) is None, "result")
@@ -157,7 +157,7 @@ def trial():
             check(record[:2] == before and receipt() == record, "preflight")
             start = int(time.time())
             try:
-                p = subprocess.run([target, "trace" if smoke else "plain", case], cwd=tmp, env=child, timeout=180,
+                p = subprocess.run([target, "trace" if smoke else "plain", case], cwd=tmp, env=child, timeout=600,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                 check(len(p.stdout) < 32 << 20, "transcript")
                 if p.returncode:
@@ -175,7 +175,7 @@ def trial():
             got = analyze(p.stdout, smoke, case == "prefix")
             check(arms is None or got == arms, "support mismatch")
             arms = got
-        print("TG activation comparison complete", flush=True)
+        print("TG transform comparison complete", flush=True)
 
 
 if __name__ == "__main__":

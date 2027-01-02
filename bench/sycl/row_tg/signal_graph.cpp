@@ -1,8 +1,8 @@
-// Isolated serial verification transfers for the fitted B570 worker.
+// Isolate the TG activation transform in the fitted B570 worker.
 #include "strata/core/window_wait.hpp"
 #include "strata/kernels/elementwise.hpp"
 #include "strata/sycl_doorbell.hpp"
-#include "tg_prepared.hpp"
+#include "tg_transform.hpp"
 #include <algorithm>
 #include <bit>
 #include <cstdint>
@@ -117,7 +117,7 @@ struct Trial {
     const bool prefix;
     Buffer<float> signs;
     Buffer<Word> prepared;
-    std::vector<Word> expected_raw,expected_compact,expected_pack;
+    std::vector<Word> expected_raw,expected_pack;
     std::vector<Graph> graphs;
     Trial(sycl::queue& queue,int layers,int width,bool early)
         : q(queue), depth(layers), t(width), n(N*t), k(8*t),
@@ -130,7 +130,7 @@ struct Trial {
           host_flags(q,48,true), expiry(q,16,true),
           expected_x(moves), expected_out(moves), expected_ids(depth*k),
           prefix(early),signs(q,depth*N),prepared(q,584*depth*t),
-          expected_raw(moves,0xa5a5a5a5u),expected_compact(expected_raw),
+          expected_raw(moves,0xa5a5a5a5u),
           expected_pack(584*depth*t,0xa5a5a5a5u) {
         require(0<depth && depth<=40 && 1<=t && t<=8, "dimensions");
         std::vector<float> hshared(moves), hw(depth*k), hv(values), hy(values);
@@ -207,14 +207,9 @@ struct Trial {
                 }
                 p[576]=std::bit_cast<Word>(step);
                 p[577]=Word(invalid);
-                if(send) {
-                    auto dst=expected_compact.data()+l*n+row*a8::Words;
-                    std::memcpy(dst,p,N);
-                    std::memcpy(dst+512,p+576,8);
-                }
             }
         }
-        std::printf("traffic %d %d %d %zu %zu %zu\n",int(prefix),depth,t,sent,sent*8192,sent*2056);
+        std::printf("traffic %d %d %d %zu %zu\n",int(prefix),depth,t,sent,sent*8192);
         for(int mode=0;mode<4;++mode) capture(mode);
     }
     void capture(int mode) {
@@ -228,17 +223,17 @@ struct Trial {
                 auto si=host_ids.p+l*k, src_ids=ids.p+l*k;
                 auto resident=res.p+l*256;
                 auto seq=host_seq.p+16*l;
-                auto mem=reinterpret_cast<a8::Input*>(prepared.p+l*t*584);
-                auto prep=[&] {
-                    a8::dev::prepare<false,false>(q,t,src,signs.p+l*N,{mem,nullptr},{});
-                };
-                if(mode!=0) prep();
-                if(mode==3) a8::publish<true>(q,t,src,mem,src_ids,resident,xp,si,seq);
-                else if(mode==2) a8::publish<false>(q,t,src,mem,src_ids,resident,xp,si,seq);
-                else native::doorbell_publish_res(src,src_ids,resident,256,n,k,xp,si,seq,&q);
+                auto mem=reinterpret_cast<transform::Input*>(prepared.p+l*t*584);
+                native::doorbell_publish_res(src,src_ids,resident,256,n,k,xp,si,seq,&q);
+                if(!prefix) native::wait_flag_ge(flags,l+1,&q,expiry.p,kWaitPlan);
+                auto sign=signs.p+l*N;
+                switch(mode) {
+                case 0: transform::dev::prepare<false,false>(q,t,src,sign,{mem,nullptr},{}); break;
+                case 1: transform::dev::prepare<false,true>(q,t,src,sign,{mem,nullptr},{}); break;
+                case 2: transform::prepare<false>(q,t,src,sign,mem); break;
+                case 3: transform::prepare<true>(q,t,src,sign,mem); break;
+                }
                 if(prefix) continue;
-                native::wait_flag_ge(flags,l+1,&q,expiry.p,kWaitPlan);
-                if(mode==0) prep();
                 native::wait_flag_ge(flags+16,l+1,&q,expiry.p,kWaitPcie);
                 native::wait_flag_ge(flags+32,l+1,&q,expiry.p,kWaitRows);
                 native::decode_combine_mixed8(gpu.p+l*k*N,host_y.p+l*k*N,hits.p+l*k,count.p+l,
@@ -280,7 +275,7 @@ struct Trial {
         host_ids.same(expected_ids);
         auto actual=prepared.read();
         auto wire=host_x.read();
-        auto& ref=mode==3?expected_compact:expected_raw;
+        auto& ref=expected_raw;
         auto chk=[&](const char* label,size_t i,Word expected,Word got) {
             if(expected!=got) {
                 std::printf("DIFF %s %d %d %d %d %zu %08x %08x\n",
@@ -289,7 +284,7 @@ struct Trial {
             }
         };
         for(size_t i=0;i<actual.size();++i)
-            chk("packed",i,(prefix && !mode)?0xa5a5a5a5u:expected_pack[i],actual[i]);
+            chk("packed",i,expected_pack[i],actual[i]);
         for(size_t i=0;i<wire.size();++i)
             chk("mapped",i,ref[i],std::bit_cast<Word>(wire[i]));
         auto tags=seq.read(0);
@@ -343,7 +338,7 @@ static int test(bool smoke,bool prefix) {
     if(smoke) {
         for(int t=1;t<=8;++t) Trial(q,4,t,prefix).measure(true,4);
     } else {
-        for(int t:{2,3,4,8}) Trial(q,Depth,t,prefix).measure(false,4);
+        for(int t:{1,2,3,4,5,6,7,8}) Trial(q,Depth,t,prefix).measure(false,4);
     }
     std::puts("PASS");
     return 0;
