@@ -82313,3 +82313,64 @@ After pushing the evidence recheck ownership and
 retire /tmp/strata-row-jobs-zfbvjc5q/routes, 7489350
 bytes, SHA256 75b2f714497ff3bdda783c46edf22c56d440080d5ffd2b338270a98b58ba0a03.
 Preserve the fitted service and its existing controls.
+
+##### Park only across the serial TG draft
+
+The two TGJ1 schedule comparisons have ended. Removed
+only the checked /tmp/strata-row-jobs-zfbvjc5q/routes
+and its empty parent after preserving the measurements.
+
+Test whether five Zen 3 expert workers spinning while the
+caller commits and asks DFlash2 for the next draft consume
+CPU needed elsewhere. The normal 20 ms idle timer covers
+even quite long drafts. At the prior Summary costs of
+about 0.45 + 4.43 ms across 906 windows, five workers
+could use about 22 CPU seconds there. This is a CPU
+budget estimate. The wall gain under competing load and
+the cost of wakeup are unknown. A 2 ms global spin limit
+previously hurt some runs and could sleep between layers.
+Leave short PP, all PP controls and that idle timer alone.
+
+Independent host implementation using the original MIT
+Niko1221/Strata G25 pool.cpp and generate.cpp at
+3c18849d1ec6a9d737c05a691b0f339f502da6e5, fitted entry
+at 596d01d51d57ea93a9b7896096cad0883fb72faa and this
+fork's PP and graph build checks. The earlier park and
+prewake design questions came from static analysis of
+the same scheduler. No other engine code. One serial
+caller. Only after verify returns, offer parked workers
+a generation-tagged wait, polled in the ordinary timed
+spin test. Wake before joining the exchange thread. No
+dummy work or epoch changes. A publish during the gap
+must release waiters and fail the check. Destruction
+of the caller scope also closes an interrupted gap.
+Mode unset bypasses activation. Zero counts rounds.
+One allows rest. Separate comparisons required.
+
+In all new modes protect per_worker_ with C++20 atomic
+references. In G25 a lagging worker can observe an epoch
+before leaving the parked count and read this flag before
+claiming work, during the next reset to false. No change
+to the header, layout, task claims or publication order.
+The measured range path always sets false. No per-worker
+batches, asynchronous prefetch or pool diagnostic are
+under test. Treat a change against the fitted binary as
+a common integration effect, never as a gain from rest.
+
+Run gap_build.py under the same client and pinned G25,
+dual, capacity and fitted inputs and lock as host_jobs.py
+at 91dd1696a8, published revision and 5400 s outer limit.
+Recompile only pool and entry, retaining all other object
+owners. Extend the dormant diagnostic logit limit to 256
+for later full-vocabulary checks. Verify stress object
+and executable identity before and after use. Two pool
+lifetimes, 2049 successful scopes each with all five
+workers reached, explicit and automatic close, exception
+and wake, exact once per row, forced early publication
+detected in both, then a normal long idle and wake.
+No GPU run until stress, final link and receipt pass.
+Temporary stress images are removed on exit. Retain
+one five-product gap build only for near-term serial
+parity and paired timing. Revisit it at that decision
+alongside j_gf9h_0 and its unchanged dual and capacity
+dependencies. No new model qualification.
