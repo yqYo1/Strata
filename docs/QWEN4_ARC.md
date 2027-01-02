@@ -79698,3 +79698,91 @@ routing checks against the retained worker. Stop at the
 first failure, no substitution or timing inference. Only a
 pass opens a separate matched timing plan. Keep the input
 build for that decision or a bounded diagnosis.
+
+##### Serial TG input parity result
+
+Controller dce013434923c04f43ef737b72d0d0fd26d3acb1. January 2
+07:13 to 07:41 UTC. Complete, exit 0, all 17 processes
+and both postflights passed. 2018 slots from 19524485120
+expert bytes. Admission free MiB in plan order
+
+    1261 1261 1261 1261 1227 1227 1227 1227 1227 1227 1227 1227 1227 1227 1227 1261 1261
+
+Short comparison SHA-256 in all three, full comparison
+in all fourteen including the five raw requests,
+full target state then eight re-entries, respectively
+
+    f6a1b534f13c25a03887e7af35355137d0cb81e89335737856535187cf4f35fc
+    3f53c2d8866ba499b465c61e568ff39547bfb9bc6e627019b15343266a4d8e66
+    0702a552608ce110905d8a24455a510921ebba228428a30eada8d9a95acbdd89
+    9d522e047ea56d7a3f7e7657c83f230a02df644c419337067840551579a5cdf2
+
+Checked short TG widths in order 1 1 1 1 1 2 5 2 1 1 1.
+The short audit accounted for 1572160 active bytes.
+Each long test had 50 TG windows with T1..8 counts
+2 16 6 8 7 1 4 6. Both PP and TG captured all eight
+widths in the split runs including the re-entries, 80
+serial calls per captured generation width. Checks in
+1,2,3 observed 58/24/58 selected windows comparing
+19328320/5548800/19328320 active bytes respectively plus
+untouched padding and inactive rows. No faults.
+All five unchecked score processes on the new image
+matched 209 rows, 51898880 FP32 values apiece, SHA-256
+
+    2ccad52d40cf2085e119810ab8ac8f08f807012173351201c46a8fb60a093948
+
+The older fitted control has a 48-row FD cap. It
+anchors the seven short raw comparisons and long
+target state, not the full 209-row score transcript.
+This is parity on the requested cases only. Proceed
+to the two-task comparison. No speed evidence yet.
+
+##### Compare serial TG input packing and transform in HTTP service
+
+Require the complete input_proof at dce0134349 first.
+Use input_pair.py as the sole controller at the new published
+revision from the same private client as input_proof.py.
+Same process lock, input worker and baseline receipts with
+outer timeout 26700 s and internal 25800 s. These are diagnostic
+service comparisons. Require all preflights and postflights.
+No fallback to untracked or unverified images.
+
+Run the fitted Unbound row-v1 2018-slot server at 1M with
+20480 resident NVFP4, DFlash2 8, confidence 0.4, automatic
+exchange and late FIFO 600, history 0, BCS2 GDN2 QSA5 SHIFT5,
+TC2048 W32765 MID2 MIX3. Fixed for both tasks and turns.
+Use automatic cache 2 with new empty cache for each process,
+thinking budget 262144 and answer budget 131072 within
+context. Two requests, first reading 32769 and next reusing
+32765. Require both completed answers on each process,
+known IDs, acceptance, automatic policy, lease and capture
+coverage. Original no-split mode -1, split-only 0, all
+parallel packing 1, subgroup transform alone at 1/3/4 for
+mode 2, selected combination 3. No audit, raw score
+FD, profiler or alternate scheduling. Keep wall, native
+PP and TG, client TTFT, handoff, process CPU and scheduler
+pressure. Require the CPU clocks below 0.1 percent of
+PP and TG per request. Stop on invalid sample, fault or
+timeout. Preserve every observation, no replacement.
+
+A = -1 0 1 2 3. B = 2 0 3 -1 1.
+Summary A, Japanese reverse A, Japanese A, summary reverse A,
+Japanese B, summary reverse B, summary B, Japanese reverse B.
+Four independent processes per task per mode. Keep both
+turns distinct and pair by task, order block and turn.
+Use 0 vs -1 to measure graph cost, 1 vs 0 and 2 vs 0 for
+single changes, 3 vs 1 for adding the transform to parallel
+packing, 3 vs 2 for the combined policy difference including
+changed width coverage, 3 vs 0 for the total. Compare 1,
+2 and 3 against -1 separately. Each speed contrast requires
+lower mean TG time across both turns and at least six of
+eight paired wins on each task. Hold for increased mean
+PP, TTFT or TG and at least three of four adverse pairs
+on any task and turn. Report weaker adverse shifts, too.
+Require each candidate to pass its direct contrasts
+against 0 and -1. Also require 3 to pass against 1 and 2.
+Do not transfer adoption between PP and TG or select by
+task. A promising isolated gain without clean separation
+needs a new plan. Physical depth, RESTORE, the combined
+Pi group, compatibility and throughput targets remain
+independent gates. Review worker and trials at outcome.
