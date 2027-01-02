@@ -82414,3 +82414,69 @@ sources for comparison during the build. Revalidate pinned recipes,
 sources, object and executable identities before and after
 stress and link, and independently regenerate at the end.
 No weakening of inference or stress gates.
+
+##### Verify the TG-only rest against the fitted worker
+
+4be058fb890af3e24abe79f2bf4bdc40ccec889e, 11:57:12 to
+12:10:16 UTC on January 2. Exit 0. The four files of
+the incomplete build above were removed before retry.
+Same rendered entry and pool. The new entry object has
+a different SHA256 in its new directory. No binary
+equivalence assumed. The Linux unused warnings remained.
+The link log contains 85 register spill messages across
+the linked GPU kernels. No runtime attribution from these.
+Stress object hash, executable bytes and hash. Pass,
+gaps, total entries, five individual counts and detected
+faults. Restricted gives initial and pinned logical CPU
+counts, then auto worker count. The CPU 0 contrast
+reproduces a failure of the five-worker precondition.
+The first failed trial had no condition location.
+
+    stress identity dfa86e2af91396d79884e608c5114bce4e3415682df3b04e2b1a9841b1509ec2 4393328 b582e711aa16c22fbbf35198d3488cb9d7414cec6e93c3825f01f29ea1179a6d
+    stress 0 2049 165 33 33 33 33 33 1
+    stress 1 2049 170 34 34 34 34 34 1
+    restricted 12 1 1
+    TG gap stress PASS
+
+New worker at /tmp/strata-row-gap-lnlnb_1w, checked
+again after exit. Keep through the timing decision.
+
+    generate.cpp 1039015 5efca8f7f9ed34a97ce4cb40bdc7b72106ca4d3a0bb6cf8bce68d933406b4bd1
+    generate.o 2454456 7d97dd1802da774ddd173e6ca687d3a1680c4602a891db0a066793d34e41954a
+    pool.cpp 96177 8dbf49172316453640195eb76fa0428fa6b424591667d3b69f63472ee006f937
+    pool.o 280888 a52949a9cbd7dafd7fa6e06c5d1ef9c9e9f99b812547bab9c6bc988c53db30ea
+    strata 172706952 4bceb56588eff3882112d702af9a5336d595c0950719608cb01f3e88b30b15ca
+
+Same isolated Python client, G25 recipe, inputs and lock
+as the build. Add STRATA_ROW_GAP_WORKER for the
+five-product directory. Run gap_proof.py with its own
+published revision once, 7800 s alarm, 8100 s outer.
+New process per mode with the original overlay and flags,
+1M, 2018 slots, cache 2, same 0.4 and automatic exchange.
+Cold diagnostics only. Mode -2 uses the original j_gf9h_0,
+-1 the new executable without activation, zero the
+instrumented control, one the explicit gap. All enabled
+requests must report exactly one row with every window
+accounted, no unexpected publication, no count above
+the window count and an exact total. Each thread must
+enter on at least 80 percent of full-request windows
+in mode 1. Tiny final windows may end before workers
+actually enter. Reject missing, extra and malformed
+records. No observer effect attributed to speed.
+
+For each mode in order, exercise seven short requests
+and compare all emitted token IDs, final states, actual
+routes and every verifier logit. Then test each mode on
+32769 cold with the same 32764 layer route and 4 verify
+rows, all 8 TG widths and eight subsequent verify PP
+widths. Require the existing golden checks on this 50
+window diagnostic and full equality with the fitted
+control. No FIFO activation before 64. Separately
+repeat the full case with logit capture in -1,0,1,1
+order on the new worker (the old one limits the logit
+file to 48 rows per request). Require identical native
+states, outputs and all 209 raw vocabulary rows of
+248320 values, including rejected drafts. Read the
+volatiles in memory and retain only the digests.
+Stop on mismatch. Only after a clean pass compare
+real complete HTTP service under a separate plan.
