@@ -33,6 +33,35 @@ TOOLS = [{"type": "function", "name": "exec_command", "description": "Runs a com
 
 # ------------------------------------------------------------------------------------------------ parsing
 class Parsing(unittest.TestCase):
+    def test_interleaved_assistant_text_keeps_results_in_call_order(self):
+        user = {"role": "user", "content": "Compare a and b"}
+        calls = [{"type": "function_call", "name": "exec_command", "arguments": {"cmd": name},
+                  "call_id": name} for name in ("a", "b")]
+        outputs = [{"type": "function_call_output", "call_id": name, "output": name.upper()}
+                   for name in ("b", "a")]
+        first = {"role": "assistant", "content": "Checking"}
+        more = {"role": "assistant", "content": [{"type": "output_text", "text": "both."}]}
+        expected = input_messages({"input": [user, {"role": "assistant", "content": "Checking\nboth."},
+                                             *calls, *outputs]})
+        self.assertEqual([m["content"] for m in expected[2:]], ["A", "B"])
+        for sequence in ([*calls, first, more], [first, calls[0], more, calls[1]]):
+            with self.subTest(sequence=sequence):
+                got = input_messages({"input": [user, *sequence, {"role": "assistant", "content": ""}, *outputs]})
+                self.assertEqual(got, expected)
+                self.assertEqual(TEMPLATE.render(got), TEMPLATE.render(expected))
+
+    def test_reasoning_and_outputs_close_a_pending_call_turn(self):
+        call = {"type": "custom_tool_call", "name": "query", "call_id": "q", "input": "which"}
+        answer = {"role": "assistant", "content": "answer"}
+        result = {"type": "custom_tool_call_output", "call_id": "q", "output": "ready"}
+        text = {"role": "assistant", "content": "Checking"}
+        thought = {"type": "reasoning", "content": [{"type": "reasoning_text", "text": "New"}]}
+        messages = input_messages({"input": [call, text, result, answer]})
+        self.assertEqual([m["content"] for m in messages], ["Checking", "ready", "answer"])
+        messages = input_messages({"input": [call, thought, answer]})
+        self.assertEqual(messages[1], dict(answer, reasoning_content="New"))
+        self.assertEqual(input_messages({"input": [text, answer]}), [text, answer])
+
     def test_a_string_input_is_one_user_message(self):
         self.assertEqual(input_messages({"input": "hi", "instructions": "Be brief."}),
                          [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "hi"}])

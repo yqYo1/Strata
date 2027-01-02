@@ -162,8 +162,16 @@ def input_messages(req: dict) -> list[dict]:
                 raise ResponsesError(f"unknown message role {role!r}", param + ".role")
             content = _content(item.get("content"), param + ".content")
             if role == "assistant":
-                turn(content if isinstance(content, str) else "".join(
-                    p.get("text", "") for p in content if p.get("type") == "text"))
+                text = content if isinstance(content, str) else "".join(
+                    p.get("text", "") for p in content if p.get("type") == "text")
+                # Clients may send the text of a tool turn after its calls.
+                # Keep the results adjacent to the calls for _order_tool_results.
+                if open_turn is not None and open_turn.get("tool_calls") and not thinking:
+                    if text:
+                        prior = open_turn["content"]
+                        open_turn["content"] = prior + "\n" + text if prior else text
+                else:
+                    turn(text)
             else:
                 open_turn = None
                 thinking.clear()
