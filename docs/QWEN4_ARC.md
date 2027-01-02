@@ -78023,3 +78023,63 @@ against both original Git revisions, private file hash, tool
 pins, users and references under the lock. Retired only this
 142408 B component and its restored source pair from current
 use. Both measured revisions remain on feature/sycl.
+
+##### Isolate the serial TG transfer kernels
+
+The ordinary USM case did not account for 6.78 ms/window
+of added notification time. At T3, 30% of 40 x 24 routed
+rows corresponds to 2.36 MB of CPU results. At the January
+kernel H2D rate of 2.50–2.57 GB/s these alone correspond to
+0.92–0.94 ms. Each small eight-expert reduction may achieve
+a very different rate. Test its scale and the independent
+cost of short writes and flags. No claim about prior latency
+without a matched older sample.
+
+Main's signal_graph uses the fork's draft_projection G25
+object and command checks, dense component clock, and the
+pinned Niko G25 doorbell_publish_res, three wait_flag_ge
+calls and decode_combine_mixed8 in production order. Verified
+the live elementwise source delta only adds the separate
+ordinal implementation. Host flags use the existing bounded
+wait protocol. No eager profiling, clock kernel, unbounded
+device spin, environment mutation or second queue. Every
+layer has disjoint payload and sequence storage. A common
+expiration record is read after queue completion. Mapped
+rows are immutable even on timeout. Limit GPU polls to
+20000 reads and release all flags on host timeout. Check
+all outputs after warmup and each batch, including every
+word of the independent exact dyadic sum, IDs, activations,
+write guards, sequence and tags. Use a single context and
+in-order graph, one uniform 1024-work-item publish group,
+four workgroups of 128 per 2048 output columns, and retain USM
+through graph destruction and final synchronization.
+
+Factor A (1) moves all publications and pre-raised flags
+from device to host USM. Factor B (2) moves the combined
+CPU rows to host USM. Use 0/1/2/3 and only with reported
+host atomics and system scope, arm 4 on the same graph as
+3 with the CPU returning A/B/final notifications promptly.
+No CPU computation, routing, staging, model math or
+attention between them. Synthetic 30% misses, 40 layers,
+separate widths 2,3,4,8. This is a transfer component
+without attempt to reconstruct a production speed.
+Use isolated /usr/bin/python3 -IB on signal_graph.py
+at published HEAD with the shared lock, 2400 s outside,
+600 s per build step, 180 s per execution and 32 MiB
+each. Require a two-layer trace with UR validation at
+T2 and T8 and all graph paths before a fresh plain
+process. Stop on any failed check or driver fault.
+After one warmup each, Latin square in forward and
+reverse row and column order. Each batch of 16 replays
+must exceed or equal 2 ms. Two mean stamps over 8192
+calls must cost less than 1% of the shortest batch.
+
+Record individual times, CPU costs and switches. Compare
+paired median us/window for 1−0, 3−2, 2−0, 3−1, 3−0,
+4−3 and 4−0 when available. Prioritize a term at T2 or
+T3 for a follow-up if its paired cost exceeds 0.5 ms in
+both orders with majority wins. Compare 4−0 to the scale
+of 6.78 ms without interpreting a current absolute cost as
+a historical change. Otherwise target on-device dispatch.
+No fallback or inference change. Close the temporary test
+products and source after this investigation.
