@@ -78883,3 +78883,90 @@ contents, credentials or model outputs. Pin the result
 before use and review for removal at the host decision.
 The CPU test will use the existing pool and physical
 expert ranks on matched synthetic X rows.
+
+##### Fitted CPU routes on January 2
+
+30c62c6a6e0ad25ba37cb03c6da187ed7cacbffe from 06:24:37 UTC,
+unmodified j_gf9h_0 5fe443110f53292a54463c6da94d23240764e306e5d0c027c32b3504dcc3db07.
+Both processes completed. Service and client checks
+passed, 2018 slots, 1261 MiB startup free both. Each
+turn agreed on the full eight width counts, output and
+draft counts within its task. Every CPU assignment
+total matched the independent slot and victim totals.
+A8R1 1551492 bytes, 4003f07bb6538392015102c71998fde375fc1fb199ce8c178e9b5a73568125d8
+at /tmp/strata-row-assign-qkepe8jv/routes.
+Selected 4/8 counts are 127/15 per summary turn and
+118/14 per Japanese turn. Keep for the next host run,
+then retire after review. No qualifying speed samples.
+
+Task, turn, bytes in both turns' transcript, T1..8,
+CPU entries, jobs, row-pair passes, pass bytes. Clocks
+use ROWPROCESS wall/user/system us, voluntary and
+involuntary switches, read overhead ns. Observer totals
+include prompt read/reused, prompt ms, output, decode ms,
+accepted and offered after the audit mode and turn.
+
+    audit_rates summary 0 0 32769 0 15042.5 2075 41608.5 1170 1917
+    audit_rates summary 0 1 4 32765 290.4 2075 38418.4 1170 1917
+    traffic summary 0 10477996 1 413 226 127 69 40 15 15 237222 185946 195137 369864972288
+    traffic summary 1 10477996 1 413 226 127 69 40 15 15 174282 140355 146384 276825866240
+    clocks summary pp 15042523 9419000 5742739 329 1209366 refill 2 1 1 0 0 gap 92 5093 0 0 0 tg 41608456 240723024 2279617 2416 36174 read_ns 14297 pp 290391 514116 138358 22 2987 refill 3 2 0 0 0 gap 90 1303 131 0 3 tg 38418389 223326922 2253391 1793 33693 read_ns 14500
+    audit_rates ja 0 0 32769 0 15797.4 2246 46329.2 1224 2002
+    audit_rates ja 0 1 4 32765 288.2 2246 40986.6 1224 2002
+    traffic ja 0 11282694 1 547 220 118 70 35 18 14 216816 177346 183767 348619712512
+    traffic ja 1 11282694 1 547 220 118 70 35 18 14 150697 125617 129883 245861517312
+    clocks ja pp 15797367 9930944 5986943 345 1168545 refill 3 2 2 0 0 gap 91 53 38 0 0 tg 46329244 266449752 2838835 2691 39843 read_ns 15379 pp 288243 385522 150360 22 2955 refill 3 2 1 0 0 gap 92 85 7 0 0 tg 40986590 237802671 2510193 2143 35632 read_ns 13024
+
+##### Price prepared A8 on the recorded host assignments
+
+Private CPU component test, no production route change.
+host_replay.py at its published feature head, isolated
+system Python with bytecode and optimizations disabled,
+3600 s outer deadline, owned lock. Use signal_graph's
+same G25 panel receipts, compiler, pool object, AVX2
+math flags, host precision and link recipe, excluding
+the generator. Require available RAM at least 48 GiB
+before each process. Rehash the original signed row-v1
+manifest and its three files, build inputs and executable
+before and after. Executable and temporary objects are
+needed only for this component decision.
+
+Reproduce every selected 40-layer window in arrival
+order within each task, request and T. G25 WindowJobs
+and ExpertPool, 5 pinned workers plus host 0, measured
+row_pool=4, actual expert identities and strides,
+row-v1 CPU bank in anonymous RAM. Inputs outside timing
+from the published LCG in [-1,1), same FP32 or the
+corresponding AVX2-prepared wire. No held-out text or
+quality claim. Time the input snapshot, job grouping,
+column split up to three jobs and whole dispatch above
+three, including both hidden phases. No device,
+doorbell delay, mapping, victim selection, adapt or
+other verifier work here. Compare unchanged raw service
+(0) with the same loop consuming the 514-word published
+format in place of the first prepare only (1). Include
+status and scale validation. All visited vectors finite
+and bitwise equal, unused slots and guards intact. Reject
+bad status, negative and nonfinite scales in both service
+branches. Check the route hash, layer, shape and grouping
+counts and stop on any protocol, fault, timing or
+correctness error.
+
+Two fresh processes, summary then Japanese, first then
+warm assignments, T4 then T8. Each group has the above
+equality check, then warm 01 and measured 01101001 in
+process one, all arm labels reversed in process two.
+For each sample repeat the complete group the fewest
+times giving at least 16 windows. Log every wall ns,
+process user/system us, voluntary/involuntary switches
+and minor/major faults. Require no measured major faults,
+at least 10 ms and timer overhead below 1% for two reads.
+No truncation or outlier rejection. Use consecutive
+pairs, 0 minus 1 per 40-layer window. For a given width
+require each of its four groups to show a positive median
+in each process, at least six wins of eight and pooled
+median greater than that width's previously observed
+prefix loss (315900 ns T4, 23135 ns T8). This screens
+for a later matched overlap trial. Host and device
+savings are not additive. Failure retains the raw path
+and calls for lowering or hiding the preparation latency.
