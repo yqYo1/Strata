@@ -79961,3 +79961,93 @@ The fitted j_gf9h_0 still anchors service and the
 capacity, dual and G25 assets still supply it. Next
 check the hidden transform without changing TG inputs
 or PP. No throughput or compatibility promotion.
+
+The closed input control recorded at 5fdfe0ee5d has been
+removed after checking the seven products and confirming
+no live consumer. The 2018-slot fitted worker is retained.
+
+##### Price the 512-wide transform in resident TG experts
+
+The 58f80af59a component saved about 0.30 and 0.38 ms
+per forty layers in T2 and T3 when packing and changing
+the 2048-wide transform together. The serial hidden
+path still launches one 256-thread group per occupied
+resident token/expert pair, up to 64 per layer. Its gate
+and up outputs feed a separate 512-wide transform with
+nine workgroup stages and one further explicit barrier
+before reductions and the parallel packer. The cold generation in
+the joint audit following 398aca6d24 had 18.38 resident hits
+per layer and window. Queued GPU time includes uncovered
+wait and other work. Neither a bandwidth limit nor the
+amount of exposed transform latency is known. Holding
+DPAS fixed, test reducing explicit group barriers and
+intermediate local traffic. Retain every operation on
+the same ordered floating-point inputs, including the
+existing SiLU, FWHT stage direction, normalization, scale,
+ties, invalid status, integer correction and storage.
+
+Reuse this fork's three_gpu.cpp fixture, shapes from
+three.py at the pinned d9570db907 histogram and CPU
+oracle in three_cpu.cpp. Move the common fixture to its
+own private header, keeping the earlier projection
+driver. Hidden kernels are independent work here using
+qwen4_row_device.hpp and this fork's TG input approach.
+No external source. Compile only diagnostic translation
+units, no production, host scheduler, PP or ABI change.
+
+0 is the existing hidden parallel packer. 1 uses 128
+threads with four values each, 2 uses 64 with eight.
+Subgroup exchanges for five stages, register butterflies,
+one local-memory transpose and final register stages.
+Both preserve the local store for packing with three
+explicit barriers total. 3 and 4 respectively replace
+the second local exchange by a four-lane integer transpose,
+one explicit workgroup barrier left. 5 uses the same
+transpose and a single 32-thread subgroup, 16 values
+per lane, no explicit workgroup barrier. Workgroup
+reductions are still present. Compare every arm to 0,
+2 to 1, 3 to 1, 4 to 2 and 3, and 5 to 3 and 4. The
+extra same-family contrasts measure occupancy and packing
+interactions, not independent speed claims.
+
+Run /usr/bin/python3 -IB bench/sycl/row_tg/hidden_probe.py
+with the full published revision, exclusive lock, 10800 s
+outer limit. Zen 3 AVX2 and BMG G21 precise flags as
+three.py, no contraction, correctly rounded device
+divisions and square root. One private host object and
+one component in the temporary directory through final
+checks only. Require model and fixture identity, state
+and driver checks, finite output (64 MiB in aggregate),
+timer and batch guards. Stop on first fault without
+replacement. Report compiler spills from warnings if
+available. No inference from missing warning text.
+
+Trace layer 5 stress T3, then parameter validation of
+all widths and layers 0 and 5 representing both payloads.
+Require each case to match original hidden bytes including
+holes, output and borders against the AVX2 reference,
+and all visit/error counters. Check nonfinite input,
+zeros, tail transitions, staged offsets, empty and
+maximal batches. Each process replays the recorded
+histograms with 64 plans per width and both payloads.
+No claim about exact sequence locality or host overlap.
+
+Time six new processes in hidden, chain, chain, hidden,
+hidden, chain order. Chain includes the unchanged DPAS
+gate/up and Down. Prepared input outside both. Every
+cell has twelve cyclic rows with reversed second half,
+direction reversed again on odd worker indices. Each
+timing follows warmup and poison, queue drained on both
+sides. Verify after timing. 4096 isolated or 256 chain
+calls per batch. Require at least 1 ms and amortized
+two-clock overhead below 0.1 percent. Retain all elapsed
+and process CPU observations. For each layer type and
+width use paired differences in ns/call versus the
+same row of 0. Require lower median in all three
+processes for both isolated and chain, and at least
+24 of 36 paired chain wins. Choose the eligible arm
+with lowest pooled median chain difference for that
+layer type and width, else retain 0. No promotion
+without independent serial parity and matched service
+on both first and subsequent turns. Check the original
+G25 and fitted route before any combined comparison.
