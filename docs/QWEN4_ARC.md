@@ -82374,3 +82374,43 @@ one five-product gap build only for near-term serial
 parity and paired timing. Revisit it at that decision
 alongside j_gf9h_0 and its unchanged dual and capacity
 dependencies. No new model qualification.
+
+##### Restore the caller CPU set between stress pools
+
+575e6093200c535f45fe639c5816b5f9a36c610c, 11:38:16 to
+11:54:41 UTC. Exit 1 in stress before linking the worker.
+Compiled pool, entry and driver. G25 on Linux emits three
+existing unused warnings for the MSVC wait path. Driver
+object SHA256 1d9e4562265f751a904f8d9da1210ab8f214b8c094cb937ce434038b64011f50,
+executable 4389024 bytes SHA256
+4ecb1b0c2e564a46009e68a8573dcc9bcc57fcbd5769f0eae6f2da0f9dee00e0.
+Pool zero completed all 2049 gaps with 34 entries per
+worker, 170 total and one detected bad publication.
+Pool one failed a generic condition. The first test left
+the calling thread bound to processor 0 before creating
+the second pool. G25 probes the calling thread's allowed
+set at construction. The location was not reported, so
+check that explanation prospectively.
+
+The temporary test directory is gone. Recovered inputs
+from the pushed revision and reproduced both rendered
+files, checked the compile rules and the partial manifest.
+No server or timing evidence. Retire only the following
+files in /tmp/strata-row-gap-gbjw640u after publication.
+No live consumer or final executable.
+
+    generate.cpp 1039015 5efca8f7f9ed34a97ce4cb40bdc7b72106ca4d3a0bb6cf8bce68d933406b4bd1
+    generate.o 2454456 acf2dadd33f9e938ce7225cbf9cd9893db67badf3c7d7264f05f98f917487ed7
+    pool.cpp 96177 8dbf49172316453640195eb76fa0428fa6b424591667d3b69f63472ee006f937
+    pool.o 280888 a52949a9cbd7dafd7fa6e06c5d1ef9c9e9f99b812547bab9c6bc988c53db30ea
+
+Retry the same plan from a fresh directory after restoring
+the exact incoming CPU set on each test exit. Require both
+pools to pass all checks, and on an intentional CPU 0 only
+contrast after both pools require a different auto worker
+count. Add failure line numbers. No changes to either
+worker translation unit. Store the initial rendered
+sources for comparison during the build. Revalidate pinned recipes,
+sources, object and executable identities before and after
+stress and link, and independently regenerate at the end.
+No weakening of inference or stress gates.

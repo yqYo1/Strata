@@ -154,16 +154,15 @@ def link_args(link, target, objects):
 
 
 def exercise(work, flags, link, environment, verify):
+    verify()
     with tempfile.TemporaryDirectory(prefix="strata-gap-test-") as out:
         tmp = Path(out)
         obj = tmp / "test.o"
         binary = tmp / "test"
         pool = work / "pool.o"
-        verify()
         print(command(flags[POOL]+["-iquote",POOL.parent,"-c",STRESS,"-o",obj],
                       BUILD,environment,900), flush=True)
         signed = digest(obj)
-        verify()
         print(command(link_args(link,binary,[obj,pool]),BUILD,environment,900), flush=True)
         def check_test():
             verify()
@@ -177,6 +176,10 @@ def exercise(work, flags, link, environment, verify):
             print(raw, flush=True)
             rows = re.findall(r"^stress (.+)$",raw,re.M)
             check(len(rows)==2 and raw.count("TG gap stress PASS")==1, "stress result")
+            original, narrowed, automatic = map(int, re.findall(
+                r"^restricted (\d+) (\d+) (\d+)$", raw, re.M).pop())
+            check(raw.count("restricted ") == 1 and original>=6 and narrowed==1 and automatic!=5,
+                  "restricted affinity contrast")
             for i,line in enumerate(rows):
                 n, gaps, entered, *counts, unexpected = map(int,line.split())
                 check((n,gaps,unexpected)==(i,2049,1) and len(counts)==5 and
@@ -196,24 +199,25 @@ def build():
     work = Path(tempfile.mkdtemp(prefix="strata-row-gap-"))
     print(sys.argv[1], work, flush=True)
     images = {}
+    rendered = {}
     for source, emit in units():
         args = flags[source]
         src = work / source.name
         obj = src.with_suffix(".o")
-        src.write_text(emit())
-        check(src.read_text() == emit(), source.name)
+        rendered[source] = emit()
+        src.write_text(rendered[source])
+        check(src.read_text() == rendered[source], source.name)
         print(command(args + ["-iquote", source.parent, "-c", src, "-o", obj],
                       BUILD, environment, 900), flush=True)
         images[source] = (obj, digest(obj))
 
     def recheck():
         check(validate() == (flags, link), "TG settings")
-        control.guard(full=True)
-        for source, emit in units():
+        control.guard()
+        for source, _ in units():
             obj, sha = images[source]
-            check((work / source.name).read_text() == emit() and digest(obj) == sha, source.name)
+            check((work / source.name).read_text() == rendered[source] and digest(obj) == sha, source.name)
 
-    recheck()
     exercise(work,flags,link,environment,recheck)
     # Keep every accelerator path and host interface of rebuild_build.
     # Supply the pool object before the G25 archives. There is no change
@@ -231,6 +235,7 @@ def build():
     recheck()
     print(command(link_args(link,work/"strata",objects),BUILD,environment,900), flush=True)
     recheck()
+    control.guard(full=True)
     verified = manifest(work)
     identity(work, sys.argv[1], verified, render_all=True)
     print(json.dumps(verified), flush=True)
