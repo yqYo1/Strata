@@ -16,8 +16,8 @@ from step_proof import LOCK, ROOT, check, control, live, unit, work
 # Two different orders and their reversals, task order alternates.
 # -2 old service, -1 new inactive, 0 split, 2/3/4/8 one width, 1 all.
 A = (proof.OLD, *proof.MODES)
-P = (proof.OLD, 2, 0, 3, 1, 4, -1, 8)
-Q = (3, -1, 1, 2, 8, 0, 4, proof.OLD)
+P = (proof.OLD, -1, 0, 1, 2, 3, 4, 8)
+Q = (3, 2, 8, 4, proof.OLD, -1, 1, 0)
 PAIRS = (P, P[::-1], Q, Q[::-1])
 ORDER = tuple((t, PAIRS[i if t == "summary" else 3-i])
               for i in range(4)
@@ -143,6 +143,11 @@ def main():
         cases.extend((task, m) for m in order)
     check(len(cases) == 64 and all(cases.count((t, m)) == 4
           for t in ("summary", "ja") for m in A), "paired order")
+    for m in A:
+        places = [p.index(m) for p in PAIRS]
+        check(len(set(places)) == 4 and sum(places) == 14, "distinct balanced positions")
+    check(all(abs(p.index(0) - p.index(1)) == abs(p.index(-2) - p.index(-1)) == 1
+              for p in PAIRS), "adjacent paired controls")
     proof.guard(full=True)
     guard()
     live.main(lambda run: control.proof.base.series(supervised(run), cases, False, policy=Group))
