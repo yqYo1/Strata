@@ -81457,3 +81457,42 @@ second half of odd processes, backward otherwise.
     7 5 8 9 35251784/35119222 35665431/35647647 36261252/35995532 35656795/35435076 36387109/36359004 38012806/37943166
     7 5 8 10 36587725/36268067 36060223/35995851 37132019/37047659 36466908/36433857 36660873/36618953 38806358/36868474
     7 5 8 11 35748638/35606880 36036629/35469181 37346694/37333556 35843796/35793259 37205007/36698372 38631750/38550626
+
+##### Collect serial CPU work in request order for split projections
+
+The hot six-way Down result from host_down.py remains
+open. Two 16-bit pair sums plus high-bit shuffle reduced
+one and two row medians from 6.081/8.498 to 5.292/7.190
+us when dividing one hot matrix. The streamed whole jobs
+did not qualify. Similarly the earlier four-bit reduction
+was favorable on one core and inconsistent at six.
+At 1M with victim retention, only layers with one to
+three distinct CPU jobs split columns. There are fewer
+than six streams of distinct weights on those layers,
+and each of the six workers prepares its own activation.
+Late completion delays the whole request. The 30c62c6a6e
+fixture omitted the most common widths 2 and 3 and
+did not preserve their order. Reconstructing one mean
+matrix rate does not price these shapes.
+
+Use the same command, assets and 7700 s outer limit as
+30c62c6a6e substituting bench/sycl/row_pp/host_jobs.py
+and its published SHA. This is an extension of that
+fork-only controller. Trigger just the two fitted
+j_gf9h_0 processes in summary then Japanese order,
+each cold then repeated with fresh server cache at the
+task boundary. Original 1M, 2018 slots, cache 2,
+DFlash2, automatic swaps, thinking 262144 and
+answer 131072. Preserve every request and work gate,
+process clocks and system estimates. No timing claim.
+Exclude the PP verification suffix at the start of
+each request. Keep every TG width and distinguish
+one, two, three and larger CPU groups. Require the
+independent slot totals, all width counts, layer and
+expert checks and complete readback. Abort on any
+discrepancy. Seal one TGJ1 file under 16 MiB for the
+upcoming AVX2 split-column and scheduling comparisons.
+Recheck its hash and measured source until those close,
+then retire it. It contains route IDs, no activations
+or text. AVX2 replay will need deterministic surrogate
+inputs. Its result cannot substitute for service time.
