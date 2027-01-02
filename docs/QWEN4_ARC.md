@@ -82480,3 +82480,73 @@ states, outputs and all 209 raw vocabulary rows of
 volatiles in memory and retain only the digests.
 Stop on mismatch. Only after a clean pass compare
 real complete HTTP service under a separate plan.
+
+##### Compare sleeping through TG draft in the actual service
+
+52c2c341f5877362c4ffc5033c33539fc96dea49, 12:11:28 to
+12:34:40 UTC, exit 0. All 12 processes passed against
+4be058fb89 and the unmodified 596d01d51d worker,
+using the receipts above. Short comparisons: 4 times
+7 requests. Full comparisons: 4 state and 4 score
+requests of 50 windows each, T=1..8 counts 2 16 6 8
+7 1 4 6 and subsequent PP widths 3 1 2 4 5 6 7 8.
+The three full runs with rest each saw all 250 entries,
+no unexpected publication. In each score request, 201
+TG plus 8 follow-up rows matched against inactive,
+including both repeats of the rest arm. No speed claim.
+The old executable has no full logit capture in this
+test. Hashes from gap_proof.py, SHA256.
+
+    short f6a1b534f13c25a03887e7af35355137d0cb81e89335737856535187cf4f35fc
+    full 3f53c2d8866ba499b465c61e568ff39547bfb9bc6e627019b15343266a4d8e66
+    vocabulary 2ccad52d40cf2085e119810ab8ac8f08f807012173351201c46a8fb60a093948
+    row list 228ff8d75da75bac05854da37c1f9cdf958635665e301e1d4a03f3618b19e349
+
+Run gap_pair.py at its published revision under the
+same pins and lock as gap_proof. 25800 s alarm, at least
+2300 s remaining before any new process, 26400 s outer.
+Use the original 0.1 percent clock limit on each of
+cold PP, warm PP and both TG durations. Each PP must
+exceed 10 ms and each TG one second. Retain the earlier
+failed clock screen. Check the unrounded phase counters
+after responses without instrumenting the busy loops.
+Reject all protocol, topology, count, clock, source,
+driver and outcome errors. Stop at the first failure,
+keep all evidence and never substitute other samples.
+
+Screen on both full 32769 HTTP requests, thinking
+262144, answer 131072, total cap zero and the same
+fitted settings for both tasks. New 1M workers,
+cache 2, automatic swaps, 2018 slots, W32765 plus 3
+verified PP tokens, 20480 NVFP4 resident, DFlash2
+confidence 0.4, cap 8. Require 32765 reused then
+4 fresh on the second turn and unchanged full text,
+thought, answer, count, draft and placement gates.
+Full windows and per-worker entry coverage as above.
+No detailed device, validation, layer, window or
+scheduling trace in these speed samples.
+
+Four rounds per task. Indices 0..3 map to -2 original,
+-1 new inactive, 0 counting control, 1 rest. Shift
+0 1 3 2 cyclically by round 0..3 on Summary and
+3..0 on Japanese. Alternate Summary first and Japanese
+first starting with Summary. 32 workers total, 64 turns.
+Keep paired process rows and unadjusted min and max,
+client first reasoning latency and wall, scheduler and
+process CPU observations including spin, hit and draft
+counts. Compare -1 to -2 for the common change and 0 to
+-1 for the counter. Compare 1 to 0 for the mechanism,
+and 1 to -1 and -2 for the complete effect.
+
+A meaningful reduction in spin requires at least 10
+process CPU seconds median reduction on each task/turn
+versus 0 with at least three wins out of four. For a TG
+speed candidate require this and positive median paired
+decode wall savings on each task/turn with at least
+three wins of four separately against 0, -1 and -2.
+Report PP and TTFT separately. A median PP, TTFT or TG
+loss needs a matched follow-up before adoption. A CPU
+saving alone is a resource result. Keep scope separate
+from PP and from the 2500 and 150 goals. No production
+switch without the remaining coding, reuse, state and
+context qualification.
