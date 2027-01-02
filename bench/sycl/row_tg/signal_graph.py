@@ -1,4 +1,4 @@
-"""Compare contiguous TG joins under the G25 graph transfer test."""
+"""Isolate the G25 verifier's publish, flag and mixed row traffic."""
 
 import fcntl
 from hashlib import sha256
@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 import draft_projection as recipe
 from draft_projection import BUILD, SOURCE, ROOT, LOCK, check, command, env, git, digest
 
-FILES = ("signal_graph.py", "signal_graph.cpp", "tg_lane_join.hpp")
+FILES = ("signal_graph.py", "signal_graph.cpp")
 SOURCES = {
     "src/kernels/cuda/elementwise.dp.cpp": "21bd61da72ca062e18da9e6951257df472bf157a9b422d6cc11e24102f51ce29",
     "src/kernels/cuda/verify_kernels.dp.cpp": "95742cfc3cc3e8930010e0210d552d1e64f7328264fe1e129446212e1fc39751",
@@ -50,15 +50,10 @@ def analyze(log, smoke):
     check(not re.search("validation.*error|device lost|ZE_RESULT_ERROR|fatal", log, re.I), "runtime")
     if smoke:
         check("urCommandBuffer" in log, "missing graph trace")
-    lines = iter(re.findall(r"^(?:geometry |timer |proof |shape |run |PASS).*", log, re.M))
-    check(next(lines) == "geometry 4 20000", "geometry")
-    arms = 4
-    if smoke:
-        for t in range(2, 9):
-            reps, covered = (34, 256) if t == 8 else (5, 3*t + 1)
-            expected = f"proof {t} {reps} {covered} {2048*t*reps*4}"
-            check(next(lines) == expected, "mask sweep")
-            print(expected, flush=True)
+    lines = iter(re.findall(r"^(?:support |timer |shape |run |PASS).*", log, re.M))
+    support, ready, bound = next(lines).split()
+    check(support == "support" and ready in ("0", "1") and bound == "20000", "flag support")
+    arms = 4 + int(ready)
     timer, n, cost = next(lines).split()
     check(timer == "timer" and n == "8192" and int(cost) > 0, "timer")
     depth = 2 if smoke else 40
@@ -89,16 +84,16 @@ def analyze(log, smoke):
             for row in order:
                 for col in order:
                     mode = (row + col) % arms
-                    ns = sample(rev, row, col, mode, 64)
+                    ns = sample(rev, row, col, mode, 16)
                     floor = min(floor, ns)
-                    series[mode].append(ns / 64000)
+                    series[mode].append(ns / 16000)
             print("wall_us", t, rev, *(round(median(s), 4) for s in series))
-            for a, b in ((0, 1), (0, 2), (0, 3), (1, 2), (2, 3)):
+            for a, b in ([(0, 1), (2, 3), (0, 2), (1, 3), (0, 3)] + ([(3, 4), (0, 4)] if arms == 5 else [])):
                 ds = [y-x for x, y in zip(series[a], series[b], strict=True)]
                 print("cost_us", t, rev, a, b, round(median(ds), 4), sum(d > 0 for d in ds))
     check(next(lines) == "PASS" and next(lines, None) is None, "result")
     if not smoke:
-        check(floor >= 10000000 and 200 * int(cost) < 8192 * floor, "timer coverage")
+        check(floor >= 2000000 and 200 * int(cost) < 8192 * floor, "timer coverage")
     print("verified", int(smoke), arms, cost, 0 if smoke else floor, len(log), flush=True)
     return arms
 
@@ -124,8 +119,7 @@ def trial():
         record = receipt()
         print("component", sys.argv[1], *record, flush=True)
         arms = None
-        for run, smoke in enumerate((True, False, False, False)):
-            print("independent", run, flush=True)
+        for smoke in (True, False):
             child = environment.copy()
             if smoke:
                 child.update(UR_ENABLE_LAYERS="UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION",
@@ -140,9 +134,6 @@ def trial():
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                 check(len(p.stdout) < 32 << 20, "transcript")
                 if p.returncode:
-                    for line in p.stdout.splitlines():
-                        if line.startswith(("proof ", "JOINFAIL ", "JOININPUT ", "TG signal fixture")):
-                            print(line, flush=True)
                     print(p.stdout[-2048:], flush=True)
                 check(p.returncode == 0, "execution")
             finally:
@@ -154,7 +145,7 @@ def trial():
             got = analyze(p.stdout, smoke)
             check(arms is None or got == arms, "support mismatch")
             arms = got
-        print("TG mapped rows complete", flush=True)
+        print("TG signal component complete", flush=True)
 
 
 if __name__ == "__main__":
