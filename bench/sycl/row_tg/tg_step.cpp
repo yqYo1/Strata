@@ -113,8 +113,9 @@ struct Data {
         }
         for (size_t i=0;i<z.size();++i) z[i]=wave(i,4)*6.f;
         for (size_t i=0;i<gamma.size();++i) gamma[i]=wave(i,7)+1.f;
-        // Include a whole block with zero scale.
-        for (int j=0;j<32;++j) z[j]=0;
+        // z enters a sigmoid, so z=0 would multiply by 0.5. Set the
+        // first layer's first 32 output gains to zero for all heads.
+        for (int j=0;j<32;++j) gamma[j]=0;
     }
 
     // Independent recurrence in double, one rotating head per layer.
@@ -148,7 +149,11 @@ struct Data {
                                   (1.0+std::exp(-double(z[i])));
                     double error=std::abs(result-y[i]);
                     maximum=std::max(maximum,error);
-                    require(error<=1e-4*(1+std::abs(result)),"double oracle");
+                    if (!(error<=1e-4*(1+std::abs(result)))) {
+                        std::fprintf(stderr,"oracle mismatch l=%d t=%d v=%d j=%d %.12g %.12g\n",
+                                     l,t,v,j,result,double(y[i]));
+                        throw std::runtime_error("double oracle");
+                    }
                 }
             }
         }
@@ -249,7 +254,9 @@ struct Trial {
                 for (int j=1;j<=8;++j)
                     for (int b=0;b<32;b+=8) require(((w[i+j]>>b)&255)!=128,"A8 range");
             }
-            require(!(w[0]&0x7fffu),"zero scale");
+            for (int j=0;j<32;++j)
+                require(!(std::bit_cast<Word>(v[j])&0x7fffffffu),"zero activation");
+            require(!(w[0]&0x7fffu) && (w[9]&0x7fffu),"zero and nonzero scales");
             auto oracle=data.reference(depth,t,v);
             std::printf("oracle %d %d %.9g\n",t,depth*t*S,oracle);
             values=std::move(v);
