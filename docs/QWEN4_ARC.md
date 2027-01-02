@@ -82193,3 +82193,440 @@ After pushing the evidence recheck ownership and
 retire /tmp/strata-row-jobs-zfbvjc5q/routes, 7489350
 bytes, SHA256 75b2f714497ff3bdda783c46edf22c56d440080d5ffd2b338270a98b58ba0a03.
 Preserve the fitted service and its existing controls.
+
+##### Park only across the serial TG draft
+
+The two TGJ1 schedule comparisons have ended. Removed
+only the checked /tmp/strata-row-jobs-zfbvjc5q/routes
+and its empty parent after preserving the measurements.
+
+Test whether five Zen 3 expert workers spinning while the
+caller commits and asks DFlash2 for the next draft consume
+CPU needed elsewhere. The normal 20 ms idle timer covers
+even quite long drafts. At the prior Summary costs of
+about 0.45 + 4.43 ms across 906 windows, five workers
+could use about 22 CPU seconds there. This is a CPU
+budget estimate. The wall gain under competing load and
+the cost of wakeup are unknown. A 2 ms global spin limit
+previously hurt some runs and could sleep between layers.
+Leave short PP, all PP controls and that idle timer alone.
+
+Independent host implementation using the original MIT
+Niko1221/Strata G25 pool.cpp and generate.cpp at
+3c18849d1ec6a9d737c05a691b0f339f502da6e5, fitted entry
+at 596d01d51d57ea93a9b7896096cad0883fb72faa and this
+fork's PP and graph build checks. The earlier park and
+prewake design questions came from static analysis of
+the same scheduler. No other engine code. One serial
+caller. Only after verify returns, offer parked workers
+a generation-tagged wait, polled in the ordinary timed
+spin test. Wake before joining the exchange thread. No
+dummy work or epoch changes. A publish during the gap
+must release waiters and fail the check. Destruction
+of the caller scope also closes an interrupted gap.
+Mode unset bypasses activation. Zero counts rounds.
+One allows rest. Separate comparisons required.
+
+In all new modes protect per_worker_ with C++20 atomic
+references. In G25 a lagging worker can observe an epoch
+before leaving the parked count and read this flag before
+claiming work, during the next reset to false. No change
+to the header, layout, task claims or publication order.
+The measured range path always sets false. No per-worker
+batches, asynchronous prefetch or pool diagnostic are
+under test. Treat a change against the fitted binary as
+a common integration effect, never as a gain from rest.
+
+Run gap_build.py under the same client and pinned G25,
+dual, capacity and fitted inputs and lock as host_jobs.py
+at 91dd1696a8, published revision and 5400 s outer limit.
+Recompile only pool and entry, retaining all other object
+owners. Extend the dormant diagnostic logit limit to 256
+for later full-vocabulary checks. Verify stress object
+and executable identity before and after use. Two pool
+lifetimes, 2049 successful scopes each with all five
+workers reached, explicit and automatic close, exception
+and wake, exact once per row, forced early publication
+detected in both, then a normal long idle and wake.
+No GPU run until stress, final link and receipt pass.
+Temporary stress images are removed on exit. Retain
+one five-product gap build only for near-term serial
+parity and paired timing. Revisit it at that decision
+alongside j_gf9h_0 and its unchanged dual and capacity
+dependencies. No new model qualification.
+
+##### Restore the caller CPU set between stress pools
+
+575e6093200c535f45fe639c5816b5f9a36c610c, 11:38:16 to
+11:54:41 UTC. Exit 1 in stress before linking the worker.
+Compiled pool, entry and driver. G25 on Linux emits three
+existing unused warnings for the MSVC wait path. Driver
+object SHA256 1d9e4562265f751a904f8d9da1210ab8f214b8c094cb937ce434038b64011f50,
+executable 4389024 bytes SHA256
+4ecb1b0c2e564a46009e68a8573dcc9bcc57fcbd5769f0eae6f2da0f9dee00e0.
+Pool zero completed all 2049 gaps with 34 entries per
+worker, 170 total and one detected bad publication.
+Pool one failed a generic condition. The first test left
+the calling thread bound to processor 0 before creating
+the second pool. G25 probes the calling thread's allowed
+set at construction. The location was not reported, so
+check that explanation prospectively.
+
+The temporary test directory is gone. Recovered inputs
+from the pushed revision and reproduced both rendered
+files, checked the compile rules and the partial manifest.
+No server or timing evidence. Retire only the following
+files in /tmp/strata-row-gap-gbjw640u after publication.
+No live consumer or final executable.
+
+    generate.cpp 1039015 5efca8f7f9ed34a97ce4cb40bdc7b72106ca4d3a0bb6cf8bce68d933406b4bd1
+    generate.o 2454456 acf2dadd33f9e938ce7225cbf9cd9893db67badf3c7d7264f05f98f917487ed7
+    pool.cpp 96177 8dbf49172316453640195eb76fa0428fa6b424591667d3b69f63472ee006f937
+    pool.o 280888 a52949a9cbd7dafd7fa6e06c5d1ef9c9e9f99b812547bab9c6bc988c53db30ea
+
+Retry the same plan from a fresh directory after restoring
+the exact incoming CPU set on each test exit. Require both
+pools to pass all checks, and on an intentional CPU 0 only
+contrast after both pools require a different auto worker
+count. Add failure line numbers. No changes to either
+worker translation unit. Store the initial rendered
+sources for comparison during the build. Revalidate pinned recipes,
+sources, object and executable identities before and after
+stress and link, and independently regenerate at the end.
+No weakening of inference or stress gates.
+
+##### Verify the TG-only rest against the fitted worker
+
+4be058fb890af3e24abe79f2bf4bdc40ccec889e, 11:57:12 to
+12:10:16 UTC on January 2. Exit 0. The four files of
+the incomplete build above were removed before retry.
+Same rendered entry and pool. The new entry object has
+a different SHA256 in its new directory. No binary
+equivalence assumed. The Linux unused warnings remained.
+The link log contains 85 register spill messages across
+the linked GPU kernels. No runtime attribution from these.
+Stress object hash, executable bytes and hash. Pass,
+gaps, total entries, five individual counts and detected
+faults. Restricted gives initial and pinned logical CPU
+counts, then auto worker count. The CPU 0 contrast
+reproduces a failure of the five-worker precondition.
+The first failed trial had no condition location.
+
+    stress identity dfa86e2af91396d79884e608c5114bce4e3415682df3b04e2b1a9841b1509ec2 4393328 b582e711aa16c22fbbf35198d3488cb9d7414cec6e93c3825f01f29ea1179a6d
+    stress 0 2049 165 33 33 33 33 33 1
+    stress 1 2049 170 34 34 34 34 34 1
+    restricted 12 1 1
+    TG gap stress PASS
+
+New worker at /tmp/strata-row-gap-lnlnb_1w, checked
+again after exit. Keep through the timing decision.
+
+    generate.cpp 1039015 5efca8f7f9ed34a97ce4cb40bdc7b72106ca4d3a0bb6cf8bce68d933406b4bd1
+    generate.o 2454456 7d97dd1802da774ddd173e6ca687d3a1680c4602a891db0a066793d34e41954a
+    pool.cpp 96177 8dbf49172316453640195eb76fa0428fa6b424591667d3b69f63472ee006f937
+    pool.o 280888 a52949a9cbd7dafd7fa6e06c5d1ef9c9e9f99b812547bab9c6bc988c53db30ea
+    strata 172706952 4bceb56588eff3882112d702af9a5336d595c0950719608cb01f3e88b30b15ca
+
+Same isolated Python client, G25 recipe, inputs and lock
+as the build. Add STRATA_ROW_GAP_WORKER for the
+five-product directory. Run gap_proof.py with its own
+published revision once, 7800 s alarm, 8100 s outer.
+New process per mode with the original overlay and flags,
+1M, 2018 slots, cache 2, same 0.4 and automatic exchange.
+Cold diagnostics only. Mode -2 uses the original j_gf9h_0,
+-1 the new executable without activation, zero the
+instrumented control, one the explicit gap. All enabled
+requests must report exactly one row with every window
+accounted, no unexpected publication, no count above
+the window count and an exact total. Each thread must
+enter on at least 80 percent of full-request windows
+in mode 1. Tiny final windows may end before workers
+actually enter. Reject missing, extra and malformed
+records. No observer effect attributed to speed.
+
+For each mode in order, exercise seven short requests
+and compare all emitted token IDs, final states, actual
+routes and every verifier logit. Then test each mode on
+32769 cold with the same 32764 layer route and 4 verify
+rows, all 8 TG widths and eight subsequent verify PP
+widths. Require the existing golden checks on this 50
+window diagnostic and full equality with the fitted
+control. No FIFO activation before 64. Separately
+repeat the full case with logit capture in -1,0,1,1
+order on the new worker (the old one limits the logit
+file to 48 rows per request). Require identical native
+states, outputs and all 209 raw vocabulary rows of
+248320 values, including rejected drafts. Read the
+volatiles in memory and retain only the digests.
+Stop on mismatch. Only after a clean pass compare
+real complete HTTP service under a separate plan.
+
+##### Compare sleeping through TG draft in the actual service
+
+52c2c341f5877362c4ffc5033c33539fc96dea49, 12:11:28 to
+12:34:40 UTC, exit 0. All 12 processes passed against
+4be058fb89 and the unmodified 596d01d51d worker,
+using the receipts above. Short comparisons: 4 times
+7 requests. Full comparisons: 4 state and 4 score
+requests of 50 windows each, T=1..8 counts 2 16 6 8
+7 1 4 6 and subsequent PP widths 3 1 2 4 5 6 7 8.
+The three full runs with rest each saw all 250 entries,
+no unexpected publication. In each score request, 201
+TG plus 8 follow-up rows matched against inactive,
+including both repeats of the rest arm. No speed claim.
+The old executable has no full logit capture in this
+test. Hashes from gap_proof.py, SHA256.
+
+    short f6a1b534f13c25a03887e7af35355137d0cb81e89335737856535187cf4f35fc
+    full 3f53c2d8866ba499b465c61e568ff39547bfb9bc6e627019b15343266a4d8e66
+    vocabulary 2ccad52d40cf2085e119810ab8ac8f08f807012173351201c46a8fb60a093948
+    row list 228ff8d75da75bac05854da37c1f9cdf958635665e301e1d4a03f3618b19e349
+
+Run gap_pair.py at its published revision under the
+same pins and lock as gap_proof. 25800 s alarm, at least
+2300 s remaining before any new process, 26400 s outer.
+Use the original 0.1 percent clock limit on each of
+cold PP, warm PP and both TG durations. Each PP must
+exceed 10 ms and each TG one second. Retain the earlier
+failed clock screen. Check the unrounded phase counters
+after responses without instrumenting the busy loops.
+Reject all protocol, topology, count, clock, source,
+driver and outcome errors. Stop at the first failure,
+keep all evidence and never substitute other samples.
+
+Screen on both full 32769 HTTP requests, thinking
+262144, answer 131072, total cap zero and the same
+fitted settings for both tasks. New 1M workers,
+cache 2, automatic swaps, 2018 slots, W32765 plus 3
+verified PP tokens, 20480 NVFP4 resident, DFlash2
+confidence 0.4, cap 8. Require 32765 reused then
+4 fresh on the second turn and unchanged full text,
+thought, answer, count, draft and placement gates.
+Full windows and per-worker entry coverage as above.
+No detailed device, validation, layer, window or
+scheduling trace in these speed samples.
+
+Four rounds per task. Indices 0..3 map to -2 original,
+-1 new inactive, 0 counting control, 1 rest. Shift
+0 1 3 2 cyclically by round 0..3 on Summary and
+3..0 on Japanese. Alternate Summary first and Japanese
+first starting with Summary. 32 workers total, 64 turns.
+Keep paired process rows and unadjusted min and max,
+client first reasoning latency and wall, scheduler and
+process CPU observations including spin, hit and draft
+counts. Compare -1 to -2 for the common change and 0 to
+-1 for the counter. Compare 1 to 0 for the mechanism,
+and 1 to -1 and -2 for the complete effect.
+
+A meaningful reduction in spin requires at least 10
+process CPU seconds median reduction on each task/turn
+versus 0 with at least three wins out of four. For a TG
+speed candidate require this and positive median paired
+decode wall savings on each task/turn with at least
+three wins of four separately against 0, -1 and -2.
+Report PP and TTFT separately. A median PP, TTFT or TG
+loss needs a matched follow-up before adoption. A CPU
+saving alone is a resource result. Keep scope separate
+from PP and from the 2500 and 150 goals. No production
+switch without the remaining coding, reuse, state and
+context qualification.
+
+##### TG worker rest across full HTTP turns
+
+05e530fec843f23b578c2719238c1a2e5d42af7f, January 2
+12:35:37 to 14:21:16 UTC. Clean exit. The 32 independent
+workers completed in the planned order. All 64 responses
+passed. Same 1M model, checkpoint count 2, full output,
+automatic policy and acceptance for each task. Old
+j_gf9h_0 and new lnlnb_1w as pinned above. Both use
+
+    service 1610d4ae7f0516f137a7a709c74b7ac88f7404b8a1869f373a409bcf328545c4 4cb21702bfa7c597e156b043f50e0bc0d9d477b7cab426776d05cc70090b3d57 row-mmap-bondn7mq 16384
+
+Admission 1227/1261 MiB free with 2018 expert slots.
+No lost publication, clock, source or driver errors.
+Maximum measured clock share 0.05341 percent.
+76933/77160 worker entries across the 16 rest
+requests. These entries show arrivals in a rest interval.
+They do not measure time asleep.
+
+s Summary, j Japanese. 0 initial 32769 new inputs,
+1 repeated with 32765 reused and 4 new. Generated,
+accepted, proposed, reasoning and answer SHA256,
+then victim counters in order excluding mode (1) and
+clear time. Windows, batches, copies, verified copies,
+requested bytes, active windows and four audit counters.
+Detailed victim counters and readback disabled.
+
+    s0 2075 1170 1917 f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b 906 211 3115 0 5936285696 842 0 0 0 0
+    s1 2075 1170 1917 f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b 906 211 2980 0 5665284096 842 0 0 0 0
+    j0 2246 1224 2002 faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e 1023 240 3225 0 6139140096 959 0 0 0 0
+    j1 2246 1224 2002 faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e 1023 240 3136 0 5964693504 959 0 0 0 0
+
+Service by task/turn and arm. N, aggregate PP and
+range, aggregate TG and range in tok/s, mean client
+TTFT and wall ms, median TG process CPU seconds, median
+TG CPU/wall and median estimated other busy cores during
+the request. A rate on four fresh inputs includes
+history reconstruction and has a different denominator
+from initial PP. -2 fitted, -1 new inactive, 0 counting,
+1 rest. No exclusion based on background activity.
+
+    s0 -2 4 2177.863 2132.843 2201.537 45.695 36.546 52.581 15156.259 60511.922 236.162 5.728 2.235
+    s0 -1 4 2211.16 2182.519 2253.698 51.699 48.44 53.603 14914.442 55009.72 231.563 5.86 2.031
+    s0 0 4 2151.7 2068.894 2227.063 50.489 43.923 54.018 15334.713 56381.301 230.095 5.844 2.028
+    s0 1 4 2153.433 2045.48 2246.483 47.292 42.676 54.877 15320.033 59139.435 225.218 5.117 2.672
+    s1 -2 4 12.948 6.705 20.222 53.612 51.535 57.992 369.346 39030.969 216.879 5.775 2.351
+    s1 -1 4 17.219 14.641 20.65 55.224 50.106 58.127 289.103 37825.136 212.052 5.864 2.013
+    s1 0 4 16.637 11.491 21.505 51.461 38.736 58.5 295.423 40580.522 212.916 5.872 1.945
+    s1 1 4 14.604 11.675 19.446 54.142 51.648 59.045 334.613 38616.526 195.23 5.092 2.321
+    j0 -2 4 2210.787 2158.895 2261.694 51.038 44.908 55.508 14921.364 58879.828 245.162 5.74 2.08
+    j0 -1 4 2221.623 2185.212 2241.688 53.116 51.483 55.259 14846.075 57091.098 247.638 5.85 2.06
+    j0 0 4 2216.053 2186.364 2244.729 53.233 48.733 55.964 14892.227 57024.424 243.403 5.897 2.078
+    j0 1 4 2216.094 2183.479 2272.043 53.664 51.926 55.019 14885.309 56699.533 217.505 5.216 2.125
+    j1 -2 4 14.804 12.005 18.307 56.386 52.236 59.51 328.634 40121.55 227.921 5.795 2.089
+    j1 -1 4 13.371 10.003 22.222 56.401 53.301 58.16 362.384 40139.502 232.098 5.847 2.138
+    j1 0 4 16.787 10.992 21.471 58.441 55.55 60.016 294.023 38688.785 224.014 5.916 1.906
+    j1 1 4 12.803 11.195 18.01 59.085 57.732 59.741 375.672 38343.758 194.813 5.156 1.93
+
+Paired by round. Task/turn, tested X, reference Y.
+Median savings Y minus X followed by number of wins
+of four for process TG CPU seconds, TG ms, PP ms,
+TTFT ms and client wall ms. Last column is the median
+Y minus X estimate of other busy cores, without any
+correction to wall time.
+
+    s0 -1 -2 4.599 3 3214.2 4 267.65 3 259.607 3 3461.904 4 0.228
+    s0 0 -1 1.368 3 -48.75 2 -319.8 0 -351.754 0 -245.8 2 0.002
+    s0 1 0 19.822 3 -2832.95 1 408.05 3 407.233 3 -2407.014 1 -0.309
+    s0 1 -1 6.714 2 -4708.15 1 -192.75 2 -222.266 2 -4904.375 1 -0.479
+    s0 1 -2 19.401 3 5 2 -189.55 2 -186.722 2 541.966 2 -0.077
+    s1 -1 -2 5.362 4 1157.7 3 19.85 3 21.655 3 1176.958 3 0.088
+    s1 0 -1 -0.864 2 -1.3 2 -15.45 2 -15.4 2 16.377 2 0.004
+    s1 1 0 25.68 3 -829.85 2 -10 2 -15.104 1 -829.432 2 -0.223
+    s1 1 -1 16.287 4 -626.25 2 -42.5 0 -45.593 0 -641.625 2 -0.22
+    s1 1 -2 27.559 4 394.8 4 3.95 2 2.606 2 402.02 4 0.012
+    j0 -1 -2 -1.207 1 490.1 2 95.75 3 92.841 2 577.671 2 0.02
+    j0 0 -1 3.221 2 302.4 2 40.55 3 46.201 3 405.247 2 -0.024
+    j0 1 0 26.502 4 -100.05 2 -9.65 2 9.277 2 -25.882 2 0.066
+    j0 1 -1 28.653 4 99.8 2 -38.25 1 -66.241 1 33.812 2 0.042
+    j0 1 -2 28.188 4 1252.5 2 166.65 3 159.12 3 1473.978 2 0.054
+    j1 -1 -2 -4.391 1 -746.75 1 -38.15 2 -38.002 2 -766.371 1 -0.088
+    j1 0 -1 8.085 3 1353.9 4 113.75 3 124.586 3 1533.059 4 0.22
+    j1 1 0 28.584 4 175.9 3 -84.1 1 -88.253 1 188.051 3 -0.026
+    j1 1 -1 36.043 4 1654.2 4 -26.15 2 -26.477 2 1673.35 4 0.296
+    j1 1 -2 33.572 4 1028.5 4 -44 1 -55.974 1 984.234 4 0.197
+
+The CPU resource criterion vs 0 passes all four cases.
+The median reduction is 19.822/25.680 CPU seconds on
+Summary and 26.502/28.584 on Japanese. All five worker
+arrival counts meet coverage. Initial TG loses 2832.95 ms
+on Summary (one win) and 100.05 ms on Japanese (two).
+Repeat Japanese TG saves 175.9 ms vs 0 (three wins) but
+PP and TTFT cost 84.1/88.253 ms. Only this repeat wins
+on TG under all three contrasts. No common speed pass.
+Estimated other load was higher by a paired 0.309 cores
+during first Summary requests with rest vs 0. Competing
+work and differences in verification tails can affect
+the signs. The association does not assign a causal cost
+to waking workers. Keep the original idle policy.
+No additional Terminal-Bench qualification of rest.
+
+For the fitted control (arm -2) initial PP was 2177.86
+and 2210.79 tok/s, below both 2500 and the earlier
+December 31 mode 7 averages. TG was 45.70 and 51.04
+on first use, 53.61 and 56.39 on the repeat. Control
+ranges overlap and pacing varies across this interval.
+The earlier 906-window reach profile includes the wait
+for preceding GPU work. Test the cost of TG recurrence
+synchronization on the actual multi-row GDN geometry.
+A model decision still requires all phases and tasks.
+
+Original observations in order. Process index, task/turn,
+arm, native PP/TG ms, TTFT/client elapsed seconds, startup
+free MiB, last history rebuild ms (0 on first turn),
+victim release us. PP/refill/gap/TG fields use wall,
+process user and system us and voluntary/involuntary
+switches. Clock ns, 100 Hz request ticks for engine,
+estimated other, system busy and total. Final field
+counts worker arrivals or dash for inactive. CPU times
+include spin. Workload cache resets at process exit.
+
+    1 s0 -2 14997.7 42249.4 15.116759975 57.288220055 1227 0 1784 14997743/9060950/5847509/322/1206618 4/1/1/0/0 93/56/38/0/0 42249389/236858450/2241905/2511/45234 16693 25404/12689/38093/69011 -
+    1 s1 -2 238.6 38870.1 0.291235770 39.127523350 1227 157.6 1775 238642/366068/125739/21/2977 4/2/1/0/0 91/836/77/0/2 38870075/219922288/2053266/1767/44805 22242 22250/8593/30843/47900 -
+    2 s0 -1 14861.6 40260 14.950769107 55.166061465 1227 0 1776 14861593/9038151/5832231/325/1218520 3/2/1/0/0 103/62/41/0/0 40260007/231701538/2111266/2561/37212 15409 24871/11384/36255/66678 -
+    2 s1 -1 203 36638.3 0.254647257 36.859555313 1227 142.2 2701 203036/308343/101558/21/2944 4/5/0/0/0 95/86/8/0/0 36638311/211031067/1904710/1773/35466 15931 21336/7533/28869/45302 -
+    3 s0 1 14743.2 43890.8 14.860019637 58.678899301 1227 0 1776 14743210/9104656/5675896/338/1249232 3/1/1/0/0 114/69/46/0/0 43890829/212216876/2043281/6545/143070 14177 22907/15259/38166/70183 898/902/901/899/904
+    3 s1 1 222.8 38445.5 0.275011429 38.685513431 1227 143.3 1784 222774/354382/105262/22/3205 2/2/1/0/0 83/76/7/0/0 38445460/190080266/2577756/6358/91804 12453 19315/9050/28365/47037 905/903/902/906/903
+    4 s0 0 15238.6 39605.1 15.372375918 54.928322879 1227 0 1771 15238585/8985281/5822629/345/1259038 2/1/1/0/0 119/72/49/0/0 39605104/230627153/2081498/2592/32897 13596 24755/11348/36103/66279 0/0/0/0/0
+    4 s1 0 197.3 35470.2 0.247298267 35.686102478 1227 129.3 1830 197297/315846/104133/23/2938 3/3/1/0/0 94/86/8/0/0 35470251/208099062/1978076/1902/26492 14257 21052/7037/28089/43811 0/0/0/0/0
+    5 j0 1 14422.7 40822.5 14.506387352 55.290143696 1227 0 1772 14422655/8685734/5816119/337/1324748 3/1/1/0/0 84/51/34/0/0 40822509/210970621/2086116/7279/33536 18285 22758/10382/33140/65857 1022/1021/1022/1023/1022
+    5 j1 1 222.1 37595.6 0.275913519 37.836097975 1227 154.6 1776 222120/315422/128269/21/2963 2/2/0/0/0 82/75/8/0/0 37595589/192219967/2156410/6883/30651 15810 19485/7046/26531/45589 1020/1022/1023/1021/1022
+    6 j0 -2 14680.1 40462.5 14.763778049 55.188816003 1227 0 1774 14680136/8978661/5708806/308/1237998 4/2/1/0/0 97/5097/0/0/0 40462461/237751439/2128992/2509/29380 15680 25459/10357/35816/65874 -
+    6 j1 -2 244 37741.7 0.303162772 38.005004829 1227 165.4 1792 244009/349504/137421/21/2955 4/4/0/0/0 92/85/8/0/0 37741729/221740333/2028564/1914/29581 17121 22429/7311/29740/45933 -
+    7 j0 0 14598.2 41247.9 14.716803047 55.894171621 1227 0 1778 14598186/9234881/5593220/301/1202611 2/1/1/0/0 89/5091/0/0/0 41247881/240816434/2381934/2395/31246 12785 25806/11024/36830/66615 0/0/0/0/0
+    7 j1 0 202.9 37784.9 0.254734467 38.007336145 1227 138.3 1781 202927/279902/107382/21/2936 3/3/0/0/0 96/88/8/0/0 37784946/222293345/2117518/1871/28495 14959 22483/7083/29566/45976 0/0/0/0/0
+    8 j0 -1 14671.4 40644.9 14.801381014 55.402814727 1227 0 1782 14671391/8949467/5782253/335/1254424 4/2/2/0/0 107/65/42/0/0 40644875/238558561/2086689/2430/29916 17142 25542/10562/36104/65979 -
+    8 j1 -1 362.6 38786.7 0.425352992 39.167707625 1227 258.1 1771 362603/453253/225917/24/2947 4/2/0/0/0 96/88/8/0/0 38786704/227304066/2179640/2010/29443 15260 23019/8246/31265/47330 -
+    9 j0 0 14624.4 40132.7 14.712336851 54.800566001 1227 0 1775 14624429/8979915/5656922/344/1274970 3/2/1/0/0 120/73/48/0/0 40132747/235656258/2065888/2629/29574 14558 25238/10135/35373/65348 0/0/0/0/0
+    9 j1 0 186.3 37423.2 0.237165020 37.627810392 1227 128.9 1777 186274/280265/100441/24/2938 6/3/0/0/0 93/85/7/0/0 37423223/219501828/2097840/1923/29243 17173 22200/6761/28961/45500 0/0/0/0/0
+    10 j0 1 14779.5 41413.1 14.913633413 56.283721257 1227 0 1782 14779462/8955974/5938246/331/1247039 3/1/1/0/0 85/51/35/0/0 41413085/213696401/2182177/7397/34819 13806 23080/11845/34925/67120 1022/1022/1022/1023/1021
+    10 j1 1 357.3 37629 0.432253492 38.003590679 1227 250.7 1775 357271/453940/214620/22/2968 2/3/0/0/0 111/100/11/0/0 37629018/192214568/2106630/6939/31662 14287 19501/7007/26508/45945 1020/1022/1022/1023/1023
+    11 j0 -1 14714.9 41340.5 14.800770392 56.102416658 1227 0 4103 14714939/9069166/5634721/313/1228257 2/2/1/0/0 84/51/33/0/0 41340498/242751361/2189169/2525/29949 13926 25967/10792/36759/67024 -
+    11 j1 -1 254.1 39746.3 0.315717640 40.018680581 1227 173.3 1779 254139/354810/151336/22/2952 3/2/0/0/0 111/103/9/0/0 39746271/232792143/2347079/1971/30758 12583 23568/8831/32399/48493 -
+    12 j0 -2 14941.9 40759 15.024055310 55.746517937 1227 0 1785 14941937/9009190/5965876/337/1204848 3/2/2/0/0 94/56/37/0/0 40759038/239510890/2128443/2481/29543 18706 25664/10588/36252/66358 -
+    12 j1 -2 333.2 39297.8 0.399496125 39.648641620 1227 249.1 1774 333235/429757/190369/23/2998 3/3/0/0/0 91/4387/0/0/0 39297836/229876843/2195806/1915/31541 11403 23272/8748/32020/47915 -
+    13 s0 -1 14540.1 38710.8 14.667167981 53.332806181 1227 0 1777 14540087/8846195/5707284/359/1307178 3/1/1/0/0 96/58/38/0/0 38710814/226889745/1977558/2317/28745 15911 24344/10567/34911/64081 -
+    13 s1 -1 259.3 36549.8 0.311548013 36.826948045 1227 178.5 1810 259334/326077/160281/27/2934 3/3/0/0/0 93/87/8/0/0 36549782/214261324/1953664/1894/27172 16069 21674/7636/29310/45127 -
+    14 s0 0 14714 38413.1 14.807355803 53.168363679 1227 0 1772 14714017/9124301/5645079/340/1243156 4/2/1/0/0 101/62/40/0/0 38413107/225218124/2017531/2394/28581 14216 24204/10052/34256/63880 0/0/0/0/0
+    14 s1 0 186 35791.5 0.237698094 35.996354622 1227 125.7 1783 185979/292237/101620/21/2947 4/3/0/0/0 94/86/8/0/0 35791488/206594904/1906950/1947/28642 15058 20891/7048/27939/44223 0/0/0/0/0
+    15 s0 -2 14939.3 43149.8 15.020391345 58.134456369 1227 0 1874 14939300/9096399/5878553/324/1213733 2/1/1/0/0 90/55/36/0/0 43149844/247824991/2312539/2653/36964 15050 26514/13156/39670/69739 -
+    15 s1 -2 596.6 40264.1 0.675068896 40.878980064 1227 463.4 5193 596558/595330/381939/29/3082 3/3/0/0/0 83/77/7/0/0 40264124/232801405/2350023/2036/34183 12244 23617/10796/34413/50390 -
+    16 s0 1 16020.2 45182 16.116012771 61.247797590 1227 0 1778 16020194/9959288/6013167/311/1143859 2/1/1/0/0 90/53/37/0/0 45181967/233655211/2520680/6858/39285 14106 25219/16739/41958/73425 905/905/905/905/906
+    16 s1 1 324.5 40175.5 0.384669060 40.516949965 1227 234.4 1782 324482/406988/178809/26/2947 3/3/0/0/0 83/75/8/0/0 40175552/206866211/2485549/6477/33136 12102 20999/10052/31051/49473 905/905/906/906/906
+    17 s0 0 15838.9 47241.9 15.931597338 63.126278149 1227 0 2012 15838879/9863165/5937648/335/1113063 3/2/1/0/0 85/51/35/0/0 47241893/262181126/2474901/2755/50375 14608 28049/17198/45247/75615 0/0/0/0/0
+    17 s1 0 348.1 53567.2 0.414391972 53.932242273 1227 250.3 1785 348130/394997/202673/22/2987 3/3/0/0/0 96/88/8/0/0 53567162/252753023/2551108/3172/71217 14197 25592/18490/44082/65344 0/0/0/0/0
+    18 s0 1 15518.2 48622.1 15.629488510 64.189729151 1261 0 1787 15518233/9670353/5911314/284/1148580 3/3/0/0/0 105/106/0/0/0 48622139/240317939/3141608/7013/69982 14718 25908/17830/43738/76608 895/898/898/898/896
+    18 s1 1 342.6 39536.6 0.416886259 39.896797146 1261 238.1 2173 342601/519483/194681/23/3058 4/4/1/0/0 106/96/9/0/0 39536634/195561561/2240028/6385/49237 13746 19854/9448/29302/48574 886/896/889/897/896
+    19 s0 -1 15014.3 42836.6 15.094207756 57.893816356 1227 0 1771 15014293/9063810/5730748/334/1206372 2/1/1/0/0 92/4688/0/0/0 42836577/235265562/2070261/2548/49577 12723 25215/13918/39133/69724 -
+    19 s1 -1 273.2 41412.3 0.346064782 41.704488088 1227 126.8 1783 273213/477227/103217/27/3016 68/3/1/0/0 185/177/17/0/3 41412318/208106826/1990659/2078/54906 145935 21073/11534/32607/50997 -
+    20 s0 -2 14884.6 56777.5 14.999304716 71.709085494 1227 0 1877 14884588/9020018/5743023/338/1133638 2/2/1/0/0 87/51/36/0/0 56777514/222336297/2188273/3189/45569 14608 23931/30084/54015/86185 -
+    20 s1 -2 202.7 39901.6 0.260205517 40.121872731 1227 135.2 1775 202665/273298/91270/21/2944 3/2/0/0/0 112/102/10/0/0 39901631/209920860/1861750/2045/39260 13475 21218/10456/31674/49238 -
+    21 j0 -1 14618 43526 14.705813579 58.194563969 1227 0 1778 14618040/8726384/5861503/319/1237824 3/2/1/0/0 96/441/294/0/1 43525965/249113074/2434542/2557/43999 14877 26616/12918/39534/69501 -
+    21 j1 -1 399.9 42138 0.477391383 42.556194701 1227 249.2 2411 399865/619646/200111/25/3092 3/3/1/0/0 125/116/10/0/0 42137971/232375480/2337623/2138/44345 14005 23556/10862/34418/51363 -
+    22 j0 0 14937.9 46087.6 15.071256746 61.074094478 1227 0 1777 14937866/9071008/5634931/277/1149574 3/1/1/0/0 86/51/36/0/0 46087638/248270393/3561651/2347/140915 19146 26657/16664/43321/72276 0/0/0/0/0
+    22 j1 0 200 40432 0.258483303 40.650447935 1227 133.7 1776 199978/281666/97576/27/3099 4/3/0/0/0 94/86/9/0/0 40432017/221679543/1936704/1865/124816 14907 22402/9485/31887/48666 0/0/0/0/0
+    23 j0 -2 14488.7 50013.5 14.593851194 64.550038981 1261 0 1777 14488695/8673923/5899624/330/1268086 3/2/2/0/0 86/49/37/0/0 50013477/271004237/2640068/2904/54138 16561 28825/16659/45484/76836 -
+    23 j1 -2 285.1 39292.1 0.334619190 39.594077758 1261 207.9 1774 285095/308334/174906/21/2978 3/3/0/0/0 117/118/0/0/0 39292129/221244100/2149942/1984/51255 13345 22389/7902/30291/47735 -
+    24 j0 1 14937.4 43253.8 15.025260829 58.239611532 1261 0 1785 14937405/9150588/5746023/334/1209850 2/1/1/0/0 85/47/39/0/0 43253790/221073248/2230300/7530/49156 16621 23823/12331/36154/69240 1022/1022/1022/1018/1021
+    24 j1 1 349 38903.9 0.413810156 39.270660815 1261 250.3 1774 349034/456599/204005/26/2959 2/3/0/0/0 84/75/9/0/0 38903921/195664178/2070885/6910/42027 11040 19842/7912/27754/47339 1020/1018/1022/1017/1022
+    25 j0 -2 15178.6 44789 15.303770433 60.033938857 1261 0 1792 15178575/9016201/5778364/302/1224575 3/2/1/0/0 86/46/40/0/0 44788982/246710522/1973861/2579/52867 18093 26350/13391/39741/71546 -
+    25 j1 -2 218.5 42997.4 0.277258008 43.238476972 1261 154.9 1776 218518/288026/112462/24/2706 2/2/0/0/0 90/5088/0/0/0 42997412/232692892/2344744/2429/63283 12403 23547/10423/33970/52072 -
+    26 j0 -1 14995.8 43626.4 15.076333248 58.664597951 1261 0 1778 14995828/8830028/5920879/309/1269584 4/3/2/0/0 96/49/47/0/0 43626378/248049248/2285235/2727/44491 15690 26510/12772/39282/70051 -
+    26 j1 -1 180 38617.3 0.231072075 38.815423643 1261 123.6 1773 179962/273094/96942/21/2935 3/3/0/0/0 83/75/9/0/0 38617323/220913948/2224579/2202/36796 13706 22354/7546/29900/46962 -
+    27 j0 1 15007.7 41924 15.095952566 56.984655271 1261 0 1776 15007692/9121931/5681656/339/1226055 3/2/1/0/0 94/52/42/0/0 41924038/216606651/2525421/7456/34394 14578 23396/12088/35484/68012 1022/1022/1021/1023/1023
+    27 j1 1 321.3 37924 0.380711202 38.264682488 1261 231.3 1777 321319/365935/179776/22/2959 2/2/0/0/0 84/76/9/0/0 37924012/192946072/2302632/6954/35288 11581 19582/7963/27545/46309 1021/1020/1023/1023/1021
+    28 j0 0 14987.9 41298.5 15.068510036 56.328864099 1261 0 1783 14987876/9440901/5595727/343/1225880 3/2/0/0/0 96/97/0/0/0 41298482/241613504/1993871/2457/32798 15109 25867/12140/38007/67103 0/0/0/0/0
+    28 j1 0 363.9 38086.5 0.425709610 38.469546611 1261 256.7 1779 363909/443737/217492/21/2963 2/2/0/0/0 120/110/11/0/0 38086499/223066176/2073051/1936/30823 12153 22583/7591/30174/46386 0/0/0/0/0
+    29 s0 1 14586.8 37811.6 14.674610589 52.441313325 1261 0 1776 14586766/8805853/5719985/311/1293336 4/1/2/0/0 97/55/43/0/0 37811598/197172624/1756435/6667/30375 15950 21348/10191/31539/63178 904/904/905/904/904
+    29 s1 1 205.7 35142.8 0.261885942 35.366844384 1261 139.7 1787 205708/315022/107299/21/2928 3/2/0/0/0 105/95/11/0/0 35142770/179957632/1857820/6040/30049 14356 18227/7329/25556/43369 905/905/904/906/905
+    30 s0 -2 15364 39463 15.488578527 54.915925546 1261 0 1807 15363988/9557997/5824630/326/1197941 2/1/1/0/0 84/48/37/0/0 39463032/231349416/1874112/2455/28587 13394 24863/12066/36929/66314 -
+    30 s1 -2 197.8 35781.1 0.250874147 35.995500337 1261 130.4 2030 197788/308453/107252/22/2948 2/3/0/0/0 84/76/8/0/0 35781073/209834409/1880725/1716/27144 13756 21218/7072/28290/44201 -
+    31 s0 0 15125.9 39132.6 15.227524227 54.302239937 1261 0 1776 15125890/9312455/5961118/331/1209707 3/1/1/0/0 90/51/39/0/0 39132587/225755405/1725968/2294/30025 13896 24277/10877/35154/65205 0/0/0/0/0
+    31 s1 0 230.3 36458.4 0.282302109 36.707390523 1261 144.4 1775 230295/360667/115696/22/2968 2/2/0/0/0 83/75/8/0/0 36458370/213785423/1970283/1851/27041 13144 21625/7344/28969/44900 0/0/0/0/0
+    32 s0 -1 14863.3 38737.4 14.945623598 53.646197726 1261 0 1774 14863325/9145510/5728119/318/1219819 2/1/1/0/0 84/48/37/0/0 38737377/227490732/1822640/2303/27668 13967 24420/10828/35248/64570 -
+    32 s1 -1 193.7 35697.5 0.244153233 35.909551513 1261 124.7 5557 193674/328292/93992/22/2948 3/3/1/0/0 94/85/9/0/0 35697537/209317627/1850618/1656/27767 13314 21164/7022/28186/44301 -
+
+Before retirement at 14:24:19 UTC, recovered both
+emitted sources, checked compiler, dependencies, link
+inputs and all five product identities against the
+original recipe and the retained worker. The private
+generation has no further consumer. Retire only the
+seven study files (37541 bytes) and keep the original
+revisions on feature/sycl. Per-worker flag race prevention
+is recoverable separately in gap_build.py at 4be058fb89.
+A future pool port must preserve that correction. The
+experiment made no edit to the upstream pool or to
+existing fallback code. Release only the verified
+/tmp/strata-row-gap-lnlnb_1w products once the evidence
+is pushed. Keep the fitted worker and its capacity,
+dual and G25 dependencies for the next TG comparisons.
