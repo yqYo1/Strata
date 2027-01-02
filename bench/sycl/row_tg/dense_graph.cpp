@@ -212,35 +212,71 @@ struct Trial {
     explicit Trial(Model &m, int r) : model(m), q(m.q), rows(r), truth(m.y.size), result(m.y.size) {
         require(rows >= 2 && rows <= 4, "width");
         add<-1>();
-        if (rows == 2)
-            add<12>();
+    }
+    template <int Width, bool Fused>
+    void both(const Matrix &m, const Matrix &o, U8 *x) {
+        float *y0 = model.y.data + m.offset;
+        float *y1 = model.y.data + o.offset;
+        if constexpr (Fused) {
+            dense::pair<Width>(q, m.w.data, o.w.data, x, y0, y1, m.k, m.n, rows);
+        } else {
+            dense::project<Width ? 4 : 0, Width>(q, m.w.data, x, y0, m.k, m.n, rows);
+            dense::project<Width ? 4 : 0, Width>(q, o.w.data, x, y1, o.k, o.n, rows);
+        }
+    }
+    template <int Mask, bool Fused>
+    void enqueue(const Matrix &m, const Matrix &o, U8 *x) {
+        if constexpr (!(Mask & 4))
+            both<0, Fused>(m, o, x);
+        else if (rows == 2)
+            both<2, Fused>(m, o, x);
+        else if (rows == 3)
+            both<3, Fused>(m, o, x);
+        else
+            both<4, Fused>(m, o, x);
     }
     template <int Mask> void add() {
         sx::command_graph<sx::graph_state::modifiable> g(q.get_context(), q.get_device());
         g.begin_recording(q);
+        int kv = 0, ff = 0, singles = 0, launches = 0;
         for (int i = 0; i < Calls; ++i) {
             const Matrix &m = *model.matrices[i];
             U8 *x = model.x[i]->a.data;
-            float *y = model.y.data + m.offset;
-            if constexpr (Mask == -1) {
-                native::b60_mtp_q8_multi_soa_probe(m.w.data, x, y, m.k, m.n, rows, &q);
-            } else if constexpr (!(Mask & 4)) {
-                dense::project<Mask, 0>(q, m.w.data, x, y, m.k, m.n, rows);
-            } else if constexpr (Mask & 8) {
-                dense::project<Mask, 2>(q, m.w.data, x, y, m.k, m.n, rows);
-            } else {
-                if (rows == 2)
-                    dense::project<Mask, 2>(q, m.w.data, x, y, m.k, m.n, rows);
-                else if (rows == 3)
-                    dense::project<Mask, 3>(q, m.w.data, x, y, m.k, m.n, rows);
-                else
-                    dense::project<Mask, 4>(q, m.w.data, x, y, m.k, m.n, rows);
+            if constexpr (Mask >= 0) {
+                if (m.n == 512) {
+                    require(i + 2 < Calls && model.x[i] == model.x[i + 1], "paired activation");
+                    const Matrix &o = *model.matrices[i+1], &next = *model.matrices[i+2];
+                    require(m.k == 2048 && o.n == 512 && o.k == 2048, "paired shape");
+                    if (next.n == 8192) {
+                        require(model.x[i] == model.x[i + 2] && next.k == 2048, "QSA order");
+                        enqueue<Mask, (Mask & 1) != 0>(m, o, x);
+                        ++kv;
+                        launches += (Mask & 1) ? 1 : 2;
+                    } else {
+                        require(model.x[i] != model.x[i + 2] && next.k == 512 && next.n == 2048, "down order");
+                        enqueue<Mask, (Mask & 2) != 0>(m, o, x);
+                        ++ff;
+                        launches += (Mask & 2) ? 1 : 2;
+                    }
+                    ++i;
+                    continue;
+                }
             }
+            native::b60_mtp_q8_multi_soa_probe(m.w.data, x, model.y.data + m.offset,
+                                               m.k, m.n, rows, &q);
+            ++singles;
+            ++launches;
         }
         g.end_recording();
+        if constexpr (Mask == -1)
+            require(singles == Calls && launches == Calls && !kv && !ff, "original graph");
+        else
+            require(kv == 10 && ff == 40 && singles == 150 &&
+                    launches == Calls - ((Mask & 1) ? 10 : 0) - ((Mask & 2) ? 40 : 0),
+                    "paired coverage");
         graphs.emplace_back(g.finalize());
         modes.push_back(Mask);
-        if constexpr (Mask < 7 || (Mask >= 12 && Mask < 15))
+        if constexpr (Mask < 7)
             add<Mask + 1>();
     }
     void contraction() {

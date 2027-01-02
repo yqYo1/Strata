@@ -77208,3 +77208,58 @@ temporary dense_build, dense_window and these controllers.
 Keep dense_graph and dense_tg for the next matched pairing
 experiment and retain the fitted reference and its original
 prerequisites through the next model comparison.
+
+##### Adjacent dense operations sharing the verifier input
+
+TG-only component. The preceding fixed-width result is
+independent. Replay the exact 250 calls per width with
+disjoint weights and outputs and the same xq pointer aliases.
+Of 250 submissions, 100 have N=512, K=2048 and only 32 work
+groups each. That is 111411200 bytes of 1492910080, or 7.46%.
+Small grids can leave Xe resources idle during these calls.
+Merge the two 32-group grids per adjacent pair to expose
+64 groups per launch, without moving any token or weight,
+or changing MACs, order or scales. Up to 50 fewer submissions
+per graph. No claim that input traffic falls or that GPU
+utilization establishes a ceiling. Leave large projections
+and intervening work in their original order.
+
+Decision support dense-soa-155, 12a8a80a8cc8fdcf,
+independent source-only agy proposal, eight hashes and scope
+checked by Luna. No new report or library dependency. The
+existing native pair at G25 native_mmvq.dp.cpp:4519
+excludes the B60 cache. This is a new operation over the
+cached SoA addresses, independently extending this fork's
+dense_tg.hpp. No XeStrata code. The observed 250-call
+capture verifies the branch on the fitted worker. The option
+to omit redundant Q8 alone does not establish the route.
+All 150 other matrices use the exact linked G25 call.
+
+Run dense_graph.py under the previous component recipe and
+exclusive lock. At each T=2,3,4 compare -1 linked, 0 original
+dynamic regenerated for the 100 calls alone, 1 QSA K/V only
+(10 pairs), 2 shared gate/up only (40), 3 both. Bit 4 on
+those four variants specializes only those same 100 calls.
+This measures static and dynamic combinations without assuming
+a previously eligible method on the other 150. Check the 50
+activation aliases, shapes, counts, independent scalar outputs,
+the contraction witness, guard and inactive words as before.
+Check all active results against the original linked operator
+using distinct poison, including a repeat after timing. Keep
+the previously frozen balanced timing method, now nine arms
+for each width. Two cycles in each direction, every cyclic
+rotation of -1 through 7 per cycle, one untimed traversal
+then four timed, 972 batches. Same clock and failure gates.
+
+For each T an arm needs a lower median, positive median
+matched saving and at least 10 of 18 wins per direction vs
+linked, regenerated 0 and every immediate subset. 0 and -1
+are controls. Keep interactions and each individual outcome.
+Use the smallest pooled median of passing arms with ties
+to lower mask, retaining the linked path otherwise. Only a
+winning fused bit justifies a separate paired projection
+worker. If only static wins, retain as a distinct scoped
+component signal. Temporary object and executable end with
+the controller. Retain sources until this decision, then
+review for retirement or the next independent model trial.
+Do not infer PP, TG, or rollout from this component.
