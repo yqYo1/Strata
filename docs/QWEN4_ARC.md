@@ -77809,3 +77809,55 @@ component. Recover them only from the three original
 experiment commits. Retain j_gf9h_0 to test the change
 in control rates and v_oqf1bn, o_bcso90 and G25 for its
 verification and execution.
+
+##### Joint device and serial window timing on the fitted control
+
+The last two independent shared controls lost about 4 to
+6 generated tokens per second, at unchanged draft counts.
+They were different binaries. Return to the identical
+j_gf9h_0 from the preceding control screen. The earlier
+two unobserved cold summaries took 14582.8/14461.2 ms PP
+and 36316.9/37214.1 ms TG. Check for slower execution of
+the same file with the same schedule. The historical
+comparison is descriptive. Record which part of the
+present service time is exposed in CPU expert work,
+notification waits, other verification, commit, draft
+and synchronous placement. A change in wall time alone
+cannot identify which resource is responsible.
+
+Fitted control 596d01d51d57ea93a9b7896096cad0883fb72faa,
+SHA256 5fe443110f53292a54463c6da94d23240764e306e5d0c027c32b3504dcc3db07.
+Reuse only this fork's monitor, serial service checks
+and e11a93b43f shared-control procedure. No new engine
+build or inference change. Use fitted_meter.py, 7200 s
+alarm, exclusive lock, four independent cold HTTP summary
+requests in order unobserved, observed twice, unobserved.
+Always 1M, cache 2, W32765 with TC2048, mix3, SHIFT5,
+GDN2, BCS2, history 0, 2018 slots, FIFO 600, NVFP4,
+20480 resident, DFlash2 8, 0.4, automatic exchange and
+the prior thought and answer limits. Require the complete
+original 32769 read, 2075 outputs, 1170/1917 and 906
+windows, hashes, handoff, leases and placement. Stop on
+failed admission, clock, source, health or result check.
+
+Observed cases include the production decode counters
+and exchange times. Require their exact coverage, phase
+nesting, comparator checks and rounding limits including
+outer residual up to 0.05 ms per window. Use the optional
+single-pass KV summary wait after the measurement. These
+counters are cumulative for one new worker and can include
+the short verifier PP suffix. Keep the CPU expert wall time within host
+service separate from the enclosing interval. Reach is
+wall time for a notification with possible overlap.
+No sum of a parent and its children. Collect device
+samples via unprivileged xpu-smi at 1 s, 120 rows per
+observed trial. Reuse the three-sample calibration and
+interior timing windows of the previous pressure screen.
+Include process and system CPU, scheduler and fault data.
+Keep missing counters unknown. First output divides the
+client intervals, so initial TG can affect the first.
+Check clock read cost below 0.1 percent per native phase,
+unobserved maximum/minimum at most 1.05 and ratio of
+observed to unobserved means in [0.95,1.05] for PP and TG
+before quantitative attribution. Keep observations even
+if a gate fails. No speed or adoption eligibility.
