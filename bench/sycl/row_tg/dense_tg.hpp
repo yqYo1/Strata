@@ -9,10 +9,11 @@
 
 namespace row_tg::dense {
 namespace xe = sycl::ext::intel::esimd;
-template <int Mask, int Blocks, int Width> class Dot;
+template <int Mask, int Blocks, int Width, bool Pair = false> class Dot;
 
-template <int Mask, int Blocks, int Width>
-static void issue(sycl::queue &q, const uint8_t *w, const uint8_t *x, float *out, int n, int actual) {
+template <int Mask, int Blocks, int Width, bool Pair = false>
+static void issue(sycl::queue &q, const uint8_t *w, const uint8_t *x, float *out, int n, int actual,
+                  const uint8_t *second_w = nullptr, float *second_out = nullptr) {
 #pragma clang fp contract(off)
     static_assert((Width == 0) == !(Mask & 4));
     static_assert(!(Mask & 8) || Width == 2);
@@ -20,13 +21,17 @@ static void issue(sycl::queue &q, const uint8_t *w, const uint8_t *x, float *out
     constexpr int T = (Mask & 8) ? 2 : 4;
     const int active = Width ? Width : actual;
     constexpr int Workers = 8;
-    q.parallel_for<Dot<Mask, Blocks, Width>>(
-        sycl::nd_range<1>(size_t(n / 16) * Workers, Workers),
+    static_assert(!Pair || (Blocks == 64 && (Mask == 0 || Mask == 4)));
+    q.parallel_for<Dot<Mask, Blocks, Width, Pair>>(
+        sycl::nd_range<1>(size_t(n / 16) * (Pair ? 2 : 1) * Workers, Workers),
         [=](sycl::nd_item<1> item) [[intel::sycl_explicit_simd]] {
             xe::slm_init<Workers * T * 64>();
             const int lane = item.get_local_linear_id();
-            const int base = item.get_group_linear_id() * 16;
-            const uint8_t *tile = w + size_t(base) * Blocks * 34;
+            const int group = item.get_group_linear_id();
+            const bool second = Pair && group >= 32;
+            const int base = 16 * (Pair ? (group & 31) : group);
+            const uint8_t *tile = (second ? second_w : w) + size_t(base) * Blocks * 34;
+            float *dst = second ? second_out : out;
             xe::simd<uint32_t, 16> col(base, 1);
             auto valid = col < uint32_t(n);
             xe::simd<float, 16> sum[T];
@@ -96,9 +101,9 @@ static void issue(sycl::queue &q, const uint8_t *w, const uint8_t *x, float *out
                         part[j] += part[j + step];
                 }
                 if constexpr (Mask & 2)
-                    xe::block_store<float, 16>(out + lane * n + base, part[0]);
+                    xe::block_store<float, 16>(dst + lane * n + base, part[0]);
                 else
-                    xe::scatter<float, 16>(out, (col + uint32_t(lane) * uint32_t(n)) * 4u, part[0], valid);
+                    xe::scatter<float, 16>(dst, (col + uint32_t(lane) * uint32_t(n)) * 4u, part[0], valid);
             }
         });
 }
@@ -120,5 +125,19 @@ static void project(sycl::queue &q, const void *weights, const void *xq, float *
         issue<Mask, 16, Width>(q, w, x, out, n, rows);
     else
         throw std::invalid_argument("TG dense shape");
+}
+
+template <int Width>
+static void pair(sycl::queue &q, const void *w0, const void *w1, const void *xq,
+                 float *y0, float *y1, int k, int n, int rows) {
+    static_assert(Width == 0 || (Width >= 2 && Width <= 4));
+    if (!w0 || !w1 || w0 == w1 || !xq || !y0 || !y1 || k != 2048 || n != 512 ||
+        rows < 2 || rows > 4 || (Width && rows != Width))
+        throw std::invalid_argument("TG dense pair");
+    const auto a = reinterpret_cast<uintptr_t>(y0), b = reinterpret_cast<uintptr_t>(y1);
+    if (((a | b) & 15u) || (a > b ? a-b : b-a) < sizeof(float) * rows * n)
+        throw std::invalid_argument("TG dense pair output");
+    issue<Width ? 4 : 0, 64, Width, true>(q, static_cast<const uint8_t *>(w0),
+        static_cast<const uint8_t *>(xq), y0, n, rows, static_cast<const uint8_t *>(w1), y1);
 }
 } // namespace row_tg::dense

@@ -1,4 +1,4 @@
-"""Compare isolated serial TG dense Q8_0 projections on the registered G25 recipe."""
+"""Pair QSA and shared-expert serial TG dense Q8_0 projections on the registered G25 recipe."""
 
 import fcntl
 from hashlib import sha256
@@ -71,9 +71,6 @@ def comparisons(arms):
     for arm in arms[1:]:
         yield -1, arm
         if arm:
-            if arm & 8:
-                # Compact DPAS requires fixed T2.
-                yield arm ^ 8, arm
             for bit in (1, 2, 4):
                 if arm & bit and (arm ^ bit) in arms:
                     yield arm ^ bit, arm
@@ -96,8 +93,6 @@ def analyze(output):
     check(vs_x == 10122 and vs_w == 10159, "activation and weight association counts")
     for t in (2, 3, 4):
         arms = list(range(-1, 8))
-        if t == 2:
-            arms.extend(range(12, 16))
         size = len(arms)
 
         def equal(pattern):
