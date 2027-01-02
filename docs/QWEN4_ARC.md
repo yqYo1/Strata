@@ -83222,3 +83222,288 @@ Keep just the per-width and layer-family summaries needed
 to distinguish the dominant region, exceptional layers or
 widths, and thread running versus elapsed time. No
 per-layer transcript or promotion of a kernel.
+
+##### Disjoint request thread costs with the fitted service
+
+Run at 41848ed2a11eb10223b2810355925060bc6b49d1 with
+the cfebf3f7 executable. January 2 15:17:23 UTC to 16:26:59 UTC.
+Exit 0. Eight workers and all 16 responses passed the
+service, coverage, arithmetic, phase and identity checks.
+All controls are diagnostic too. 2018 slots, 19524485120
+expert bytes, 32765 layer PP plus 3 verified prompt rows,
+then 32765 reused, 4 read. Same response fingerprints
+as the full worker-rest comparison. Summary 2075 tokens
+including 60 reasoning, draft 1170/1917 over 906 windows.
+Japanese 2246 including 608, 1224/2002 over 1023.
+Keep study order in each row key, followed by s/j for
+task, 0 first or 1 repeat, 0 control or 1 regions.
+
+Individual samples. PP wall and process CPU, refill and
+gap wall, TG wall and process CPU (all us), TG voluntary
+and involuntary switches, clock cost ns, client first
+nonempty output and total ms.
+
+    1s00 15430299 15268971 3 108 48864063 253031915 2890 66425 14628 15522.42 64348.81
+    1s10 261315 582766 6 193 41467688 212536930 2113 42624 17552 331.99 41747.45
+    2s01 15121373 15159052 2 86 38803472 228873480 2298 31917 13404 15217.49 53974.61
+    2s11 305013 650043 3 129 35997421 212857749 1842 29942 12343 373.29 36321.76
+    3j01 14843238 14883591 2 83 41462235 245188273 2416 34815 16049 14985.21 56407.47
+    3j11 347748 581126 3 102 38780989 228682206 1862 35026 14358 408.31 39150.88
+    4j00 15054841 15054796 3 101 42756090 248294513 2411 36682 15619 15137.47 57856.67
+    4j10 189883 394743 2 81 37349461 221079726 2016 31912 11582 239.54 37556.5
+    5j00 15499822 15529283 3 100 42462547 251049565 2500 33975 18154 15601.31 58011.13
+    5j10 244569 482353 2 83 38601814 228570637 2043 31384 11709 302.99 38865.7
+    6j01 15736215 15609501 2 151 45085934 265315542 2537 37046 17043 15881.28 60918.45
+    6j11 257342 521653 4 123 41472700 245453258 1941 33208 16981 330.28 41750.85
+    7s01 14922885 14668465 2 84 38502771 222984057 2166 33968 13465 15013.26 53471.29
+    7s11 197021 408368 3 111 35588936 209657073 1638 32017 11212 252.85 35806.99
+    8s00 14845258 14886386 2 83 39771861 234162240 2463 32179 12694 14953.93 54664.34
+    8s10 190982 407770 4 107 36314112 214350875 1895 29644 16532 249.08 36522.1
+
+Paired region minus control TG seconds, means by arm
+(control then region), percent delta and the 5% gate.
+
+    s0 -10.061/-1.269 44.318 38.653 -12.78 perturbed
+    s1 -5.47/-0.725 38.891 35.793 -7.97 perturbed
+    j0 -1.294/2.623 42.609 43.274 1.56 inside
+    j1 1.432/2.871 37.976 40.127 5.66 perturbed
+
+Per window ms from existing timers. TG, verifier, reach,
+host, CPU inside host, stage, commit and emit, draft,
+exchange apply plus join and unassigned TG. The CPU
+field is nested. Exchange worker work overlaps other
+regions. Then CPU experts and VRAM hits per layer and
+the cumulative streaming KV hit percent and MiB requested
+at that response, including earlier lookups. Do not
+sum those or infer physical PCIe traffic.
+
+    1s00 53.93 46.68 23.02 20.88 20.5 0.05 0.86 5.49 0.9 0.004 5.13 18.38 97.71 731
+    1s10 45.77 39.12 20.9 15.77 15.51 0.05 0.69 5.01 0.94 0.008 3.87 20.12 97.8 1403.3
+    2s01 42.83 36.15 20.16 13.46 13.04 0.04 0.69 4.97 1.01 0.012 5.13 18.38 97.71 731
+    2s11 39.73 32.94 20.3 10.25 9.89 0.04 0.73 5.1 0.95 0.01 3.87 20.12 97.8 1403.2
+    3j01 40.53 34.06 20.1 11.47 11.08 0.04 0.67 4.89 0.9 0.014 4.33 18.36 97.33 913.1
+    3j11 37.91 31.47 20.43 8.67 8.27 0.04 0.71 4.93 0.78 0.016 3.07 19.97 97.43 1755.4
+    4j00 41.79 35.27 20.74 12.1 11.88 0.04 0.69 5.05 0.79 -0.005 4.33 18.36 97.33 913.1
+    4j10 36.51 30.15 19.84 8.01 7.82 0.04 0.67 4.89 0.8 0.002 3.07 19.97 97.43 1755.4
+    5j00 41.51 34.88 20.83 11.59 11.38 0.04 0.69 5.02 0.91 0.005 4.33 18.36 97.33 913.2
+    5j10 37.73 31.18 20.64 8.22 8.02 0.04 0.7 4.94 0.9 0.01 3.07 19.97 97.43 1755.4
+    6j01 44.07 37.05 21.94 12.46 12.08 0.04 0.79 5.25 0.97 0.008 4.33 18.36 97.33 913.1
+    6j11 40.54 33.7 22.13 9.08 8.64 0.04 0.76 5.14 0.93 0.011 3.07 19.97 97.43 1755.4
+    7s01 42.5 35.95 19.09 14.25 13.78 0.04 0.66 5.05 0.83 0.01 5.13 18.38 97.71 731.1
+    7s11 39.28 32.8 19.73 10.66 10.22 0.04 0.68 4.91 0.88 0.016 3.87 20.12 97.8 1403.3
+    8s00 43.9 37.08 20.95 13.6 13.38 0.05 0.72 5.03 1.06 0.003 5.13 18.38 97.71 731.1
+    8s10 40.08 33.49 20.77 10.38 10.17 0.04 0.68 4.88 1.03 -0.003 3.87 20.12 97.8 1403.3
+
+Scheduler evidence. First output to client done ms,
+request then pool 0..4 run and runnable delay seconds,
+boundary cost ms and percent. Next are start to first
+seconds, request run, request delay and sum of worker
+run seconds there. Both client intervals also list ticks
+at 100 Hz for process, estimated other busy, busy and
+total system. First output includes some generation.
+These intervals do not exactly align with the native
+clocks. Kernel schedstats setting was 0. The task
+counters were non-decreasing. No causal or exclusivity
+claim about the other work.
+
+    1s00 48826.507 41.761/39.739/42.203/43.09/42.228/43.222 6.957/7.958/5.329/4.318/5.223/4.222 2.166 0.00444 15.523/10.531/4.884/0.386 1550/4200/5750/18011 25281/13216/38497/57989
+    1s10 41415.512 38.58/34.166/33.81/34.365/36.548/34.251 2.748/6.09/6.355/5.942/3.618/5.866 2.204 0.00532 0.333/0.308/0.008/0.557 86/110/196/386 21227/11016/32243/49108
+    2s01 38757.108 37.444/37.804/38.256/37.953/38.241/38.33 1.18/0.675/0.223/0.527/0.24/0.148 2.007 0.00518 15.219/10.681/4.454/0.449 1545/3446/4991/17501 22862/7647/30509/46053
+    2s11 35948.461 34.462/35.414/35.522/35.471/35.569/35.543 1.428/0.261/0.152/0.202/0.105/0.131 2.006 0.00558 0.374/0.348/0.009/0.625 97/87/184/437 21257/6390/27647/42700
+    3j01 41422.184 39.839/40.847/40.974/40.628/41.063/41.017 1.477/0.376/0.25/0.6/0.161/0.207 2.036 0.00492 14.986/10.503/4.347/0.415 1514/3291/4805/17194 24496/7972/32468/49213
+    3j11 38742.563 37.129/37.911/38.155/38.039/38.454/38.12 1.515/0.65/0.409/0.527/0.106/0.446 2.039 0.00526 0.409/0.38/0.011/0.458 84/108/192/478 22845/8089/30934/46045
+    4j00 42719.211 40.872/40.833/41.064/40.965/41.932/41.786 1.757/1.45/1.194/1.291/0.274/0.497 2.014 0.00471 15.138/10.394/4.66/0.394 1528/3233/4761/17333 24809/8742/33551/50833
+    4j10 37316.996 36.281/36.496/36.717/36.806/36.96/37.033 0.982/0.632/0.411/0.317/0.162/0.088 2.038 0.00546 0.241/0.217/0.007/0.379 59/39/98/285 22089/6554/28643/44374
+    5j00 42409.276 40.81/41.855/41.766/41.683/41.943/42.001 1.474/0.297/0.387/0.469/0.21/0.15 2.666 0.00629 15.603/10.736/4.765/0.504 1585/3423/5008/17869 25073/8026/33099/50385
+    5j10 38562.665 37.16/38.085/38.093/38.001/38.267/38.09 1.32/0.277/0.271/0.36/0.102/0.271 2.224 0.00577 0.304/0.275/0.009/0.437 72/81/153/356 22835/7184/30019/45818
+    6j01 45037.295 43.239/44.239/43.825/44.097/44.462/44.492 1.699/0.514/0.889/0.613/0.259/0.216 2.047 0.00455 15.882/10.915/4.581/0.592 1591/3656/5247/18173 26506/10244/36750/53510
+    6j11 41421.282 39.572/40.938/40.95/40.816/41.097/41.098 1.759/0.313/0.302/0.435/0.151/0.149 2.748 0.00663 0.331/0.305/0.008/0.552 86/76/162/385 24515/8970/33485/49262
+    7s01 38458.182 36.797/37.007/36.941/36.486/37.312/37.728 1.593/1.027/1.06/1.533/0.717/0.277 2.31 0.00601 15.014/10.349/4.313/0.411 1491/4323/5814/17251 22277/9485/31762/45602
+    7s11 35554.052 33.871/35.032/34.896/34.85/34.97/35.264 1.595/0.375/0.513/0.556/0.437/0.142 2.1 0.00591 0.254/0.231/0.006/0.415 65/61/126/301 20945/8215/29160/42191
+    8s00 39710.075 38.49/38.754/38.925/38.685/39.154/39.182 1.086/0.618/0.421/0.654/0.184/0.157 2.366 0.00596 14.955/10.497/4.374/0.488 1523/2800/4323/17136 23383/7963/31346/47175
+    8s10 36273.006 35.017/35.557/35.669/35.666/35.8/35.842 1.186/0.461/0.349/0.353/0.218/0.207 2.041 0.00563 0.25/0.228/0.006/0.433 67/33/100/294 21410/6730/28140/43145
+
+Observer checks. Cost ns for 8192 pairs, percent for
+206 pairs, residuals ms/window against existing verify,
+reach and host. Then wall/thread CPU seconds in total,
+entry, stage, launch, loop gap, poll, payload, pool
+callback, release, final sync and return order. Disjoint
+sums matched exactly at ns scale for each width and use.
+
+    2s01 4730487 0.3291 -0.003/0.032/0.004 32.749/32.249 0.139/0.103 0.003/0.003 0.177/0.17 0.028/0.025 18.294/18.132 0.088/0.032 12.005/11.83 0.106/0.072 1.589/1.571 0.321/0.31
+    2s11 5140718 0.3924 0/0.029/0.003 29.844/29.154 0.002/0.002 0.003/0.003 0.173/0.161 0.031/0.025 18.418/18.071 0.06/0.032 9.139/8.9 0.089/0.071 1.603/1.577 0.326/0.312
+    3j01 5092956 0.376 -0.002/0.031/0.005 34.841/34.125 0.091/0.071 0.003/0.003 0.206/0.196 0.031/0.029 20.594/20.231 0.088/0.037 11.536/11.344 0.115/0.08 1.806/1.777 0.371/0.356
+    3j11 5095182 0.4071 0.002/0.026/0.003 32.195/31.479 0.002/0.002 0.003/0.003 0.201/0.193 0.033/0.029 20.926/20.527 0.106/0.036 8.662/8.489 0.104/0.078 1.791/1.769 0.367/0.353
+    6j01 5137981 0.3488 -0.007/0.027/0.002 37.895/37.098 0.156/0.123 0.003/0.003 0.231/0.219 0.035/0.029 22.472/22.102 0.076/0.038 12.562/12.302 0.11/0.082 1.826/1.791 0.424/0.409
+    6j11 4742106 0.3539 -0.003/0.03/0.005 34.472/33.606 0.002/0.002 0.003/0.003 0.22/0.21 0.033/0.029 22.669/22.206 0.121/0.037 9.049/8.838 0.123/0.081 1.837/1.803 0.413/0.396
+    7s01 4688154 0.3279 -0.001/0.035/-0.005 32.57/31.698 0.127/0.092 0.003/0.003 0.18/0.157 0.028/0.026 17.327/17.077 0.1/0.033 12.694/12.275 0.112/0.072 1.602/1.579 0.397/0.384
+    7s11 4657507 0.3571 -0.006/0.034/0.002 29.711/28.904 0.002/0.002 0.003/0.003 0.177/0.164 0.03/0.026 17.906/17.514 0.095/0.034 9.456/9.207 0.109/0.071 1.607/1.567 0.327/0.317
+
+Poll then pool intervals lasting at least 1 ms, with
+count, wall s, thread CPU s and max ms. Last two columns
+are thread CPU as a percent of all poll and pool time.
+Count the request thread inside the callback once,
+without adding worker CPU time to elapsed time.
+
+    2s01 2905/4.874/4.805/7.547 1211/1.665/1.577/8.318 99.12 98.55
+    2s11 2649/4.313/4.142/7.805 490/0.678/0.566/9.777 98.12 97.39
+    3j01 3051/5.107/4.908/19.62 875/1.206/1.117/9.021 98.24 98.34
+    3j11 2865/4.733/4.504/21.267 541/0.856/0.767/10.9 98.09 98.01
+    6j01 4063/6.819/6.629/9.908 1235/1.885/1.76/62.467 98.35 97.93
+    6j11 3715/6.3/6.029/13.074 608/0.954/0.85/9.409 97.96 97.67
+    7s01 2268/3.801/3.633/26.192 1215/2.23/1.892/51.937 98.56 96.7
+    7s11 2395/3.921/3.706/24.766 549/0.876/0.744/12.329 97.81 97.36
+
+Poll wall/CPU + pool wall/CPU in us per occurrence at
+first, PLE, GDN, QSA and post-QSA layers (1/1/19/10/9).
+Then two largest poll and pool means by layer number.
+
+    2s01 505.1/499.8+584.2/571.8 882.8/875+384.2/379.8 407/403.9+334.5/329.6 743.5/736.7+317.1/313.4 403.9/399.7+306.2/301.1 1=882.8/23=776.1 0=584.2/14=526.6
+    2s11 511.5/500.2+482.2/473.6 842.4/830.7+317.5/302.3 409.7/402.2+255/247.4 753.8/740.2+237.2/231.7 405.8/396.7+230.1/225.6 1=842.4/27=796.6 0=482.2/14=367.7
+    3j01 515.3/507.5+423.8/419.8 836/821+339.9/334.5 404.7/396.7+287/282 750.3/738.4+270.6/265.2 398.4/391.8+261.5/258.3 1=836/39=778.2 14=470.3/0=423.8
+    3j11 513.8/507.8+353/347 814.8/802.8+277.4/272.1 412/403.9+214.4/209.8 761.8/747.6+201.4/197 409/400.4+194.3/191.4 1=814.8/31=803.9 0=353/14=344.8
+    6j01 554.9/541.9+533/519.2 886.6/874.5+371.7/366.1 438.7/431+309.5/303 829.8/817.4+291.9/286.9 432.4/425.1+286.2/279.3 27=898.2/1=886.6 0=533/14=514.9
+    6j11 554.7/545.7+384.4/375.8 897.8/884.4+297.7/288.5 437.7/428.6+222.8/218 848/829.7+211.1/206.2 434.6/426.1+202.2/196.9 1=897.8/27=895.5 0=384.4/14=357
+    7s01 498/494.9+692.2/596 825.8/800.8+449.2/417.3 388.6/382.6+347.1/339.4 698.7/690+335.4/323 381.2/376+324.6/317.4 1=825.8/27=752.5 0=692.2/14=545
+    7s11 519.4/509.1+518.5/500.3 843.9/828.7+317.6/312.5 399.7/390.6+261.2/254 729.1/712.2+248.5/241.5 390.5/383.4+239.3/234.3 1=843.9/31=779.6 0=518.5/14=386
+
+Window-weighted mean ms for the ten verifier regions
+in the same order, sum and separate mean draft ms.
+
+    s0 0.147/0.003/0.197/0.031/19.658/0.103/13.631/0.12/1.761/0.396 36.047 5.01
+    s1 0.002/0.003/0.193/0.033/20.046/0.086/10.263/0.109/1.772/0.36 32.867 5
+    j0 0.121/0.003/0.213/0.032/21.049/0.08/11.778/0.11/1.775/0.389 35.55 5.07
+    j1 0.002/0.003/0.206/0.032/21.308/0.111/8.656/0.111/1.773/0.381 32.583 5.04
+
+By width across both observed workers. Total and repeat
+counts, then first and repeat means in ms for total,
+entry, poll, pool and final sync. First is first TG
+use, which may hit a previously captured prompt graph.
+
+    s0 1 2 0 44.408/15.275/18.725/8.356/1.617 -
+    s0 2 826 824 52.71/14.44/16.432/19.413/1.619 28.847/0.002/17.236/9.124/1.72
+    s0 3 452 450 45.691/0.002/18.533/24.312/2.353 35.11/0.002/19.39/13.12/1.762
+    s0 4 254 252 76.548/18.071/20.66/35.439/1.679 41.457/0.002/20.971/17.589/1.774
+    s0 5 138 136 69.522/18.305/22.77/25.68/1.685 46.934/0.002/23.877/20.371/1.776
+    s0 6 80 78 129.942/27.884/46.732/51.372/2.803 50.117/0.002/24.613/22.819/1.872
+    s0 7 30 28 95.533/16.003/29.893/47.404/1.75 62.779/0.002/30.921/28.827/2.057
+    s0 8 30 28 115.563/21.444/34.145/53.222/4.211 71.163/0.002/34.266/34.164/1.887
+    s1 1 2 0 40.371/0.001/19.487/18.162/1.641 -
+    s1 2 826 824 26.769/0.002/14.676/10.037/1.621 27.029/0.002/17.931/6.604/1.728
+    s1 3 452 450 42.245/0.002/20.766/19.184/1.635 31.929/0.002/19.846/9.506/1.764
+    s1 4 254 252 39.792/0.002/18.79/18.678/1.657 37.206/0.002/21.221/13.392/1.808
+    s1 5 138 136 73.722/0.002/32.421/38.108/1.71 42.84/0.002/23.752/16.489/1.828
+    s1 6 80 78 46.76/0.002/22.815/21.702/1.705 45.229/0.002/24.86/17.626/1.966
+    s1 7 30 28 54.129/0.002/25.89/25.819/1.725 59.113/0.002/31.091/24.992/1.994
+    s1 8 30 28 78.989/0.002/33.46/41.189/3.007 61.576/0.002/30.494/28.541/1.769
+    j0 1 2 0 43.204/15.204/17.4/8.266/1.618 -
+    j0 2 1094 1092 61.914/20.097/21.592/18.141/1.615 30.434/0.002/18.775/9.085/1.752
+    j0 3 440 438 52.756/0.002/21.917/27.106/2.225 35.359/0.002/21.381/11.327/1.793
+    j0 4 236 234 70.27/15.44/22.754/29.188/1.691 39.878/0.002/22.712/14.581/1.803
+    j0 5 140 138 89.276/15.454/24.965/45.425/2.643 46.005/0.002/25.264/18.05/1.84
+    j0 6 70 68 74.604/15.653/25.797/30.238/1.717 52.348/0.002/29.084/20.618/1.785
+    j0 7 36 34 109.71/14.348/40.064/52.93/1.755 55.575/0.002/31.561/21.426/1.79
+    j0 8 28 26 121.583/25.34/39.198/54.459/1.748 63.026/0.002/35.357/25.038/1.767
+    j1 1 2 0 43.939/0.002/22.884/18.728/1.785 -
+    j1 2 1094 1092 45.309/0.002/22.358/19.531/1.649 27.526/0.002/18.998/5.966/1.745
+    j1 3 440 438 57.508/0.002/23.203/29.324/2.662 31.959/0.002/21.464/7.89/1.758
+    j1 4 236 234 86.974/0.002/31.118/50.487/2.975 37.517/0.002/23.108/11.66/1.839
+    j1 5 140 138 74.727/0.003/37.676/34.384/1.702 43.296/0.002/26.342/14.192/1.862
+    j1 6 70 68 107.242/0.002/42.844/61.533/1.737 47.747/0.002/28.084/17.028/1.785
+    j1 7 36 34 103.655/0.002/42.892/58.12/1.755 55.208/0.002/32.655/19.849/1.908
+    j1 8 28 26 87.125/0.002/35.382/49.112/1.79 58.463/0.002/33.42/22.223/1.821
+
+All 206-region sums closed. The largest timer estimate
+was 0.408% or less and the largest rounded residual
+0.034831 ms/window. Only first-use Japanese passed
+the separate wall sensitivity limit. Keep all four
+series. The first summary control had 34.01 and 30.62
+combined thread seconds of runnable delay vs 2.99 and
+2.28 in its adjacent instrumented worker. All six
+threads ran with consistent core IDs 0..5 at the
+sample boundaries. This imbalance can confound timing.
+It does not establish which application caused it.
+
+Poll consumed 97.81..99.12% of its elapsed interval
+in request thread CPU time. A busy CPU0 is consistent
+with polling and is not proof of serial inference.
+Poll was the largest observed region. Ten QSA layers
+had per-layer means of 699..848 us versus 389..439
+for 19 ordinary GDN layers. The excess includes the
+preceding layer tail. The QSA component study above
+only isolated a fraction of this path. Neither memory
+nor arithmetic saturation is established. On first
+Japanese requests T2 and T3 dominate window count.
+The first T3 had already captured at PP and first
+T2 entry cost does not recur per window. Avoid treating
+all polls as savings or scaling any of these clocks
+into an unmeasured TG rate. The next attribution gap
+is work reaching the sequence flag by layer family
+at small widths, including shared dispatch overhead.
+
+##### Separate GDN kernel speed from graph and service overhead
+
+Use bench/sycl/row_pp/step_service.py from the published
+commit with the old fitted 5fe44311 and stepcheck cfebf3f7
+workers and the same G25 and DFlash2 receipts as the
+numerical run. The tested mechanism removes one redundant
+workgroup barrier, and on selected narrow widths one
+quantization dispatch and the corresponding read of y.
+The component time saved is small relative to polling
+and CPU work. Do not infer a whole-request win from it.
+Compare the smallest qualified width configurations
+from the factorial and their composition. Keep the
+earlier component negatives and numerical tests.
+No new equipment or thermal assumptions.
+
+- -2 original, -1 inactive in the new executable. This
+  isolates rebuild and inactive instrumentation overhead.
+- 0 dedicated T=2/3/4/8 TG graphs, unchanged kernels.
+  Compare with -1 to price graph separation.
+- 2,3,4,8 change only that TG width against 0. Option 6
+  for 2..4, 2 for 8. T=1 and 5..7 stay on the fitted path.
+- 1 all four. Compare with 0, -1, -2 and each component.
+  PP keeps the existing graphs in every case. Require
+  observed captures on the expected sets for both paths.
+
+Two full HTTP requests with thinking for each process
+on one task. No sharing between processes. Reset to a
+new worker with cache 2 for each case. Automatic writes,
+1M, cap 0, think 262144, answer 131072, DFlash2 confidence
+0.4, cap 8, automatic exchange, 2018 slots, NVFP4 resident
+20480. Same history 0 and fitted placement. Require read
+32769 then 4 with 32765 reused. Check the thought, answer,
+IDs, draft counts and placement against the fitted run.
+No region, schedule, device, validation or replay trace.
+Record CPU, wall and client clocks. Require the original
+0.1 percent limit for the counter reads per PP and TG,
+PP >10 ms and TG >1 second. Validate the parser first.
+Stop at the first source, identity, outcome, coverage,
+overhead, protocol or driver failure. No replacements.
+
+    P  -2  2  0  3  1  4 -1  8
+    Q   3 -1  1  2  8  0  4 -2
+
+Run P, reversed P, Q, reversed Q on summary. Use the
+opposite round order for Japanese. Alternate task order
+starting with summary first. 64 independent processes,
+128 requests. SIGALRM 39600 s with >2300 s remaining
+before each new process. Outer timeout 40200 s.
+
+Keep individual results, aggregate throughput, ranges and
+within-round deltas by task and turn. Compute
+TG and PP time deltas from unrounded ROWPROCESS wall us. For repeatable TG
+evidence require positive median paired decode savings,
+positive total savings and at least three of four wins
+on each task and turn. Test each width against 0. Require
+the combined arm to clear this against 0, -1 and -2.
+For any promising isolated width also check against both
+inactive and original. A mixture does not qualify its
+parts. Check median PP, client TTFT and end-to-end wall
+separately. Any loss needs matched resolution before
+adoption. Keep the current service if no candidate
+qualifies. Consider a new frozen comparison of a smaller
+combination only on evidence from the pairs. A later
+common deployment still requires the full context,
+quality and three-workload qualification with no manual
+task settings.
