@@ -78232,3 +78232,34 @@ actual/shared words and each hit/miss/weight. Use the double
 calculation as a secondary check. No graph or math
 change. Stop at the same boundary. No speed eligibility
 until the mismatch is understood.
+
+##### Resident zero in the join oracle
+
+a392de28246beab261fcd76f045fb17ecef16a09 built object, bytes and image
+865adf3260c0e1dfe8b2fd819276cb8e2c57794144623f8ed872963b6fd5b2dd
+2473456
+f0f219cc3c86b676d806dfc5948e5db7202de07dce47e4ed950109aaa8e475e6.
+Private build closed at replay 1 of T2 in the trace.
+All four paths differed from the scalar on 2/4096 words,
+only signed zeros, no differences among graph outputs, no
+nonfinite or reported fault, no speed samples. First
+index 0 in each. Input hits all 80000000, host all
+7fc00000, skip 80000000, weights
+3e1f2bc6 3cfeac6f 3ed1933c 3e91e820 3e247a08 3d148f41 3ed43a5d 3e948f41.
+All weights positive. Reference 80000000, device 00000000.
+
+The resident add (+0)+(-0) yields +0 in round-to-nearest.
+Multiplication by positive weights, ordered FMAs with +0
+and the final +0 plus shared −0 retain +0. Reconstructing
+the sign with or without a split multiply agrees. Omitting
+the initial add yields the scalar's −0. The preceding
+all-host replay passed because its add is intentionally
+absent. No conclusion on which compiler pass is responsible.
+
+Keep both graph and gates unchanged. Express the *host
+reference only* for finite resident x as x with 80000000
+mapped explicitly to 00000000, leaving host rows untouched.
+Check every scalar zero column before launch against the
+independent rule (negative exactly for an empty GPU mask
+on this input). Rerun the same published graph comparison,
+stop on any discrepancy. No signed-zero exemption.

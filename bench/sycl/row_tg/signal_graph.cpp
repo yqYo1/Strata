@@ -121,6 +121,14 @@ static void combine(sycl::queue& q, int mode, const float* gpu, const float* cpu
     else throw std::logic_error("join mode");
 }
 
+// Model the resident +0 exactly for all finite binary32 inputs. The
+// reference also keeps -0 on a host row whose counterpart is poisoned.
+static float operand(float hit,float host) {
+    if (std::isnan(hit)) return host;
+    const Word u=std::bit_cast<Word>(hit);
+    return std::bit_cast<float>(u==0x80000000u ? 0u : u);
+}
+
 // One recorded graph per width. Reuse it with new inputs and plans.
 static void masks(sycl::queue& q,int t) {
     int k=8*t, n=N*t;
@@ -164,11 +172,15 @@ static void masks(sycl::queue& q,int t) {
             float sum=0;
             for (int e=0;e<8;++e) {
                 int r=i/N*8+e, j=r*N+i%N;
-                float y=std::isnan(hv[j])?hy[j]:0.f+hv[j];
+                float y=operand(hv[j],hy[j]);
                 sum=e==0?y*hw[r]:std::fma(y,hw[r],sum);
             }
             sh[i]=i%N?value(i+v,8)*0.104683f:-0.f;
             ref[i]=sum+sh[i];
+        }
+        for (int token=0;token<t;++token) {
+            const int mask=v==0?0:(v==1?255:((v-2)*8+token));
+            require(std::bit_cast<Word>(ref[token*N])==(mask?0u:0x80000000u),"reference zero");
         }
         hit.put(hv); host.put(hy); plan.put(ids); count.put({cnt});
         w.put(hw); skip.put(sh);
@@ -192,7 +204,7 @@ static void masks(sycl::queue& q,int t) {
                 float a=0.f, b=0.f;
                 for (int e=0;e<8;++e) {
                     int r=i/N*8+e, j=r*N+i%N;
-                    float y=std::isnan(hv[j])?hy[j]:0.f+hv[j];
+                    float y=operand(hv[j],hy[j]);
                     volatile float term=y*hw[r];
                     a=e?a+term:term;
                     b=e?float(std::fma(double(y),double(hw[r]),double(b))):term;
