@@ -339,7 +339,7 @@ def verify():
         check(path.read_bytes() == git(ROOT, "show", sys.argv[1] + ":" + str(path.relative_to(ROOT))), path)
 
 
-def trial(_, ids, overlay, *, task, observed, work, instrument=None, count=COUNT):
+def trial(_, ids, overlay, *, task, observed, work, instrument=None, count=COUNT, summary_decode=False):
     verify()
 
     def request(proc, key, pid, model):
@@ -426,9 +426,13 @@ def trial(_, ids, overlay, *, task, observed, work, instrument=None, count=COUNT
         if instrument is not None:
             instrument.evidence(data)
         row_long.reconcile(data, row, check, reserve=0)
+        if summary_decode:
+            check(task == "summary" and observed and instrument is not None, "decode observer")
+            row_long.decode_report(data, row, check, subchunk=True)
         return row["prompt_ms"], row["decode_ms"]
 
-    stats = public.drive(work, overlay, 16384, request, review, instrument=instrument)
+    stats = public.drive(work, overlay, 16384, request, review, instrument=instrument,
+                         kv_summary=summary_decode)
     verify()
     return stats
 
