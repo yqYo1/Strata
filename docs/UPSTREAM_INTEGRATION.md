@@ -16,14 +16,41 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-31 05:51:23 UTC / December 31 14:51:23 JST. Fetched main and the three annotated releases. HEAD, main, published release and peeled tag agree. |
-| Observed upstream | `03bfd7fa6b43cb5cde8f060b01ffb526eda0d7b3` |
-| Published release at that check | v0.2.47 at the observed main commit |
-| Next check at the approximate 48-hour cadence | 2027-01-02 05:51 UTC / January 2 14:51 JST |
-| Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
+| Last actual check | 2027-01-02 05:38:17 UTC / January 2 14:38:17 JST. Fetched main and two annotated releases in the independent ghq clone and the fork. Remote HEAD, main, published release and peeled tag agree. |
+| Observed upstream | `3a78c82f1db91b6caccec3d5a8b0a4a284372aa0` |
+| Published release at that check | v0.2.49 at the observed main commit |
+| Next check at the approximate 48-hour cadence | 2027-01-04 05:38 UTC / January 4 14:38 JST |
+| Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, server/Web fixes, offline DFlash2 pack readiness and Responses tool history. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+From v0.2.47 (`03bfd7fa6b43`) through v0.2.48 (`0ad1f3d24c20`)
+and v0.2.49 the two intervals contain 277 and 251 commits.
+The full diff without rename detection has 467 added, 858 modified
+and zero deleted paths. The MIT SYCL tree
+`226d0e56c1a8bcbbbd8f1dc7f2f3b4b22ddf3ef2` changed in 30 commits.
+Feature retirements still require individual review.
+
+| Slice | Disposition and next check |
+| --- | --- |
+| Terminal (234), including serve (81) | Ported the Responses input ordering fix below. Still check custom-call constraints, SSE, caller metrics and opt-in process lookup, replay and images, multi-chat KV sizing and opt-in spill persistence (#12619), settings, CLI, setup, control, tools, tests and Web history. Keep model restrictions. |
+| App (353), tools (16), docs (192), workflows (8), root (3) | Pending. Follow settings registration through host and desktop, launch plans, localization, packaging gates and user instructions. |
+| Engine (519), including SYCL (81) | Inspect native CLI and API behavior, including the KV help floor, PSTAT and Linux Sysman memory reporting. Check per-context cache lifetime and request-scoped adaptive placement. The fork kernel in src/kernels/sycl/elementwise.cpp already iterates tokens times heads with a 3 by 5 test. Keep the b699dafc77 fix open for the separate historical G25 generator, whose helper stops at one token. No change to that pinned build. |
+| Qwen4 PP | Compare route publication, staging, prompt panel reuse, long QSA selection, HC workspace and partial residency separately. The tuned B70 and Lunar Lake defaults do not qualify B570. Preserve Flash-Next dispatch and the fitted PP route. |
+| Qwen4 TG | At v0.2.49 engine/sycl/src/core/verify.cpp lines 874–888 require all-resident planar type 14 for the bounded greedy head. Our Unbound type 8 layout fails that guard. Follow DFlash2 independently, including q4s_prompt_ and SG16 gating in dflash2.cpp lines 244–247, target scoring, batched projections and commit. No transplant or speed claim. |
+
+Responses #11839 reproduces when text follows calls before reversed
+results. Adapted only the assistant branch from Niko MIT
+`a27265a6ddacdd383e41b3d6a0d76a4b8fde21ce`
+(`terminal/serve/responses.py`). New fork tests cover both
+item orders, template equivalence, blank text, custom calls, reasoning
+and separate turns. The three failing cases pass after the change.
+Run `python -B -m unittest serve.test_responses` with the existing
+upstream-host-tests-146df3c4 environment and uv's temporary
+jsonschema 4.26.0 overlay. All 48 pass with mock inference.
+The GPU experiment uses a separate pinned service. Unmodified
+default and B570-tuned Niko comparisons and older holds remain open.
 
 Since v0.2.44 (`464a7bde8c67`), v0.2.45 (`233fe3b3d560`),
 v0.2.46 (`d339af10f773`) and v0.2.47 add 453, 18 and 177
