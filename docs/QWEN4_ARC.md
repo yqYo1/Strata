@@ -83091,3 +83091,62 @@ notification waits. Split request-thread CPU and wall
 in each host interval from entry through graph return.
 It adds no GPU synchronization, and stays off for
 numerical comparisons and clean speed.
+
+At 9d74294371c92ba6b9685a06c33bdefba4b5f486 the builder exited 0 and
+the five products in /tmp/strata-row-stepcheck-ka1exsom
+match the complete receipt embedded in step_proof.py.
+172782272-byte executable SHA256
+cfebf3f7ca5090f691e811a5a073cf0a0b1b857f33d3176fc9947145619ed7a0.
+A compiler diagnostic noted that an experimental subgroup
+property would be ignored alongside reqd_sub_group_size.
+The functor uses the latter with 32 and passes only a GRF
+size in the property list. Part of the verbose linker output
+was elided by the terminal. Build status, fresh renders and
+all product sizes and hashes were verified independently of
+that output. No register spill or performance inference
+from presence or absence of a warning.
+
+Use bench/sycl/row_pp/step_proof.py for numerical tests
+only, at the published controller revision. Same pinned
+1M Unbound overlay, cache two, PP history 0, MIX3, SHIFT5,
+TG victims 1, DFlash2 automatic decisions, no PCIe expert
+staging and no asynchronous adaptation. Source of the
+fixture and parser is the owned input-graph comparison
+(4d5bd2c7c79d) and the rest study. This is a short
+diagnostic continuation, not a speed or answer trial.
+
+Run separate processes in the following order. Old is
+the fitted executable. Minus one is the new executable
+with TG dispatch inactive. Zero isolates split capture.
+The other modes were fixed by the component decision.
+
+* Seven short first-use and reuse requests each on old,
+  0, 1 with native widths 1,3,2,4,4,3,1 of PP and one
+  intervening eight-token generation. Compare all TG
+  score rows, IDs, visits, state and routes, record which
+  widths actually ran. Full-width coverage is required
+  on the next case.
+* Cold 32769, 128 generated and eight independent return
+  prompts at PP widths 3,1,2,4,5,6,7,8. In order old,
+  -1, 1 with GDN parity enabled, 1 without it. Require
+  201 TG verification rows and all eight widths over
+  50 windows in the first request, then one row per
+  follow-up. Check old goldens, FIFO totals, switches
+  of PP/TG dispatch and host ownership, and all returned
+  state and routing evidence against old. For the parity
+  process require every selected T2,3,4,8 visit to
+  match 30 native FP32 and Q8_1 arrays with finite y,
+  no missing comparisons. Audit is off for every other
+  process. Separately require actual capture count,
+  width, mode and mask for the split and fitted graphs.
+* Same cold and return requests with native logit capture
+  at -1,0,2,3,4,8,1,1. Compare the 209 raw rows individually
+  by SHA256, including rejected verifier rows, to -1
+  and require the original full-state evidence again.
+  The older fitted build has a 48-row capture limit.
+
+Abort on any mismatch, incomplete coverage, journal,
+runtime or resource failure. Keep the order independent
+of the results, including the last repeated combination.
+7800 s signal timer and 8400 s outer bound. If successful
+this permits a separate HTTP measurement plan only.
