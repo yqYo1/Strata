@@ -82750,3 +82750,92 @@ existing fallback code. Release only the verified
 /tmp/strata-row-gap-lnlnb_1w products once the evidence
 is pushed. Keep the fitted worker and its capacity,
 dual and G25 dependencies for the next TG comparisons.
+
+##### Narrow TG GDN synchronization and activation packing
+
+After d281c147f0, removed the five verified files
+(176577488 bytes) in /tmp/strata-row-gap-lnlnb_1w and
+its empty parent. Published the rest study in #760.
+
+The January 2 cold Summary profile with 906 DFlash2 windows
+took 22.03 ms/window waiting for GPU notifications, including
+exposed work of the preceding layer. The CPU output
+substitution experiment still took 27.09..27.25 ms per
+window at about 2.29 tokens/window, well above 15.27 ms
+needed for 150 tok/s. Neither measurement identifies the
+device operation responsible. Test a concrete part of the
+work between notifications on the fitted shapes. No claim
+of compute saturation or of a fixed limit from CPU polling.
+
+G25 calls the B570 read-only 256 GRF SG32 recurrence on
+multirow verification with no state commit and separate
+native Q8_1 quantization. Each of 30 GDN layers uses 32
+512-item workgroups. The 60 MiB of distinct states per
+window would take 0.166 ms at 380 GB/s if read exactly
+once from DRAM. At T3 the four workgroup barriers per row
+mean 360 sequential barrier sites across those launches.
+Q8_1 after GDN uses another 30 kernels, reading 1.40625
+MiB of activations. The actual device traffic, cost of
+workgroup synchronization and amount hidden are unknown.
+
+Run bench/sycl/row_tg/tg_step.py at its published revision.
+Use the signal_graph.py environment, guard, original
+compiler and object manifest, in-order queue and exclusive
+measurement lock, validation and tracing first. Based on
+unmodified Niko MIT SYCL verify_kernels.dp.cpp in G25
+3c18849d1ec6a9d737c05a691b0f339f502da6e5 including the
+existing Q8_1 store. Independent timing and fixtures from
+the fork's earlier serial transfer work. No external port.
+Regenerate tg_step.inc from that source and compare its
+committed SHA before compilation, link and each launch.
+One temporary component, original G25 functions linked.
+Allow 600 s each compile and link, 420 s per process,
+5400 s outer. Reject mismatched source, build, dependency,
+executable, protocol, driver or runtime evidence. Retire
+temporary files after verifying inputs and results.
+Do not modify the current worker, PP or Commit graph.
+
+-1 calls the original G25 entry and separate quantizer.
+0 repeats the same arithmetic in a fresh instance. Cross
+all three independent changes, 0..7. Bit 1 restricts each
+remaining workgroup barrier to local memory. Bit 2 omits
+the top barrier, which stages Q/K on the nonregister path.
+The read-only specialization has no Q/K exchange through
+SLM. Its kv reads precede the output barrier, output reads
+precede the sum barrier, and sum reads precede the next
+kv barrier. Inputs are immutable and global writes have
+unique owners with no readers in the kernel. Bit 4 emits
+Q8_1 alongside the FP32 result in the original subgroup
+and skips a launch. Keep the FP32 output. Never enable
+global QFUSE or change T1, self commit or accepted-prefix
+replay. Independent masks by width would be TG dispatch
+choices using the existing automatic width, no task or
+vocabulary inputs.
+
+Require two guards, input integrity and two output poison
+patterns on every mask. All FP32 output and Q8_1 storage
+must match the original bitwise including zero scale.
+Check finite reference outputs, A8 range and a rotating
+head per layer against an independent double recurrence
+with absolute tolerance 1e-4 times (1+absolute reference).
+T2 and T8 on two layers under trace. Repeat all T2..8
+on 30 separate states without tracing. At T2,3,4,8 run
+the whole nine by nine cyclic square, then reverse the
+order of its cells. Slot (row+column) mod 9, mask slot
+minus one. Each cell times 24 complete ordered replays
+including submission and one final wait. Keep process
+CPU, wall, switches, individual cells and checks. Require
+at least 2 ms per timed cell and mean clock pair below
+0.5 percent. Finish the full square regardless of speed,
+stop immediately on verification failure.
+
+For a given width, require positive paired median and
+sum and at least 5/9 lower times in each direction vs
+both -1 and 0. A combination must also beat every mask
+with one of its bits removed on those criteria. Select
+the eligible candidate with smallest worst directional
+median wall time, then lowest mask. Otherwise leave the
+width untouched. Keep all one-bit contrasts. A component
+win only permits a TG-only worker test with separate
+PP and end-to-end gates. No extrapolation from repeated
+component timing to requests or the 2500/150 targets.
