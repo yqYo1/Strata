@@ -77979,3 +77979,47 @@ could increase PP refill or the cost of routing. This cannot time
 a device to CPU flag round trip. If ordinary rates do not explain
 the shift, isolate graph service and host handoff separately.
 Retire the executable and restored pair after checking its receipt.
+
+##### January ordinary USM comparison
+
+cd2e088838ddeeb1c0c461b639db82ebbb67a348, January 2 05:46:33–05:47:20
+UTC. Same 142408 B component and SHA256
+7b5bc8fda917f8dfa7fdf484b7fd4ba19ffccf238819e8016374a946fa9e94fd
+as 9d46e05853. Both external hops reported 16 GT/s x4 before
+and after. Traced small, validated full and two plain processes
+passed 6/6, 6/6, 24/24, 24/24. Clock maxima 31/20/21/30 ns,
+driver checks passed. Same units, sequence and columns as Normal
+USM, plus final column for current divided by prior median GB/s.
+
+    2 0 29.255/164.888/151655/12953/0/8 53.24/130.317/111070/15700/0/12 47.089/122.638/110576/12054/0/2 3.6209 0.7207
+    2 1 48.231/138.145/124982/12997/0/4 47.179/115.295/97108/18110/0/6 33.733/121.378/103049/18095/0/9 3.8875 0.7664
+    2 2 59.632/183.466/158370/25053/0/5 43.382/183.117/155157/27947/0/2 43.281/183.34/165259/18023/0/5 2.5737 0.8265
+    2 3 78.498/83.5994/73626/9947/0/4 141.537/83.6002/78640/4958/0/1 148.61/83.8606/78770/5011/0/6 5.6442 1.0024
+    2 4 28.544/2.9546/2023/930/0/1 27.822/3.68689/3686/0/0/1 46.858/3.22665/3199/20/0/2 146.2381 0.9266
+    2 5 231639/231.64/231180/0/0/8 241860/241.86/240877/0/0/12 228221/228.221/226821/897/0/7 2.0370 0.8767
+    3 0 44.444/179.807/162543/17072/0/7 25.889/118.381/103328/14918/0/19 29.235/114.415/102133/12012/0/6 3.9859 1.2268
+    3 1 23.304/115.106/95011/20012/0/4 37.952/114.961/96942/17998/0/4 64.482/116.727/107679/8969/0/5 4.0993 0.8203
+    3 2 64.862/188.891/166905/21973/0/2 77.015/188.412/163689/20968/0/8 49.534/214.041/187332/25933/0/23 2.4981 0.7749
+    3 3 89.459/83.6472/81723/1923/0/1 67.347/83.5839/74623/8959/0/1 105.769/83.6363/75301/7931/0/6 5.6418 1.0001
+    3 4 23.575/2.91934/2919/0/0/1 26.059/2.97382/2973/0/0/1 64.732/3.21242/3210/0/0/1 158.6711 0.9833
+    3 5 235018/235.018/235007/0/0/2 228022/228.022/227946/0/0/7 238680/238.68/236703/0/0/39 2.0078 0.8642
+
+BCS H2D (1), kernel H2D (2) and host memcpy between host
+USM buffers (5) lost over 10% in both orders. BCS did not
+recover to 5.832. Queue H2D (0) was mixed. D2H (3) was
+unchanged and VRAM copy (4) within 8%. This is directional,
+not evidence for a general DRAM, VRAM or PCIe ceiling.
+The fitted 18.55 GB upload would take 4.53–4.77 s at these
+BCS medians, up about 0.8–1.1 s before overlap. With 3115
+exchanges totalling 5.94 GB over 906 windows, the same
+change in bulk rate costs about 0.3–0.4 ms/window even
+if fully exposed. Exchange size and overlap differ. The
+extra 6.78 ms to the next notification remains unexplained.
+Separate GPU-only graph service and the smaller host-dependency
+costs. Retain the fitted model build unchanged.
+
+After exit and evidence review, checked all 59 inputs
+against both original Git revisions, private file hash, tool
+pins, users and references under the lock. Retired only this
+142408 B component and its restored source pair from current
+use. Both measured revisions remain on feature/sycl.
