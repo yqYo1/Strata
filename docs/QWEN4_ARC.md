@@ -83150,3 +83150,75 @@ runtime or resource failure. Keep the order independent
 of the results, including the last repeated combination.
 7800 s signal timer and 8400 s outer bound. If successful
 this permits a separate HTTP measurement plan only.
+
+The plan finished at 1ee00a3ede9401e34a96444b8d796bb72e52b044
+from 14:49:58 to 15:16:12 UTC on January 2. All 15
+processes and final identity checks passed. Serialized
+fixture digests (SHA256) were identical across arms.
+
+    short     f6a1b534f13c25a03887e7af35355137d0cb81e89335737856535187cf4f35fc
+    full      3f53c2d8866ba499b465c61e568ff39547bfb9bc6e627019b15343266a4d8e66
+    cold      0702a552608ce110905d8a24455a510921ebba228428a30eada8d9a95acbdd89
+    returns   9d522e047ea56d7a3f7e7657c83f230a02df644c419337067840551579a5cdf2
+    scores    2ccad52d40cf2085e119810ab8ac8f08f807012173351201c46a8fb60a093948
+
+All 12 cold cases recorded the same T1..8 counts
+2 16 6 8 7 1 4 6. The combined diagnostic compared
+36 visits x 30 layers and 130 rows per layer, 81868800
+bytes of y and Q8_1. All matched. PP used the fitted
+graph even after TG had captured T2/3/4/8 separately.
+In the eight score tests the 209 individual row hashes
+and ordered combined 207595520 bytes matched -1. The
+older worker is linked by state, route and short score
+parity only. This is a numerical pass on these fixtures,
+not a context or service qualification.
+
+##### Locate serial host exposure before changing the policy
+
+Run bench/sycl/row_pp/step_regions.py on the inactive
+stepcheck worker only. Same PP history 0 and fitted
+placement as step_proof. No new graph capture choice
+and no GDN audit. Reuse the owned two-turn HTTP service
+and scheduler observers in rebuild_split.py. Reset all
+caches between processes. Retain cache 2 for the repeat.
+Summary 01, Japanese 10, Japanese 01, Summary 10, with
+0 the existing decode/exchange timers and boundary
+snapshots, 1 adding disjoint host regions. Preserve the
+1M settings and automatic draft and exchange policy.
+Require identical full response fingerprints, progression,
+PP spans, accepted/offered counts and clocks on the same
+input and reused length. No clean speed inference. SIGALRM
+8100 s, outer timeout 8700 s. Stop on faults or coverage
+failure. Check parser against synthetic valid and invalid
+traces before launch.
+
+Partition every ver.run on the request thread into entry
+through capture, input staging, submission and setup, five
+parts per layer, final sync and return. The five parts
+are loop gap, sequence wait, payload handling, the pool
+callback (including routing and publication), and release
+including the possible PLE host gather. The boundaries
+do not identify pure device time or separate the tail of
+one layer from the start of the next. Only the final sync
+and sequence wait bins identify explicit wait intervals.
+Keep first TG use of each width separate from repeats.
+The host regions exclude DFlash2, commit and adaptation
+outside the call. Use existing non-overlapping service
+times for the latter, not a sum with nested timers.
+
+Require each region visit, both clock sums, ordering,
+width and window counts to reconcile exactly. Check mean
+cost of 206 pairs below one percent of the measured
+verifier interval, and each of verifier, sequence wait
+and host service within 0.10 ms/window of its existing
+clock including rounding. Keep prefill and decode process
+CPU costs, thread and load bounds and individual controls.
+Use clips at 1 ms only as an outlier partition. Never
+remove those samples. Compare paired wall deltas on each
+workload and turn. If the absolute paired mean exceeds
+five percent of the controls, label that attribution
+perturbed. Do not use it to estimate an unobserved time.
+Keep just the per-width and layer-family summaries needed
+to distinguish the dominant region, exceptional layers or
+widths, and thread running versus elapsed time. No
+per-layer transcript or promotion of a kernel.
