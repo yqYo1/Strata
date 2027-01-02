@@ -81496,3 +81496,137 @@ Recheck its hash and measured source until those close,
 then retire it. It contains route IDs, no activations
 or text. AVX2 replay will need deterministic surrogate
 inputs. Its result cannot substitute for service time.
+
+##### Fitted TG assignments in chronological order
+
+91dd1696a8ee5ff68cd1a4db0620906cc65b8ad0, 09:22 UTC on
+January 2. Under the unchanged j_gf9h_0 worker and
+30c62c6a6e client gates both task runs passed. Worker
+SHA256 5fe443110f53292a54463c6da94d23240764e306e5d0c027c32b3504dcc3db07
+as in the January 2 control. The CPU fixture for the
+next two comparisons is /tmp/strata-row-jobs-zfbvjc5q/routes,
+7489350 bytes, SHA256
+75b2f714497ff3bdda783c46edf22c56d440080d5ffd2b338270a98b58ba0a03.
+The earlier A8 capture is no longer needed.
+
+Admission slots, logical overlay bytes, startup free MiB.
+Scheduler totals are ticks across the client interval,
+including competing processes in the other estimate.
+Audit rates give task, mode, turn, read, reused, PP ms,
+generated, TG ms, accepted, offered. Traffic after task
+and turn is the common two-turn log size B, windows T1..8,
+CPU entries, distinct jobs summed over layer calls, row-pair
+passes and their logical bytes. Groups give layer calls
+at zero through three, then four or more CPU jobs.
+Demand gives jobs by multiplicity 1..8 within categories
+1,2,3,4+. Native clocks are wall/user/system us and
+voluntary/involuntary switches, then timer ns per
+turn. The complete per-layer trace changes timing.
+No use as clean speeds or evidence of outside delays.
+
+    admission 2018 19524485120 1261
+    scheduler ticks Hz 100 engine 26863 other estimate 25758 system 52621 80057
+    scheduler ticks Hz 100 engine 23105 other estimate 13217 system 36322 53770
+    audit_rates summary 0 0 32769 0 15752.6 2075 50735.3 1170 1917
+    audit_rates summary 0 1 4 32765 297.0 2075 43878.3 1170 1917
+    traffic summary 0 10478913 1 413 226 127 69 40 15 15 237222 185946 195137 369864972288
+    groups summary 0 2708 4314 4675 4381 20162
+    demand summary 0 1 3665 586 54 9 0 0 0 0
+    demand summary 0 2 7753 1395 175 25 2 0 0 0
+    demand summary 0 3 10907 1946 257 31 2 0 0 0
+    demand summary 0 4 123691 27240 6207 1589 327 73 12 0
+    traffic summary 1 10478913 1 413 226 127 69 40 15 15 174282 140355 146384 276825866240
+    groups summary 1 4026 5758 5670 5074 15712
+    demand summary 1 1 4943 728 76 10 0 1 0 0
+    demand summary 1 2 9591 1528 189 28 3 1 0 0
+    demand summary 1 3 12832 2047 300 38 5 0 0 0
+    demand summary 1 4 86523 16445 3777 999 237 44 10 0
+    clocks summary pp 15752553 9657926 5904201 350 1028556 refill 4 1 1 0 1 gap 85 44 41 0 0 tg 50735306 250717562 2309828 3041 51381 read_ns 18145 pp 297029 486987 168026 22 2995 refill 4 3 1 0 0 gap 86 77 9 0 0 tg 43878282 227910438 2443280 2301 68395 read_ns 14456
+    admission 2018 19524485120 1261
+    scheduler ticks Hz 100 engine 26602 other estimate 26623 system 53225 83017
+    scheduler ticks Hz 100 engine 22560 other estimate 15988 system 38548 55638
+    audit_rates ja 0 0 32769 0 15044.1 2246 54873.0 1224 2002
+    audit_rates ja 0 1 4 32765 246.6 2246 46063.7 1224 2002
+    traffic ja 0 11283576 1 547 220 118 70 35 18 14 216816 177346 183767 348619712512
+    groups ja 0 3659 6057 6262 5587 19355
+    demand ja 0 1 5199 785 62 9 2 0 0 0
+    demand ja 0 2 10832 1523 154 13 2 0 0 0
+    demand ja 0 3 14367 2139 221 29 5 0 0 0
+    demand ja 0 4 115649 20955 3842 1078 350 95 33 2
+    traffic ja 1 11283576 1 547 220 118 70 35 18 14 150697 125617 129883 245861517312
+    groups ja 1 5586 8384 7915 6078 12957
+    demand ja 1 1 7402 909 64 7 2 0 0 0
+    demand ja 1 2 13931 1724 154 18 3 0 0 0
+    demand ja 1 3 15992 2006 199 34 3 0 0 0
+    demand ja 1 4 68718 11014 2373 741 215 94 13 1
+    clocks ja pp 15044140 9152675 5659884 349 1123488 refill 3 3 0 0 0 gap 93 93 0 0 0 tg 54872957 249027305 2147210 3198 61193 read_ns 14418 pp 246588 400354 120112 23 2953 refill 3 3 0 0 0 gap 90 81 10 0 0 tg 46063712 222346995 2710261 2415 51655 read_ns 12884
+
+##### Split-column TG projections with the G25 worker pool
+
+Take the 1, 2 and 3 CPU job sites separately. One to
+three experts split 6, 3 and 2 ways respectively. Stream
+the original bank with the captured physical identities,
+token multiplicity and activation order within each
+category. Chronology across categories, full-job gaps,
+PP, GPU concurrency, real activation values and host
+mapping of device traffic are not reproduced. This is
+CPU evidence only. Even a real saving could transfer
+into the measured GPU notification wait.
+
+Use the January 2 TGJ1 data and original overlay. Private
+translation unit from engine_host.cpp, no production
+changes. Adapt the fork's 4a7c7895e5 replay, keep the
+linked G25 pool and build_window_jobs, one pinned host
+and five pinned workers, same run_range calls and
+per-job activation preparation. Dispatch with a
+generation-only thread-local selector on the caller.
+PP would see zero. No new external implementation.
+Bit 0 uses a local four-bit version of the previously
+tested late widening on gate and up, including the
+shift into madd_epi16 with 2. One halfword contains
+at most sixteen products in [-30720,30480] before
+widening. Bits 1 and 2 use pair reduction and high
+plane shuffle from this fork's row_cpu/decode_down.hpp,
+only for the six-bit Down. One halfword there accumulates
+at most four products in [-32256,32004]. Four-bit Down
+is unchanged. No model, A8, CPU/GPU storage or FP change.
+All eight settings test individual effects and interactions.
+
+Run /usr/bin/python3 -IB bench/sycl/row_tg/split_replay.py
+and its full published revision under the measurement
+lock with 10800 s outer limit. Same precise Zen 3
+compilation and link controls as 4a7c7895e5. Check
+weights and receipts before and after each of two
+processes. Require integer and border edge checks
+including full-range signed bytes, exact counts against
+Python, every finite output row bitwise equal in all
+eight settings on each assigned group, untouched unused
+and border rows, thread pinning and no major timed
+faults. The first walk with output checks warms all
+settings. Report the independent four-or-more counts
+through twelve jobs and a combined 13-plus bucket.
+Record possible extra row-pair passes and incomplete
+waves separately as a scheduling census. Time each task and turn twice in independent
+processes, group count order 123 then 321. Eight
+balanced rows per group, add row index modulo eight
+to 01726354, reversing columns in the second process.
+Record ns, process user and system us, switch and
+fault counts. Six schedstat runtimes immediately
+outside each timing are inclusive of spinning.
+Require at least 10 ms per sample and two reads at
+less than 0.1 percent from the clock probe. No
+replacement of interrupted or slow samples.
+
+For each group count and setting compare to 0 and to
+every immediate subset obtained by removing a single
+bit. For each contrast require a lower median paired
+wall delta in both processes and 10 or more wins out
+of 16 separately on both tasks and both turns.
+Rank eligible settings by greatest sum of four pooled
+median savings in ns, lower setting breaks ties.
+Otherwise keep 0. Positive results require a second
+test in unfiltered order including whole jobs and
+eventually service comparison. Stop on verification
+failure. Retire the temporary binary and objects at
+exit. Retain the route fixture for the whole schedule
+comparison independent of this result.
