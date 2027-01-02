@@ -78083,3 +78083,130 @@ of 6.78 ms without interpreting a current absolute cost as
 a historical change. Otherwise target on-device dispatch.
 No fallback or inference change. Close the temporary test
 products and source after this investigation.
+
+##### Serial TG transfer costs on January 2
+
+820408f47502589186c0bc19f5400cca7e0290e9
+05:58:58 UTC as planned. Object and executable (bytes)
+25e2b4a137706c4fc9ca4ea57b89ddca348d0ae3be1fcfae4f0d4b4fe5807228
+2398104
+58f2cf1c6a8458a8c7974e1e95546d50761f921f02a9ab6e7b74c90e78116623.
+Both checks complete, private build retired. The device
+did not report the required combination of USM atomics
+and system scope. Only 0–3 were enabled. No inference on
+host response or timeout latency. All words, guards,
+flags, tags, shapes, trace and kernel logs passed. Trace
+320051 bytes then fresh 6069 bytes, shortest timed batch
+7518509 ns and two timer reads 1322 ns (0.018%).
+
+T, order, medians 0–3 us/window, then paired median
+differences 1−0 3−2 2−0 3−1 3−0 and positive counts of 4.
+
+    2 0 668.2824 1115.8813 1172.0954 1445.9295 407.3367/4 273.8845/4 500.907/4 327.1925/4 774.7914/4
+    2 1 640.4982 1275.0688 1171.6196 1629.5864 681.2324/4 457.9669/4 533.0825/4 354.5176/3 986.8079/4
+    3 0 734.2204 1214.0866 1379.8311 2046.3924 551.1813/4 547.2501/4 732.495/4 754.5919/4 1310.2143/4
+    3 1 666.0679 1577.6763 1556.1787 2046.4479 939.7085/4 488.0866/4 919.2594/4 855.2919/4 1409.0204/4
+    4 0 785.7918 1957.4023 2587.6422 2970.8481 1147.3555/4 659.9126/3 1781.4849/4 1219.7698/4 2185.0563/4
+    4 1 744.4315 1817.6216 2338.0753 3725.4056 1067.3359/4 1471.3576/4 1574.2943/4 1978.316/4 2996.7008/4
+    8 0 890.2561 1819.6886 3495.4819 4058.6469 930.3019/4 611.5407/4 2621.8775/4 2238.0889/4 3168.3908/4
+    8 1 906.1422 1997.3649 4977.8775 5188.3019 1105.7598/4 129.4631/2 4022.0106/4 3218.3435/4 4282.1598/4
+
+At T3 the host rows cost 755/855 us in production-like
+placement vs 732/919 with local flags and publications.
+These pass the priority screen. So does T2 with device
+flags, but the 327/355 us T2 result in host placement
+does not. At T3 the publisher and waits pass only
+with device rows. Their combined 1.31–1.41 ms exceeds
+the individual costs but falls far short of explaining
+an extra 6.78 ms even as an absolute scale. Ordinary
+host traffic is not the whole slowdown. Component ranges
+vary materially across the two orders, especially T4
+and T8. The mask is synthetic. The fitted 6.55 host
+entries per layer lie between T2 (4.8) and T3 (7.2).
+
+Samples T, order, row, each cell wall ns/user us/system
+us/voluntary/involuntary. −1 warmup in mode order, first
+two rows traced. Timed cells by Latin column (ascending
+for order zero and descending for one), 16 replays each.
+
+    2 -1 0 1471988/503/0/17/1 173466/164/0/3/1 203362/0/194/3/1 227829/90/124/3/1
+    8 -1 0 131527/129/0/0/1 142448/140/0/0/1 198924/0/197/0/1 230353/0/160/0/5
+    2 -1 0 4026192/2001/3/14/1 1258216/1249/0/3/1 1345841/568/769/3/1 1542661/1269/266/3/1
+    2 0 0 15956507/14913/979/0/17 19635937/14519/5085/0/16 21035448/16991/3975/0/17 23175904/20405/2732/0/16
+    2 0 1 18675300/13442/5183/0/17 18712229/17714/965/0/16 23084522/20942/2109/0/16 10631603/8440/2160/0/16
+    2 0 2 18794825/14797/3923/0/17 28801733/24865/3886/0/17 10222374/10191/0/0/16 16977678/14973/1970/0/16
+    2 0 3 23093840/21095/1885/0/18 10753433/7555/3088/0/18 17032902/14003/2996/0/16 18701830/15501/3137/0/17
+    2 1 3 18682604/16480/2170/0/16 17958853/15932/1949/0/17 7518509/5492/1999/0/16 30320680/26047/1927/0/20
+    2 1 2 21482440/12253/329/0/22 10123348/10052/0/0/17 29013051/26029/2943/0/16 18744871/16528/2121/0/17
+    2 1 1 10884139/9898/953/0/16 23133715/19094/3976/0/17 18746955/15845/2881/0/16 19319762/17199/2037/0/17
+    2 1 0 23060747/19109/3918/0/16 18809713/16815/1942/0/17 23346395/20456/2858/0/16 10372596/7444/2871/0/17
+    3 -1 0 560133/0/559/0/1 897799/896/0/0/1 3498970/2607/901/1/1 1335131/1267/67/0/1
+    3 0 0 11907914/11745/100/1/17 19254971/15389/3846/1/16 22061007/17937/4061/2/18 28811312/26775/1925/2/28
+    3 0 1 21877883/21856/0/2/17 22093588/19017/3014/1/17 32933904/25935/6986/2/17 11587140/10479/1092/1/16
+    3 0 2 28135742/26300/1820/2/16 32797838/27827/4955/2/16 12217746/10930/978/1/17 19161354/17102/2017/2/16
+    3 0 3 32686720/25587/7077/2/16 8991629/6837/2127/1/16 19595801/16482/3076/1/17 21925021/14900/6988/1/18
+    3 1 3 27958939/26094/1833/1/16 19014929/17998/992/2/17 9312292/8222/1048/0/16 32783442/26807/5954/3/17
+    3 1 2 19032221/16953/1983/1/20 11069126/10730/95/1/21 32633049/27659/4919/2/20 21838780/19870/1934/2/18
+    3 1 1 11085387/9849/1185/0/16 32702890/30972/1081/3/18 21811619/13747/8036/1/16 31453421/30525/907/2/17
+    3 1 0 49960865/43003/6935/4/18 45401261/43349/2044/3/17 31987104/27927/3976/2/17 10245047/10204/19/1/16
+    4 -1 0 655874/655/0/0/1 6969627/6969/0/0/1 1307419/1252/54/0/1 1637580/707/940/1/1
+    4 0 0 13865074/13758/79/1/17 33040886/33025/0/2/16 46839665/46837/0/3/17 74232840/70455/3789/4/16
+    4 0 1 33638981/29686/3932/2/16 49908497/45931/3970/3/16 49770667/44642/5110/4/17 13088915/12040/1002/0/16
+    4 0 2 35964885/29525/6101/2/21 43764382/39744/3937/3/20 11931959/11696/0/1/18 20863435/19625/920/1/20
+    4 0 3 45296473/40221/5032/3/18 12056423/11005/997/0/17 29595987/25073/3908/2/23 31978768/27866/3972/2/18
+    4 1 3 35699064/29673/6016/2/17 25665516/22958/2636/2/18 10393746/7127/2951/1/21 59649325/52708/6939/4/17
+    4 1 2 32930227/29771/2952/2/21 14047247/12021/2003/1/16 62252530/57204/4459/5/29 39119347/36064/3004/2/18
+    4 1 1 11947297/9929/1988/0/16 58566388/55609/2917/4/18 47425988/41355/6060/3/17 32498375/30859/1597/2/17
+    4 1 0 59563653/59468/0/4/19 31813978/28918/2883/2/16 20912908/18891/1980/2/17 11874510/10874/978/1/16
+    8 -1 0 876659/872/0/1/1 1211187/327/883/0/1 2095841/2017/3/0/6 2557660/2482/85/1/1
+    8 0 0 14492023/14404/67/1/16 24040971/21989/1995/2/19 57331315/52115/5014/4/22 68885234/62738/5948/4/18
+    8 0 1 29115835/24204/4863/2/17 54651756/49615/4929/3/18 62263862/54133/8104/5/18 13576752/12591/955/1/16
+    8 0 2 57203666/51077/6011/4/18 65219049/62056/3169/4/17 14378590/12386/1897/0/17 29143656/24084/5016/2/16
+    8 0 3 64657653/55642/8939/4/19 14109605/10079/4011/1/16 29114201/23067/6014/2/16 51439104/45505/5899/4/18
+    8 1 3 61710070/57767/3954/4/16 29377897/25463/3909/2/16 13855316/11830/1971/1/17 58624557/52519/6084/4/18
+    8 1 2 26280753/22378/3896/2/16 14320501/12231/2039/1/17 65267760/58026/7168/5/19 74417537/60017/14007/5/33
+    8 1 1 16267241/13123/2854/1/17 106256002/96168/10020/7/19 84874543/76881/7970/6/19 42256016/40147/1854/3/18
+    8 1 0 100757902/87166/13026/7/20 93529569/82527/10973/6/19 34537781/33436/1066/2/17 14676049/13509/1082/1/18
+
+##### Serial TG contiguous host joins
+
+Hold graph placement at 3 from 820408f475. CPU Y transfer
+has a 0.75–0.86 ms T3 paired cost. At 5.64 GB/s (observed
+for D2H, opposite direction) 2.36 MB would take 0.42 ms.
+An actual H2D ceiling for mixed reads is unknown. Test
+improved lane locality and issue parallelism. No reduction
+in logical bytes. Main's new header uses the owned G22
+router mask, uncached property and positive zero rule in
+the pinned G25. No inference or PP edit. Use the same
+command, lock, flags, build checks and fault limits.
+
+0 is the original 128-item 4 floats per lane reading two
+64-bit words with 16-byte between-lane stride. 1 issues
+two contiguous 64-bit half rows at the same grid size.
+2 processes one such pair, doubling the grid. 3 issues
+contiguous 32-bit scalars at four times the original grid
+size. Same ordered eight-step FP32 reduction and shared
+add. Hold flags high. Compare 0:1 for layout, 1:2 for
+parallelism and 2:3 for scalar width. Against 0, each
+layout also stands alone.
+
+Before any plain process replay all four outputs on the
+same recorded graph per width under tracing and validation.
+Change the plan, values and counts between replays. Cover
+all T2..8, 0 and 8T resident, all 256 masks at T8, poison
+unused and destination rows. Require bitwise agreement with
+independent ordered scalar FMA including signed zeros.
+Keep the previous two-layer trace, output and flag checks.
+Then three new processes with the same 40 layers at T2,
+T3, T4, T8. Each distribution has four modes, one warmup
+each, the same 4x4 forward and reverse Latin order, 64
+replays per timed sample. Require at least 10 ms per
+batch, same 1 percent timer coverage. Stop at any error.
+
+For each width independently require both order medians
+of candidate minus 0 negative and at least 5/8 paired
+wins per process in each of the three. Rank passing
+variants by the median paired cost over all 24. Compare
+incremental effects by the same criterion. No inference
+change without separately qualified full-model results.
+Retire the test on rejection or after its named follow-up.
