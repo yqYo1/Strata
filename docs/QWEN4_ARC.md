@@ -78452,3 +78452,72 @@ transform earlier could delay the CPU. Time both effects.
 The fitted j_gf9h_0, dual and capacity controls still
 supply the reference and build inputs. Neither model
 throughput target is qualified.
+
+##### Reuse the GPU input in the serial TG CPU mailbox
+
+At T3 the flag and publication factor alone cost 551/940
+us in device Y placement at 820408f475. In the fitted
+plan it averaged 6.55 CPU entries per layer across T. One
+2048-float X per row is sent to the CPU on every layer
+with a miss, before the GPU performs the same row-v1 sign
+rotation, FWHT and quantization. A8 can remove repeated
+Zen 3 transforms and 736320 B per T3 window (130.6 us
+at 5.64 GB/s D2H). Moving GPU work ahead of the CPU
+notification could erase the benefit.
+
+Main uses the owned row-v1 AVX2 and SYCL input preparations
+unchanged (input_words=false). The new TG-only publisher
+uses the pinned MIT Niko G25 resident predicate, system
+stores, two fences, workgroup and ring protocol, per the
+source identities recorded in signal_graph.py. The graph
+still uses the old combine and waits, with flags always
+high. No engine or PP changes. Hold j_gf9h_0 and its
+dependencies. Only keep this fixture for the A8 comparison
+and any qualified immediate host trial.
+
+0. Existing X publish followed by prepare after the
+   first flag. Three waits and the ordered join as before.
+1. Move GPU prepare from after the first flag to just
+   before the existing X publication.
+2. Same early prepare and full X with the local publisher.
+3. Same publisher template sending the 512 packed words
+   plus FP32 step and invalid word per row, no integer sums.
+   Same mapped capacity, unused suffix stays poisoned.
+
+Full graph as above. A separate prefix graph stops each
+layer at its ring (no prepare in mode 0) to bound the price
+to first use without a host polling loop. Neither includes
+consumer overlap, live CPU service, all arithmetic or
+end-to-end timing. No CPU credit to the device measurement.
+
+Use published HEAD on signal_graph.py via /usr/bin/python3
+-IB as before. Shared lock, 3600 s outer, 600 s per compile
+or link, 180 s/32 MiB each run. Device flags from panel
+prefill plus contraction off as in engine_device, host flags
+from panel pool with the engine_host Zen 3 recipe. Existing
+link plus the reference host object. Both new objects,
+inputs and final image verified at each boundary.
+
+Validate under UR trace first full then prefix T=1..8, four
+layers (all resident, all miss with zero X, single miss
+with nonfinite X on row zero, sparse regular). T1 join
+is fixture coverage only. Require all A8 bytes and steps
+equal to decode_prepare on finite rows, recomputed sums,
+invalid flag and zero bytes on the nonfinite row, no stale
+padding, intact guard, all tags and old result checks. No
+payload on fully resident layers. Stop on any mismatch,
+timeout, runtime or device fault. No speed evidence then.
+
+Clean prefix/full/full/prefix/prefix/full independent
+processes at 40 layers T2/3/4/8, 30 percent miss as
+before. One warmup per mode then forward and reverse Latin
+squares, 64 replays, at least 10 ms and timer <1 percent
+per batch. Compare 1−0 order, 2−1 wrapper, 3−2 payload,
+3−1 and 3−0 total. For each width independently require
+3−2 and 3−0 faster on both order medians and at least
+5/8 wins in each full process before a model trial. If
+prefix 3−0 is slower, first require a matching measured
+host-side saving larger than the median penalty. A robust
+prefix payload reduction on a width with inconclusive full
+result can motivate a new device trial, never waive this
+model gate.
