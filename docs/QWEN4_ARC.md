@@ -77861,3 +77861,93 @@ unobserved maximum/minimum at most 1.05 and ratio of
 observed to unobserved means in [0.95,1.05] for PP and TG
 before quantitative attribution. Keep observations even
 if a gate fails. No speed or adoption eligibility.
+
+##### Fitted service after both dense trials
+
+4d856682c716864e4605e31d839d6c3783675981, January 2 05:20 to
+05:35 UTC. All four workers completed on j_gf9h_0.
+Identical hashes, cold 32769, 2075 tokens, 1170/1917
+accepted over 906 windows, same 3115 copies requesting
+5936285696 bytes and 842 live windows. All placement,
+coverage, source, postflight and error checks passed.
+Largest native clock cost 0.000124 percent. Unobserved
+max/min PP and TG 1.01756 and 1.02263, corresponding
+observed/control 0.99410 and 1.01271. Both observer
+checks passed. The unobserved means 15637.3/41005.6 ms
+(2095.57/50.60 tok/s) were 7.68/11.53 percent longer
+than the January 1 controls of the identical binary.
+This includes ongoing load. It rules out requiring a
+new link to see this slowdown.
+
+Order, observed, PP/TG ms, PP/TG tok/s, client TTFT and
+wall s, PP/refill/gap/TG clocks (wall/user/sys us and
+voluntary/involuntary switches), cost ns, free MiB, FIFO
+clear us, 100 Hz ticks (engine, estimated other, busy,
+total), PP and TG process CPU/wall and other busy cores.
+
+    1 0 15773.4 41464.3 2077.485 50.043 15.868108 57.284231 15773363/9713212/5731807/319/1170243 2/1/1/0/0 85/52/34/0/0 41464332/242666078/2286451/2414/29177 13544 1227 1780 26042/12687/38729/68883 0.979 5.908 2.215
+    2 1 16215.7 42071.5 2020.819 49.321 16.364961 58.371162 16215652/10112847/5944490/390/1243066 3/1/1/0/0 86/52/35/0/0 42071545/241433414/1954854/2486/32176 14637 1227 1777 25947/13685/39632/70011 0.99 5.785 2.344
+    3 1 14874.5 40982.1 2203.032 50.632 15.012177 55.945075 14874500/9277885/5650822/304/1219285 4/2/1/0/0 98/58/41/0/0 40982142/240116532/2087409/2379/28951 18436 1227 1821 25716/12598/38314/67410 1.004 5.91 2.252
+    4 0 15501.2 40546.9 2113.965 51.175 15.602763 56.092878 15501231/9704361/5932517/303/1147640 2/2/1/0/0 85/49/36/0/0 40546898/237780002/2006641/2540/28855 13485 1261 1777 25544/12328/37872/67506 1.009 5.914 2.198
+
+Observed order, ms/window total, verification, reach,
+host, CPU service inside host, stage, verification
+remainder, commit, draft, apply plus join, residual.
+
+    2 46.44 39.50 22.14 14.75 14.52 0.04 2.57 0.69 5.23 1.01175 0.00478
+    3 45.23 38.21 21.92 13.75 13.53 0.04 2.50 0.72 5.23 1.06813 0.00597
+
+Order, apply (includes wait, publish, upload), those
+three terms, join and the overlapping exchange worker.
+Tuples count/wall ns/thread CPU ns/errors. 3355 swaps,
+5.13 CPU jobs, 6.55 entries, 18.38 VRAM hits, 0 PCIe
+jobs per layer-window. KV 14511350 logical block reads,
+97.71% hits, 731.1 MiB requested, both cases. KV
+includes the possible four-row PP suffix. One matched
+EOS. No summing enclosers with their constituents.
+
+    2 906/761048226/749610665/0 226/700058790/691089025/0 226/418573/419814/0 226/57369450/56240464/0 226/155601283/718196/0 226/1197656756/604580926/0
+    3 906/825279900/816953090/0 226/753246378/750401901/0 226/440061/441726/0 226/65006963/64289493/0 226/142450149/761983/0 226/1237059612/629888690/0
+
+xpu-smi calibration lag 1.377/0.911 s. 120 samples over
+121.260/121.302 s. First spans submit through first
+response including transition, done the rest. Interior
+counts, median GPU, compute, copy and memory bandwidth
+utilization percentages, min/median/max of paired read
+plus write kB/s, EU active/stall/idle %, W, GPU and
+memory C, PCIe RX/TX kB/s. Each column has its own
+median unless marked. Graphics and memory clocks held
+2750/9500 MHz without throttling in these samples.
+All simultaneous EU triplets sum to 100 within one point.
+
+    2 first 13 97.78 97.78 34.85 39.51 65348992 146607409 174817109 27 44 17 134.41 62 64 1486072 140163
+    2 done 39 96.58 96.58 0 29.49 51827034 109452138 167725861 8 41 50 81.41 55 62 237639 44549
+    3 first 12 98.5 98.5 33.14 40.69 136435012 151000207 167629346 27.5 45.5 25 135.72 63 66 1473450 145424.5
+    3 done 38 96.705 96.705 0 30.565 60022443 113434792 158420333 8 40 50.5 82.09 56 62 244694 44742.5
+
+Per client interval, order, phase, wall s, process CPU
+s, six threads and remaining CPU s, request and five pool
+runtimes s, request involuntary switches, process minor
+and major faults, max boundary read ns and system CPU
+some, IO some/full and memory some/full us, swap in/out
+pages and system major faults. Thread queueing unavailable.
+
+    2 first 16.367 16.34 11.684 4.656 11.04 0.129 0.122 0.131 0.132 0.13 647561 78772 3 1966546 2547910/224664/193573/143539/142133/1861/14127/1320
+    2 done 42.006 243.11 242.501 0.609 40.274 39.924 40.061 40.737 40.899 40.607 15053 3820 0 1966546 2927858/395268/240569/5/4/890/0/610
+    3 first 15.015 15.21 10.892 4.318 10.393 0.092 0.103 0.103 0.102 0.098 635621 63611 0 2366519 2446060/167945/138634/30500/30398/27/0/28
+    3 done 40.933 241.94 241.302 0.638 39.854 40.243 40.383 40.256 40.191 40.376 12949 2029 0 2076792 2033200/330717/231089/910/412/1268/0/682
+
+For comparison, the two cold s0 mode 0 diagnostics in
+9426a5ce55 used the same image and counts. The total grew
+from 35.45 to 45.835 ms/window. Reach rose from 15.25
+to 22.03, an extra 6.78 ms/window or 6.14 s over 906.
+CPU expert service rose from 12.595 to 14.025 and draft
+from 4.43 to 5.23. The observers and background conditions
+differ. The notification interval includes exposed GPU work
+and synchronization. It does not isolate GPU compute time. No clock
+or aggregate bandwidth limit is demonstrated here. The
+largest change warrants a new comparison of device-side
+service and host-to-device communication at the same
+frequencies. Keep the same fitted service, its verifier
+and the joint monitor through that comparison. No change
+to the earlier TG or PP decisions.
