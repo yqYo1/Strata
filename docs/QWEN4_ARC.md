@@ -82839,3 +82839,24 @@ width untouched. Keep all one-bit contrasts. A component
 win only permits a TG-only worker test with separate
 PP and end-to-end gates. No extrapolation from repeated
 component timing to requests or the 2500/150 targets.
+
+The traced process on 82ecda28320ed1bccf1f3f144bb7197935ac2642
+exited unsuccessfully before plain execution. Object SHA256
+fd112a56e6057993f961fa5501b26ae99454a9f022e8b290d21914ccb060d96e,
+104652680-byte component
+e77e13b5fe6444074705911b88a34e61ae27144d589f1b28dd9e9e87b369f7b9.
+Generated include bcc2f83562668f325eb88faaf0aa467ec26a75b4bc92aa9abaf212a6cc38a11a.
+The captured tail only recorded successful UR teardown.
+The journal and postflight checks passed. No correctness
+or speed credit. Its temporary directory was removed.
+
+The zero-scale fixture was wrong independently of the
+missing error text. The source multiplies by sigmoid(z),
+so z=0 gives a gain of 0.5. Force a zero block through
+gamma[0..31] of layer zero instead. Require raw signed
+zeros as well as a zero scale, a nonzero neighbor and
+the original finite, double and parity tests. On failure
+print return code, recent protocol and diagnostic lines
+instead of UR release traffic. Repeat the same square,
+timeouts, launch guards, speed rules and cleanup at the
+new published revision. No engine change.

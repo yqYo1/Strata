@@ -118,6 +118,13 @@ def analyze(log, smoke):
     print("verified", int(smoke),cost,0 if smoke else floor,len(log),flush=True)
 
 
+def failure(log, rc):
+    report = [s[:420] for s in log.splitlines() if re.search(
+        r"^(timer |shape |run |oracle |difference |TG step |PASS)|ZE_RESULT_ERROR|UR_RESULT_ERROR|exception|error:",
+        s, re.I)]
+    print("exit", rc, "lines", len(report), *report[-15:], sep="\n", flush=True)
+
+
 def trial():
     build, link = inputs()
     environment = env()
@@ -157,7 +164,7 @@ def trial():
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                 check(len(p.stdout) < 32 << 20, "transcript")
                 if p.returncode:
-                    print(p.stdout[-2048:], flush=True)
+                    failure(p.stdout, p.returncode)
                 check(p.returncode == 0, "execution")
             finally:
                 journal = command(["journalctl", "-k", "--since", f"@{start}", "--quiet", "--no-pager"],
@@ -168,7 +175,7 @@ def trial():
             try:
                 analyze(p.stdout, smoke)
             except Exception:
-                print(p.stdout[-1284:], flush=True)
+                failure(p.stdout, p.returncode)
                 raise
         print("TG step component complete", flush=True)
 
